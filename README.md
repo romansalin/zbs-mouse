@@ -1,6 +1,4 @@
-<img src="docs/logo.png" width="104" align="right" alt="ZBS Mouse">
-
-# ZBS Mouse
+# ZBS Mouse <img src="docs/logo.png" alt="" width="38" height="38" align="absmiddle">
 
 **Your mouse. Your rules.**
 
