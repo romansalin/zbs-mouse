@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ProfileEditor: View {
     @Bindable var model: Model
-    @ViewState private var removing = false
+    @ViewState private var removal: Model.EditTarget?
     @ViewState private var showAccessHelp = false
 
     var body: some View {
@@ -24,19 +24,22 @@ struct ProfileEditor: View {
                     }.disabled(model.mouse == nil || model.loadError != nil)
                     Spacer()
                     Button {
-                        removing = true
+                        removal = model.editTarget
                     } label: {
                         Label(tr("Remove profile"), systemImage: "minus")
                             .labelStyle(.iconOnly)
                     }
                     .disabled(model.profile == Profile.common || model.loadError != nil || model.mouse == nil)
                 }.buttonStyle(.borderless).padding(14)
+                    .onChange(of: model.editTarget) { removal = nil }
                     .confirmationDialog(
-                        tr("Remove this profile?"), isPresented: $removing
-                    ) {
+                        tr("Remove this profile?"),
+                        isPresented: SwiftUI.Binding(
+                            get: { removal != nil }, set: { if !$0 { removal = nil } }),
+                        presenting: removal
+                    ) { target in
                         Button(tr("Remove"), role: .destructive) {
-                            model.edit { $0.profiles[model.profile] = nil }
-                            model.profile = Profile.common
+                            model.removeProfile(at: target)
                         }
                     }
                 Divider()
@@ -85,7 +88,8 @@ struct ProfileEditor: View {
     }
 
     private var header: some View {
-        HStack(spacing: 14) {
+        let target = model.editTarget
+        return HStack(spacing: 14) {
             Image(systemName: "computermouse.fill")
                 .font(.system(size: 33)).foregroundStyle(Color.accentColor.gradient)
                 .accessibilityHidden(true)
@@ -96,15 +100,16 @@ struct ProfileEditor: View {
                             model.device = id
                         }
                     }
-                    if model.available.contains(.tiltLeft) {
+                    if model.supportsTilt {
                         Divider()
                         Toggle(
                             tr("Reverse tilt directions"),
                             isOn: SwiftUI.Binding(
                                 get: { model.mouse?.reverseTilt ?? false },
                                 set: { value in
-                                    model.edit { $0.reverseTilt = value }
-                                    model.detected = nil
+                                    if model.edit(at: target, { $0.reverseTilt = value }) {
+                                        model.detected = nil
+                                    }
                                 }))
                     }
                 } label: {
@@ -131,7 +136,7 @@ struct ProfileEditor: View {
                     isOn: SwiftUI.Binding(
                         get: { mouse.enabled },
                         set: { on in
-                            model.edit { $0.enabled = on }
+                            model.edit(at: target) { $0.enabled = on }
                         })
                 ).toggleStyle(.switch).disabled(model.loadError != nil)
             }
@@ -210,10 +215,10 @@ struct ProfileEditor: View {
                 }
             }.pickerStyle(.segmented)
         }
-        if model.available.contains(.middle) || model.available.contains(.tiltLeft) {
+        let wheel = model.wheelControls
+        if !wheel.isEmpty {
             Section(tr("Wheel")) {
-                ForEach([Control.tiltLeft, .tiltRight, .middle].filter(model.available.contains), id: \.self) {
-                    key in
+                ForEach(wheel, id: \.self) { key in
                     MappingRow(model: model, key: key)
                 }
             }

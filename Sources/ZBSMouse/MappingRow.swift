@@ -4,7 +4,7 @@ import SwiftUI
 struct MappingRow: View {
     let model: Model
     let key: Control
-    @ViewState private var editing = false
+    @ViewState private var editing: Model.EditTarget?
 
     private var current: MouseCore.Binding? { model.binding(key) }
     private var effective: MouseCore.Binding {
@@ -12,6 +12,7 @@ struct MappingRow: View {
     }
 
     var body: some View {
+        let target = model.editTarget
         HStack {
             Label(key.title, systemImage: key.icon)
             Spacer()
@@ -21,7 +22,7 @@ struct MappingRow: View {
             Menu {
                 if model.profile != Profile.common {
                     Button {
-                        model.bind(key, to: nil)
+                        model.bind(key, to: nil, at: target)
                     } label: {
                         Text(tr("Use all apps setting"))
                         if current == nil { Image(systemName: "checkmark") }
@@ -47,9 +48,10 @@ struct MappingRow: View {
                 .lineLimit(1)
             }.frame(width: 202)
         }.padding(.vertical, 3)
-            .sheet(isPresented: $editing) {
+            .onChange(of: target) { editing = nil }
+            .sheet(item: $editing) { target in
                 ShortcutEditor(key: key, initial: current?.shortcut ?? Shortcut("T", [.command])) { stroke in
-                    model.bind(key, to: MouseCore.Binding(.custom, shortcut: stroke))
+                    model.bind(key, to: MouseCore.Binding(.custom, shortcut: stroke), at: target)
                 }
             }
     }
@@ -62,14 +64,16 @@ struct MappingRow: View {
     }
 
     private func actions(_ options: [Action]) -> some View {
-        ForEach(options, id: \.self) { option in
+        let target = model.editTarget
+        return ForEach(options, id: \.self) { option in
             Button {
+                guard target == model.editTarget else { return }
                 if option == .custom {
-                    editing = true
-                } else if option == .passthrough && model.profile == Profile.common {
-                    model.bind(key, to: nil)
+                    editing = target
+                } else if option == .passthrough && target.profile == Profile.common {
+                    model.bind(key, to: nil, at: target)
                 } else {
-                    model.bind(key, to: MouseCore.Binding(option))
+                    model.bind(key, to: MouseCore.Binding(option), at: target)
                 }
             } label: {
                 Text(name(option))

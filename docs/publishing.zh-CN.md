@@ -16,6 +16,8 @@
 
 ## 在 GitHub 发布版本
 
+如需在创建标签前测试更新，请将示例版本号替换为计划发布的版本，然后运行 `RELEASE_TAG=v1.2.3 Scripts/build.sh`。该命令会写入版本号并启用 Sparkle，不会创建 Git 标签或发布版本。运行 `swift test` 后，可执行 `Tests/Scripts/ReleaseTests.sh` 进行离线检查。
+
 1. 在 Mac 上测试横向和纵向滚动、修饰键、触控板手势、焦点切换、睡眠唤醒和重新连接。
 2. 测试暂停、切换语言、仅允许控制 Safari、拒绝授权和卸载。确认自动检查更新默认关闭，手动检查正常。
 3. 准备公开发布后，推送指向已测试提交的版本标签。CI 检查通过后会自动发布版本。
@@ -35,7 +37,7 @@ ABSOLUTE_PATH_TO_ZIP="$HOME/Downloads/zbs-mouse-universal.zip"
 swift package resolve && Scripts/prepare-update.sh "$TAG" "$ABSOLUTE_PATH_TO_ZIP"
 ```
 
-[脚本](../Scripts/prepare-update.sh)从 `.build/artifacts/zbs-mouse/Sparkle/bin` 读取 Sparkle 工具。它会重新获取已发布的校验和，核对 ZIP，并检查应用签名、两种架构、版本、应用标识、更新列表地址和公钥。随后使用本机密钥为更新和列表签名。
+[脚本](../Scripts/prepare-update.sh)在 `.build/artifacts` 中查找 Sparkle 工具，发现多个副本时会停止。它会核对已发布的校验和、应用签名、两种架构、版本、应用标识、更新列表地址和公钥。为压缩包和更新列表签名前，脚本还会[检查安全和隐私设置](../Scripts/update-checks.sh)，确保启用签名验证、关闭系统信息收集，并要求用户确认后才安装更新。
 
 脚本会输出 `.build/update.XXXXXXXX/appcast.xml` 的实际路径。此时更新列表尚未发布。如果检查失败，请保留线上列表，解决问题后再试。
 

@@ -7,8 +7,9 @@
     <key>NSHumanReadableCopyright</key><string>© 2027 Roman Salin</string>
     <key>CFBundleIdentifier</key><string>dev.romansalin.zbs-mouse</string>
     <key>CFBundleExecutable</key><string>ZBSMouse</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>0.1.0b1</string>
+    <key>CFBundleShortVersionString</key><string>0.0.0</string>
+    <key>CFBundleVersion</key><string>0</string>
+    <key>ZBSReleaseBuild</key><false/>
     <key>CFBundleIconFile</key><string>Mouse.icns</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>ru</string><string>zh-Hans</string><string>zh-Hant</string></array>

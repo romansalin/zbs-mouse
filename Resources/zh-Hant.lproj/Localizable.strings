@@ -96,4 +96,5 @@
 "Check for Updates…" = "檢查更新…";
 "Update available" = "有可用更新";
 "Checks GitHub daily when enabled. Downloads and installs only with your approval." = "開啟後每天在 GitHub 上檢查一次。只有在你確認後才會下載並安裝。";
-"Updates are available in the release app." = "只有正式版 App 支援更新。";
+"Local build" = "本機建置";
+"Use a tagged release build to check for updates." = "只有帶有版本標籤的發行版才能檢查更新。";

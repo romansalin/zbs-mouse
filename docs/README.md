@@ -133,7 +133,7 @@ The app does not monitor keystrokes, read the clipboard, capture the screen, run
 
 Choose **Check for Updates…** in the menu bar. To check daily, enable **Settings… → Updates → Check for updates automatically**. It is off by default. You can postpone each update. Download and installation require your approval. Installation restarts ZBS Mouse.
 
-Only stable versions added to the [signed feed](../updates/appcast.xml) appear here. If your version predates the updater, [install a build with Sparkle manually](#setup). Debug and Test builds do not update themselves.
+Only stable versions added to the [signed feed](../updates/appcast.xml) appear here. If **About ZBS Mouse** says **Local build**, update from source or [install a release manually](#setup). This also applies to Debug, Test and older builds without Sparkle.
 
 Checks contact GitHub, which receives your IP address and user agent. System profiling is off. Requests exclude mouse events and profiles. [Sparkle](https://sparkle-project.org/documentation/customization/) checks the feed signature and bundle ID, then verifies the archive signature before extraction. Apple notarization is separate.
 
@@ -159,6 +159,8 @@ open ".build/ZBS Mouse.app"
 ```
 
 The script verifies the signature and prints `Built` followed by the app path. Open the bundle to load the translations and app identity. Continue with the [button test](#test-a-button).
+
+For in-app updates, build from a clean checkout of a release tag. A build from an untagged commit, a modified checkout or a source archive stays local. This keeps a public release from replacing your changes.
 
 ### Debug in VS Code
 

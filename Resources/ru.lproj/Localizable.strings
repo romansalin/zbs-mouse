@@ -96,4 +96,5 @@
 "Check for Updates…" = "Проверить обновления…";
 "Update available" = "Доступно обновление";
 "Checks GitHub daily when enabled. Downloads and installs only with your approval." = "Если включено, приложение проверяет GitHub раз в день. Загрузка и установка только с вашего согласия.";
-"Updates are available in the release app." = "Обновления доступны в обычной версии приложения.";
+"Local build" = "Локальная сборка";
+"Use a tagged release build to check for updates." = "Проверка обновлений доступна в релизных сборках с тегом версии.";

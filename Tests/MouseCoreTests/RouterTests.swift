@@ -119,6 +119,23 @@ struct RouterTests {
 }
 
 struct RegressionTests {
+    @Test func passthroughEndsOnlyThisMousesBurst() {
+        var router = Router()
+        func tilt(_ sender: UInt64, _ time: Double, _ direction: Control) -> Decision {
+            router.route(
+                sender: sender, control: direction, phase: .scroll,
+                binding: Binding(direction == .tiltRight ? .nextTab : .passthrough),
+                bundle: Profile.safari, time: time)
+        }
+        let next = Decision.send(Shortcut("Tab", [.control]))
+        #expect(tilt(1, 1, .tiltRight) == next)
+        #expect(tilt(2, 1, .tiltRight) == next)
+        #expect(tilt(1, 1.065, .tiltLeft) == .pass)
+        #expect(tilt(1, 1.13, .tiltRight) == next)
+        #expect(tilt(2, 1.13, .tiltRight) == .consume)
+        #expect(tilt(1, 1.15, .tiltRight) == .consume)
+    }
+
     @Test func terminalPanesAndAppException() {
         #expect(Action.previousPane.shortcut(for: Profile.terminal) == Shortcut("[", [.command]))
         #expect(Action.nextPane.shortcut(for: Profile.terminal) == Shortcut("]", [.command]))

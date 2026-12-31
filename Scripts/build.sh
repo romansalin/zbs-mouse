@@ -12,11 +12,15 @@ if [[ "${UNIVERSAL:-0}" == 1 ]]; then
 fi
 swift build "${args[@]}" --product ZBSMouse
 bin="$(swift build "${args[@]}" --show-bin-path)"
-app="$PWD/.build/ZBS Mouse.app"
+name="ZBS Mouse.app"
 if [[ "$configuration" == debug ]]; then
-    app="$PWD/.build/ZBS Mouse Debug.app"
+    name="ZBS Mouse Debug.app"
 fi
-icons="$PWD/.build/icons-$configuration/Mouse.iconset"
+output="$PWD/.build/$name"
+work=$(mktemp -d "$PWD/.build/bundle.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+app="$work/$name"
+icons="$work/Mouse.iconset"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$icons"
 plutil -lint Resources/Info.plist
 for loc in Resources/*.lproj; do
@@ -24,23 +28,7 @@ for loc in Resources/*.lproj; do
     ditto "$loc" "$app/Contents/Resources/$(basename "$loc")"
 done
 cp Resources/Info.plist "$app/Contents/"
-if [[ -n "${RELEASE_TAG:-}" ]]; then
-    if [[ ! "$RELEASE_TAG" =~ ^v([0-9]+[.][0-9]+[.][0-9]+)(-(alpha|beta|rc)[.]([1-9][0-9]*))?$ ]]; then
-        echo "Expected vMAJOR.MINOR.PATCH with optional -alpha.N, -beta.N or -rc.N." >&2
-        exit 1
-    fi
-    version="${BASH_REMATCH[1]}"
-    stage="${BASH_REMATCH[3]:-}"
-    sequence="${BASH_REMATCH[4]:-}"
-    case "$stage" in
-        alpha) build="${version}a$sequence" ;;
-        beta) build="${version}b$sequence" ;;
-        rc) build="${version}fc$sequence" ;;
-        *) build="$version" ;;
-    esac
-    plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
-    plutil -replace CFBundleVersion -string "$build" "$app/Contents/Info.plist"
-fi
+Scripts/stamp-version.sh "$app/Contents/Info.plist" "$configuration"
 mkdir -p "$app/Contents/Frameworks"
 framework="$app/Contents/Frameworks/Sparkle.framework"
 ditto "$bin/Sparkle.framework" "$framework"
@@ -77,4 +65,16 @@ swift Scripts/Icon.swift "$icons"
 iconutil -c icns -o "$app/Contents/Resources/Mouse.icns" "$icons"
 codesign "${sign_options[@]}" --sign "${SIGN_IDENTITY:--}" "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
-printf 'Built %s\n' "$app"
+# Keep the last working app until its replacement is fully signed and verified.
+swift - "$app" "$output" <<'SWIFT'
+import Foundation
+let source = URL(filePath: CommandLine.arguments[1])
+let destination = URL(filePath: CommandLine.arguments[2])
+let files = FileManager.default
+if files.fileExists(atPath: destination.path) {
+    _ = try files.replaceItemAt(destination, withItemAt: source, options: .usingNewMetadataOnly)
+} else {
+    try files.moveItem(at: source, to: destination)
+}
+SWIFT
+printf 'Built %s\n' "$output"

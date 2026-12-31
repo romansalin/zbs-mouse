@@ -52,6 +52,11 @@ struct MouseMenu: View {
             .link, value: repository + "/blob/main/LICENSE",
             range: (text.string as NSString).range(of: tr("MIT License")))
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: text])
+        var options: [NSApplication.AboutPanelOptionKey: Any] = [.credits: text]
+        if !model.updates.enabled {
+            options[.applicationVersion] = tr("Local build")
+            options[.version] = Bundle.main.object(forInfoDictionaryKey: "ZBSBuildRevision") as? String ?? ""
+        }
+        NSApp.orderFrontStandardAboutPanel(options: options)
     }
 }

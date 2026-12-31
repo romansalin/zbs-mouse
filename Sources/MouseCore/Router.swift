@@ -28,6 +28,8 @@ public struct Router {
         case .down: consumed.remove(press)
         case .scroll: break
         }
+        // A passthrough or failed tilt also ends the previous burst for this mouse.
+        let last = phase == .scroll ? lastTilt.removeValue(forKey: sender) : nil
         guard binding.action != .passthrough else { return .pass }
         let command: Decision
         if binding.action == .disabled {
@@ -38,15 +40,12 @@ public struct Router {
             return .pass
         }
 
-        if phase == .scroll {
-            let last = lastTilt[sender]
-            // Consume rapid wheel repeats until release (a quiet gap).
-            if let (previous, layer, action, stamp) = last, previous == control, layer == modifier,
-                action == command, time >= stamp, time - stamp < 0.16
-            {
-                lastTilt[sender] = (control, modifier, command, time)
-                return .consume
-            }
+        // Consume rapid wheel repeats until release (a quiet gap).
+        if let (previous, layer, action, stamp) = last, previous == control, layer == modifier,
+            action == command, time >= stamp, time - stamp < 0.16
+        {
+            lastTilt[sender] = (control, modifier, command, time)
+            return .consume
         }
         // Only suppress subsequent mouse events if the initial action was handled.
         if case .send(let shortcut) = command, !deliver(shortcut) { return .pass }

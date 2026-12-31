@@ -16,6 +16,8 @@ Keep an encrypted backup of the private key. Never put it in Git, logs or releas
 
 ## Publish the release
 
+To test the updater before creating a tag, run `RELEASE_TAG=v1.2.3 Scripts/build.sh` with the intended version. This stamps the local app and enables Sparkle. It creates no Git tag or release. Run `Tests/Scripts/ReleaseTests.sh` after `swift test` for offline checks.
+
 1. Test on a Mac. Check both scroll axes, modifiers, trackpad gestures, focus changes, sleep and reconnect.
 2. Test pause, language selection, access limited to Safari, denied access and uninstall. Check that automatic checks default to off and manual checks work.
 3. When ready to publish, push the version tag for the tested commit. This triggers a public release after CI passes.
@@ -35,7 +37,7 @@ ABSOLUTE_PATH_TO_ZIP="$HOME/Downloads/zbs-mouse-universal.zip"
 swift package resolve && Scripts/prepare-update.sh "$TAG" "$ABSOLUTE_PATH_TO_ZIP"
 ```
 
-[The script](../Scripts/prepare-update.sh) expects Sparkle tools in `.build/artifacts/zbs-mouse/Sparkle/bin`. It fetches the published checksum again and checks the bundle signature, both architectures, version, bundle ID, feed URL and public key. It uses the local key to sign the update and feed.
+[The script](../Scripts/prepare-update.sh) finds the Sparkle tools under `.build/artifacts` and stops if more than one copy is present. It checks the published checksum, bundle signature, architectures, version, bundle ID, feed URL and public key. Before signing the update and feed, it [verifies the security and privacy settings](../Scripts/update-checks.sh), including signature checks, disabled profiling and user approval for installation.
 
 Look for the printed path to `.build/update.XXXXXXXX/appcast.xml`. Nothing has been published to the feed yet. If a check fails, leave the live feed unchanged and resolve the mismatch before retrying.
 

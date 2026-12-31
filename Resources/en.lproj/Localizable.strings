@@ -96,4 +96,5 @@
 "Check for Updates…" = "Check for Updates…";
 "Update available" = "Update available";
 "Checks GitHub daily when enabled. Downloads and installs only with your approval." = "Checks GitHub daily when enabled. Downloads and installs only with your approval.";
-"Updates are available in the release app." = "Updates are available in the release app.";
+"Local build" = "Local build";
+"Use a tagged release build to check for updates." = "Use a tagged release build to check for updates.";

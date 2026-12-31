@@ -3,6 +3,8 @@ import Foundation
 import Sparkle
 import Testing
 
+@testable import ZBSMouse
+
 struct UpdateTests {
     private let root = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -11,6 +13,17 @@ struct UpdateTests {
         let data = try Data(contentsOf: root.appending(path: "Resources/Info.plist"))
         return try #require(
             PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+    }
+
+    @MainActor @Test func onlyVersionedReleaseBundlesCanStartSparkle() throws {
+        var info = try settings()
+        #expect(!Updates.supportsUpdates(info))
+        info["ZBSReleaseBuild"] = true
+        #expect(Updates.supportsUpdates(info))
+        info["CFBundleIdentifier"] = "dev.romansalin.zbs-mouse.debug"
+        #expect(!Updates.supportsUpdates(info))
+        info["CFBundleIdentifier"] = "dev.romansalin.zbs-mouse.scopedtest"
+        #expect(!Updates.supportsUpdates(info))
     }
 
     @Test func stableUpdatesFollowPrereleases() {

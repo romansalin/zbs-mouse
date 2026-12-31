@@ -10,9 +10,13 @@ final class Updates: NSObject, @preconcurrency SPUStandardUserDriverDelegate {
     private(set) var automatic = false
     private(set) var enabled = false
 
+    static func supportsUpdates(_ info: [String: Any]) -> Bool {
+        info["CFBundleIdentifier"] as? String == "dev.romansalin.zbs-mouse"
+            && info["ZBSReleaseBuild"] as? Bool == true
+    }
+
     func start() {
-        // Never replace a local debugger's app with a production update.
-        guard controller == nil, Bundle.main.bundleIdentifier == "dev.romansalin.zbs-mouse" else { return }
+        guard controller == nil, Self.supportsUpdates(Bundle.main.infoDictionary ?? [:]) else { return }
         let driver = SPUStandardUpdaterController(
             startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self)
         controller = driver

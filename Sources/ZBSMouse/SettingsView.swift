@@ -51,7 +51,7 @@ struct SettingsView: View {
                     model.updates.enabled
                         ? tr(
                             "Checks GitHub daily when enabled. Downloads and installs only with your approval.")
-                        : tr("Updates are available in the release app.")
+                        : tr("Use a tagged release build to check for updates.")
                 )
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }

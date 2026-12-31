@@ -16,10 +16,18 @@ jobs:
           persist-credentials: false
       - run: swift --version
       - run: swift test -Xswiftc -warnings-as-errors
+      - name: Verify release metadata and update policy offline
+        run: Tests/Scripts/ReleaseTests.sh
       - name: Build and verify macOS Universal
         env:
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-        run: UNIVERSAL=1 Scripts/build.sh
+        run: |
+          resources=".build/ZBS Mouse.app/Contents/Resources"
+          mkdir -p "$resources"
+          touch "$resources/obsolete.txt"
+          UNIVERSAL=1 Scripts/build.sh
+          test ! -e "$resources/obsolete.txt"
+          codesign --verify --deep --strict ".build/ZBS Mouse.app"
       - name: Package the signed bundle
         run: |
           cd .build

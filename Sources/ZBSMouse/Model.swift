@@ -5,6 +5,15 @@ import ServiceManagement
 
 @Observable @MainActor
 final class Model {
+    /// A dialog can outlive the selection that opened it, including on hot-plug.
+    struct EditTarget: Identifiable, Hashable {
+        let device: String
+        let profile: String
+        let layer: Modifier?
+        let connected: Bool
+        var id: Self { self }
+    }
+
     let updates = Updates()
     private(set) var config = Configuration(mice: [:])
     private(set) var hardware = Hardware()
@@ -22,18 +31,31 @@ final class Model {
         didSet { if profile != oldValue { checkProfile() } }
     }
     var layer: Modifier?
+    var editTarget: EditTarget {
+        EditTarget(device: device, profile: profile, layer: layer, connected: hardware.names[device] != nil)
+    }
     var detected: String?
     var available: Set<Control> {
         guard hardware.names[device] != nil else { return [] }
         return mouse?.available(reported: hardware.controls[device] ?? []) ?? []
     }
+    var wheelControls: [Control] {
+        [Control.tiltLeft, .tiltRight, .middle].filter(available.contains)
+    }
+    var supportsTilt: Bool {
+        !available.isDisjoint(with: [.tiltLeft, .tiltRight])
+    }
     @ObservationIgnored private let engine = MouseEngine()
-    @ObservationIgnored private var file = ConfigFile(url: Model.url)
+    @ObservationIgnored private var file: ConfigFile
     @ObservationIgnored private var observers: [Any] = []
     @ObservationIgnored private var watcher: DeviceWatcher?
     @ObservationIgnored private var scan: Task<Void, Never>?
     @ObservationIgnored private var monitor: Any?
     @ObservationIgnored private var task: Task<Void, Never>?
+
+    init(configURL: URL = Model.url) {
+        file = ConfigFile(url: configURL)
+    }
 
     static var url: URL {
         #if DEBUG
@@ -82,10 +104,14 @@ final class Model {
             guard !Task.isCancelled else { return }
             let snapshot = await Task.detached(priority: .utility) { Hardware.scan() }.value
             guard !Task.isCancelled, let self else { return }
-            hardware = snapshot
-            discover()
-            refresh()
+            updateHardware(snapshot)
         }
+    }
+
+    func updateHardware(_ snapshot: Hardware) {
+        hardware = snapshot
+        discover()
+        refresh()
     }
 
     func stop() {
@@ -115,7 +141,7 @@ final class Model {
                 return incoming
             }
             if !available.contains(input.control) {
-                edit { $0.learn(input.control) }
+                edit(at: editTarget) { $0.learn(input.control) }
             }
             detected = input.control.title
             return incoming
@@ -141,7 +167,7 @@ final class Model {
         case .blocked(let bundle, let issue):
             if issue == .tap { failedTaps.insert(bundle) } else { failedTaps.remove(bundle) }
         }
-        if NSApp.isActive || monitor != nil { checkProfile() }
+        if NSApp?.isActive == true || monitor != nil { checkProfile() }
     }
 
     private func checkProfile() {
@@ -169,7 +195,7 @@ final class Model {
 
     func reload(firstRun: Bool = false) {
         do {
-            if firstRun && !FileManager.default.fileExists(atPath: Self.url.path) {
+            if firstRun && !FileManager.default.fileExists(atPath: file.url.path) {
                 try file.save(Configuration())
             }
             config = try file.load()
@@ -212,42 +238,56 @@ final class Model {
         }
     }
 
-    func edit(_ body: (inout Mouse) -> Void) {
-        guard loadError == nil, var updated = mouse else { return }
+    @discardableResult
+    func edit(at target: EditTarget, _ body: (inout Mouse) -> Void) -> Bool {
+        guard target == editTarget, loadError == nil, var updated = mouse else { return false }
         var next = config
         body(&updated)
-        next.mice[device] = updated
+        next.mice[target.device] = updated
         do {
             try file.save(next)
             config = next
         } catch { loadError = tr(error.localizedDescription) }
         refresh()
+        return loadError == nil
     }
 
     func binding(_ key: Control) -> Binding? {
         mouse?.profiles[profile]?[Mouse.slot(key, modifier: layer)]
     }
 
-    func bind(_ control: Control, to value: Binding?) {
-        let key = Mouse.slot(control, modifier: layer)
-        edit { $0.profiles[profile, default: [:]][key] = value }
+    func bind(_ control: Control, to value: Binding?, at target: EditTarget) {
+        guard available.contains(control) else { return }
+        let key = Mouse.slot(control, modifier: target.layer)
+        edit(at: target) { $0.profiles[target.profile]?[key] = value }
+    }
+
+    func removeProfile(at target: EditTarget) {
+        guard target.profile != Profile.common else { return }
+        if edit(at: target, { $0.profiles[target.profile] = nil }) { profile = Profile.common }
     }
 
     func addApplication() {
+        let target = editTarget
         let picker = NSOpenPanel()
         picker.allowedContentTypes = [.application]
         picker.directoryURL = URL(filePath: "/Applications")
         picker.allowsMultipleSelection = false
         picker.canChooseDirectories = false
-        guard picker.runModal() == .OK else { return }
+        guard picker.runModal() == .OK, target == editTarget else { return }
         guard let url = picker.url, let id = Bundle(url: url)?.bundleIdentifier,
             id != Bundle.main.bundleIdentifier
         else {
             notice = tr("Choose another application.")
             return
         }
+        addProfile(id, at: target)
+    }
+
+    func addProfile(_ id: String, at target: EditTarget) {
+        guard target == editTarget, loadError == nil else { return }
         if mouse?.profiles[id] == nil {
-            edit { $0.addProfile(id, supportsTilt: available.contains(.tiltLeft)) }
+            edit(at: target) { $0.addProfile(id, supportsTilt: supportsTilt) }
         }
         if mouse?.profiles[id] != nil { profile = id }
     }
