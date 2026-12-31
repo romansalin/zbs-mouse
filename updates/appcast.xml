@@ -1,11 +1,19 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
 --><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <title>ZBS Mouse</title>
         <sparkle:bundleIdentifier>dev.romansalin.zbs-mouse</sparkle:bundleIdentifier>
+        <item>
+            <title>0.1.0</title>
+            <pubDate>Fri, 01 Jan 2027 02:35:59 +0700</pubDate>
+            <sparkle:version>0.1.0</sparkle:version>
+            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/romansalin/zbs-mouse/releases/download/v0.1.0/zbs-mouse-universal.zip" length="2575204" type="application/octet-stream" sparkle:edSignature="s+Z5t0TaETfV6sm9C60/ulz4Olp1feabp7FqfFZRMzh13hB9uMqu1BbIDUBRZc6QyLeAPytIr50DwIlsjB6QBA=="></enclosure>
+        </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 5YZs1FjZ6ltlQLFBCVgZ/980+C6J7BI6e0lChN2Pkb5RgZ1+T3r3J6XCmn4F2+6YITkzR6NiyHrNB8luR4HJCQ==
-length: 533
+edSignature: 7FuQXfPbryY93ysJlsw49D/HgQ58U2hkOI06aoYChO5yzxPAk17rFsJ/IvWCUnRrwcV0ZAEiUNq63X61DdksCA==
+length: 1140
 -->
