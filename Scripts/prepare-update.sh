@@ -23,13 +23,7 @@ if [[ "$actual" != "$expected" ]]; then
     echo "Refusing to sign a ZIP different from the published release." >&2
     exit 1
 fi
-ditto -x -k "$zip" "$work/check"
-app="$work/check/ZBS Mouse.app"
-info="$app/Contents/Info.plist"
-codesign --verify --deep --strict "$app"
-archs=$(lipo -archs "$app/Contents/MacOS/ZBSMouse")
-[[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || exit 1
-verify_update_settings "$info" "${tag#v}"
+verify_update_archive "$zip" "$tag"
 account=dev.romansalin.zbs-mouse
 "$tools/generate_appcast" --account "$account" --maximum-deltas 0 \
     --download-url-prefix "$base" -o "$work/appcast.xml" "$work"
