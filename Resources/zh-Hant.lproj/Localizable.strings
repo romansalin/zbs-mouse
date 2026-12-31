@@ -3,7 +3,11 @@
 "Apply" = "套用";
 "Back button" = "按鍵 4";
 "Cancel" = "取消";
-"Check Accessibility access for ZBS Mouse. macOS may require control of all apps. You can test the mouse here without access." = "請檢查 ZBS Mouse 的輔助使用權限。macOS 可能要求允許控制所有 App。在此視窗測試滑鼠無需授權。";
+"Allow this copy of ZBS Mouse to control the selected app." = "請允許目前的 ZBS Mouse 控制所選 App。";
+"App control is allowed, but macOS has not granted permission to send shortcuts. Mouse input passes through." = "已允許控制此 App，但 macOS 未授權傳送快速鍵。滑鼠輸入保持原樣。";
+"Could not attach the mouse event handler. Switch to the selected app to retry." = "無法啟用滑鼠事件處理。請切換至所選 App 後再試。";
+"Request access" = "要求取用權限";
+"Show in Finder" = "在 Finder 中顯示";
 "Choose another application." = "請選擇其他 App。";
 "Close session" = "關閉工作階段";
 "Close tab" = "關閉標籤頁";
@@ -84,3 +88,5 @@
 "Report an issue\u2026" = "回報問題…";
 "Mouse profiles\u2026" = "滑鼠設定檔…";
 "MIT License" = "MIT 授權條款";
+"Check Accessibility permission for this copy of ZBS Mouse." = "請檢查目前 ZBS Mouse 的輔助使用權限。";
+"macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS 未授權傳送快速鍵。滑鼠輸入保持原樣。";

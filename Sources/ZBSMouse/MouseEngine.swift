@@ -15,7 +15,8 @@ extension Modifier {
 @MainActor
 final class MouseEngine {
     enum State: Equatable {
-        case idle, missingPermission, unavailable, running
+        case idle, running
+        case blocked(String, Access.Issue)
     }
     private struct Target: Equatable {
         let pid: pid_t
@@ -51,9 +52,9 @@ final class MouseEngine {
             stop()
             return .idle
         }
-        guard Access.allowed(for: id), CGPreflightPostEventAccess() else {
+        if let issue = Access.issue(for: id) {
             stop()
-            return .missingPermission
+            return .blocked(id, issue)
         }
         let next = Target(pid: app.processIdentifier, bundle: id)
         if target == next, let port, CFMachPortIsValid(port), CGEvent.tapIsEnabled(tap: port) {
@@ -74,16 +75,16 @@ final class MouseEngine {
                 pid: next.pid, place: .headInsertEventTap, options: .defaultTap,
                 eventsOfInterest: Self.mask, callback: callback,
                 userInfo: Unmanaged.passUnretained(self).toOpaque())
-        else { return .unavailable }
+        else { return .blocked(id, .tap) }
         guard let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else {
             CFMachPortInvalidate(tap)
-            return .unavailable
+            return .blocked(id, .tap)
         }
         port = tap
         target = next
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        return CGEvent.tapIsEnabled(tap: tap) ? .running : .unavailable
+        return CGEvent.tapIsEnabled(tap: tap) ? .running : .blocked(id, .tap)
     }
 
     private func handle(_ type: CGEventType, event: CGEvent) -> Bool {

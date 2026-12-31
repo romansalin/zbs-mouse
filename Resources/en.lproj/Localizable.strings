@@ -3,7 +3,11 @@
 "Apply" = "Apply";
 "Back button" = "Button 4";
 "Cancel" = "Cancel";
-"Check Accessibility access for ZBS Mouse. macOS may require control of all apps. You can test the mouse here without access." = "Check Accessibility access for ZBS Mouse. macOS may require control of all apps. You can test the mouse here without access.";
+"Allow this copy of ZBS Mouse to control the selected app." = "Allow this copy of ZBS Mouse to control the selected app.";
+"App control is allowed, but macOS has not granted permission to send shortcuts. Mouse input passes through." = "App control is allowed, but macOS has not granted permission to send shortcuts. Mouse input passes through.";
+"Could not attach the mouse event handler. Switch to the selected app to retry." = "Could not attach the mouse event handler. Switch to the selected app to retry.";
+"Request access" = "Request access";
+"Show in Finder" = "Show in Finder";
 "Choose another application." = "Choose another application.";
 "Close session" = "Close session";
 "Close tab" = "Close tab";
@@ -84,3 +88,5 @@
 "Report an issue\u2026" = "Report an issue…";
 "Mouse profiles\u2026" = "Mouse profiles…";
 "MIT License" = "MIT License";
+"Check Accessibility permission for this copy of ZBS Mouse." = "Check Accessibility permission for this copy of ZBS Mouse.";
+"macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS has not granted permission to send shortcuts. Mouse input passes through.";

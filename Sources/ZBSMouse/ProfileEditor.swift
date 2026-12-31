@@ -138,23 +138,44 @@ struct ProfileEditor: View {
     }
 
     @ViewBuilder private var access: some View {
-        if !model.canPost || model.state == .missingPermission || model.state == .unavailable {
+        if let issue = model.accessIssue {
             Section {
-                HStack(alignment: .center, spacing: 12) {
-                    Image(systemName: "hand.raised.fill").foregroundStyle(.orange).font(.title2)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(tr("Mappings unavailable")).fontWeight(.medium)
-                        Text(
-                            tr(
-                                "Check Accessibility access for ZBS Mouse. macOS may require control of all apps. You can test the mouse here without access."
-                            )
-                        )
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(tr("Mappings unavailable"), systemImage: "hand.raised.fill")
+                        .fontWeight(.medium).foregroundStyle(.orange)
+                    Text(accessMessage(issue))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer()
-                    Button(tr("System Settings…")) { Access.openSettings() }
+                    HStack {
+                        if issue == .target && Access.supportsTargetRequest {
+                            Button(tr("Request access")) {
+                                _ = Access.allowed(for: model.profile, prompt: true)
+                                model.refresh()
+                            }
+                        }
+                        Button(tr("System Settings…")) { Access.openSettings() }
+                        Button(tr("Show in Finder")) {
+                            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                        }
+                    }.controlSize(.small)
                 }.padding(.vertical, 3)
             }
+        }
+    }
+
+    private func accessMessage(_ issue: Access.Issue) -> String {
+        switch issue {
+        case .target:
+            Access.supportsTargetRequest
+                ? tr("Allow this copy of ZBS Mouse to control the selected app.")
+                : tr("Check Accessibility permission for this copy of ZBS Mouse.")
+        case .shortcuts:
+            model.profile == Profile.common
+                ? tr("macOS has not granted permission to send shortcuts. Mouse input passes through.")
+                : tr(
+                    "App control is allowed, but macOS has not granted permission to send shortcuts. Mouse input passes through."
+                )
+        case .tap:
+            tr("Could not attach the mouse event handler. Switch to the selected app to retry.")
         }
     }
 

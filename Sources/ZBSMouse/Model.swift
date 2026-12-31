@@ -9,12 +9,15 @@ final class Model {
     private(set) var hardware = Hardware()
     private(set) var state: MouseEngine.State = .idle
     private(set) var login = SMAppService.mainApp.status == .enabled
-    private(set) var canPost = false
+    private(set) var accessIssue: Access.Issue?
+    @ObservationIgnored private var failedTap: String?
     private(set) var loadError: String?
     var notice: String?
     var paused = false { didSet { refresh() } }
     var device = ""
-    var profile = Profile.safari
+    var profile = Profile.safari {
+        didSet { if profile != oldValue { checkProfile() } }
+    }
     var layer: Modifier?
     var detected: String?
     var available: Set<Control> {
@@ -98,6 +101,7 @@ final class Model {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         guard enabled else { return }
+        checkProfile()
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .otherMouseDown]) {
             [weak self] incoming in
             guard let self, let event = incoming.cgEvent,
@@ -115,8 +119,6 @@ final class Model {
     }
 
     func refresh() {
-        let allowed = CGPreflightPostEventAccess()
-        if canPost != allowed { canPost = allowed }
         let registered = SMAppService.mainApp.status == .enabled
         if login != registered { login = registered }
         var active = hardware
@@ -126,8 +128,37 @@ final class Model {
             }
         }
         let result = engine.update(config: config, hardware: active, paused: paused || loadError != nil)
-        // Preserve errors while the user is back in the settings window.
-        if result != .idle || paused || state == .running { state = result }
+        state = result
+        switch result {
+        case .idle:
+            break
+        case .running:
+            failedTap = nil
+        case .blocked(let bundle, let issue):
+            failedTap = issue == .tap ? bundle : nil
+        }
+        if NSApp.isActive || monitor != nil { checkProfile() }
+    }
+
+    private func checkProfile() {
+        guard !paused, loadError == nil, let mouse, mouse.enabled,
+            mouse.hasRules(for: profile, available: available)
+        else {
+            accessIssue = nil
+            return
+        }
+        if profile == Profile.common {
+            accessIssue = CGPreflightPostEventAccess() ? nil : .shortcuts
+        } else {
+            accessIssue = Self.profileIssue(
+                profile, permission: Access.issue(for: profile), failedTap: failedTap)
+        }
+    }
+
+    static func profileIssue(_ profile: String, permission: Access.Issue?, failedTap: String?) -> Access.Issue?
+    {
+        guard profile != Profile.common else { return nil }
+        return permission ?? (failedTap == profile ? .tap : nil)
     }
 
     func reload(firstRun: Bool = false) {

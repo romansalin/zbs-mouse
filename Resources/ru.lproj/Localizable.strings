@@ -3,7 +3,11 @@
 "Apply" = "Применить";
 "Back button" = "Кнопка 4";
 "Cancel" = "Отмена";
-"Check Accessibility access for ZBS Mouse. macOS may require control of all apps. You can test the mouse here without access." = "Проверьте доступ для ZBS Mouse в настройках защиты macOS. Может потребоваться управление всеми приложениями. Для проверки кнопок здесь доступ не нужен.";
+"Allow this copy of ZBS Mouse to control the selected app." = "Разрешите этой копии ZBS Mouse управлять выбранным приложением.";
+"App control is allowed, but macOS has not granted permission to send shortcuts. Mouse input passes through." = "Доступ к приложению есть, но macOS не разрешила отправку сочетаний клавиш. Кнопки мыши работают как обычно.";
+"Could not attach the mouse event handler. Switch to the selected app to retry." = "Не удалось подключить обработчик мыши. Перейдите в выбранное приложение для повторной попытки.";
+"Request access" = "Запросить доступ";
+"Show in Finder" = "Показать в Finder";
 "Choose another application." = "Выберите другое приложение.";
 "Close session" = "Закрыть сеанс";
 "Close tab" = "Закрыть вкладку";
@@ -84,3 +88,5 @@
 "Report an issue\u2026" = "Сообщить о проблеме…";
 "Mouse profiles\u2026" = "Профили мыши…";
 "MIT License" = "Лицензия MIT";
+"Check Accessibility permission for this copy of ZBS Mouse." = "Проверьте разрешение «Универсальный доступ» для этой копии ZBS Mouse.";
+"macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS не разрешила отправку сочетаний клавиш. Кнопки мыши работают как обычно.";

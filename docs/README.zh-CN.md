@@ -42,6 +42,20 @@
 
 在 VS Code 中安装 Swift 和 LLVM 的 LLDB DAP 扩展。打开项目目录，在“运行和调试”中选择 **ZBS Mouse · Debug app** 并按 F5。调试版包含本地化资源，配置位于 `~/.config/zbs-mouse-debug/config.json`。测试硬件时只运行一个副本。
 
+也可以在项目根目录手动构建并启动调试版。
+
+```sh
+Scripts/build.sh debug && open ".build/ZBS Mouse Debug.app"
+```
+
+调试版有独立的权限和语言偏好。直接运行 Swift 生成的独立可执行文件会缺少翻译资源和应用标识。在 Safari 配置中，如果有“请求访问权限”按钮，请点按它。如果未出现对话框，请用“在访达中显示”找到当前副本，将其添加到系统设置中，只选择 Safari。以下命令仅检查权限，不请求授权，也不发送输入事件。
+
+```sh
+".build/ZBS Mouse Debug.app/Contents/MacOS/ZBSMouse" --check-access com.apple.Safari
+```
+
+`Target access` 表示能否控制 Safari。`Event posting` 表示 macOS 是否确认可发送快捷键。任一结果为 `false` 时，ZBS Mouse 会让鼠标事件原样通过。
+
 [CI](../.github/workflows/checks.yml) 在推送和拉取请求时执行测试、验证通用版并保留构建产物 14 天。版本标签会发布 ZIP 和 SHA256SUMS。带 `-beta.1` 等后缀的版本标为预览版。稳定发布前请用真实设备测试双向切换、修饰键、焦点切换、睡眠唤醒、重连、暂停、拒绝授权和卸载。
 
 ### 通用版大小

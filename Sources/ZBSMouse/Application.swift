@@ -5,6 +5,20 @@ import SwiftUI
 struct ZBSMouseApp: App {
     @ViewState private var model = Model()
 
+    #if DEBUG
+        // Read-only diagnostics for the exact copy launched from VS Code or Terminal.
+        init() {
+            let args = CommandLine.arguments
+            if args.count == 3, args[1] == "--check-access" {
+                print("App:", Bundle.main.bundleIdentifier ?? "unbundled")
+                print("Profiles:", tr("Profiles"))
+                print("Target access:", Access.allowed(for: args[2]))
+                print("Event posting:", CGPreflightPostEventAccess())
+                exit(0)
+            }
+        }
+    #endif
+
     var body: some Scene {
         Window("ZBS Mouse", id: "profiles") {
             ProfileEditor(model: model)

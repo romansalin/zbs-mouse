@@ -11,26 +11,6 @@
             "debugAdapterArgs": [
                 "lldb-dap"
             ]
-        },
-        {
-            "type": "swift",
-            "request": "launch",
-            "args": [],
-            "cwd": "${workspaceFolder:zbs-mouse}",
-            "name": "Debug ZBSMouse",
-            "target": "ZBSMouse",
-            "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug ZBSMouse"
-        },
-        {
-            "type": "swift",
-            "request": "launch",
-            "args": [],
-            "cwd": "${workspaceFolder:zbs-mouse}",
-            "name": "Release ZBSMouse",
-            "target": "ZBSMouse",
-            "configuration": "release",
-            "preLaunchTask": "swift: Build Release ZBSMouse"
         }
     ],
     "version": "0.2.0"

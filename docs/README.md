@@ -42,6 +42,20 @@ Clone the repository. From its root run `swift test` and `Scripts/build.sh` usin
 
 For VS Code, install Swift and LLVM's LLDB DAP extension. Open the repository folder, select **ZBS Mouse · Debug app** under Run and Debug, then press F5. This builds a separate bundle with localized resources. Debug uses `~/.config/zbs-mouse-debug/config.json`. Test hardware with one running copy only.
 
+For a manual debug build, run these commands in the project directory.
+
+```sh
+Scripts/build.sh debug && open ".build/ZBS Mouse Debug.app"
+```
+
+The debug app has separate permissions and language preferences. The standalone Swift executable lacks the app’s translations and bundle identifier. In the Safari profile, use **Request access** if available. If no dialog appears, use **Show in Finder** to locate the exact copy for System Settings. Choose Safari only. The following command checks both permissions without requesting access or sending input.
+
+```sh
+".build/ZBS Mouse Debug.app/Contents/MacOS/ZBSMouse" --check-access com.apple.Safari
+```
+
+`Target access` checks Safari control. `Event posting` checks whether macOS reports permission to send shortcuts. When either check fails, ZBS Mouse leaves your input unchanged.
+
 [CI](../.github/workflows/checks.yml) tests pushes and pull requests, verifies the universal bundle and uploads artifacts for 14 days. Version tags publish a ZIP and SHA256SUMS. A suffix such as `-beta.1` marks a prerelease. Before tagging, test both directions, modifiers, focus changes, sleep, reconnect, pause, permission refusal and removal on real hardware.
 
 ### Universal build size
