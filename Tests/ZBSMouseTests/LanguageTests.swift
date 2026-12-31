@@ -16,6 +16,9 @@ private let root = URL(filePath: #filePath).deletingLastPathComponent().deleting
         let translated = try strings(id)
         #expect(Set(translated.keys) == Set(en.keys))
         #expect(translated.values.allSatisfy { !$0.isEmpty })
+        for (key, value) in translated {
+            #expect(value.matches(of: /%@/).count == key.matches(of: /%@/).count, "\(id) · \(key)")
+        }
     }
 }
 

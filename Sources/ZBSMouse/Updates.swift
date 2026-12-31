@@ -1,12 +1,15 @@
 import AppKit
 import Observation
 import Sparkle
+import SwiftUI
 
 /// Keep Sparkle alive for the app's lifetime, independently of either window.
 @MainActor @Observable
-final class Updates: NSObject, @preconcurrency SPUStandardUserDriverDelegate {
-    @ObservationIgnored private var controller: SPUStandardUpdaterController?
-    private(set) var availableVersion: String?
+final class Updates: NSObject, SPUUpdaterDelegate {
+    private let driver = UpdateDriver()
+    @ObservationIgnored private var updater: SPUUpdater?
+    @ObservationIgnored private var panel: NSPanel?
+    var availableVersion: String? { driver.availableVersion }
     private(set) var automatic = false
     private(set) var enabled = false
 
@@ -16,36 +19,60 @@ final class Updates: NSObject, @preconcurrency SPUStandardUserDriverDelegate {
     }
 
     func start() {
-        guard controller == nil, Self.supportsUpdates(Bundle.main.infoDictionary ?? [:]) else { return }
-        let driver = SPUStandardUpdaterController(
-            startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self)
-        controller = driver
-        driver.startUpdater()
-        automatic = driver.updater.automaticallyChecksForUpdates
-        enabled = true
+        guard updater == nil, Self.supportsUpdates(Bundle.main.infoDictionary ?? [:]) else { return }
+        driver.onPresent = { [weak self] background in self?.present(background: background) }
+        driver.onDismiss = { [weak self] in self?.panel?.orderOut(nil) }
+        let updater = SPUUpdater(
+            hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: self)
+        do {
+            try updater.start()
+            self.updater = updater
+            automatic = updater.automaticallyChecksForUpdates
+            enabled = true
+        } catch {
+            driver.showUpdaterError(error, acknowledgement: {})
+        }
     }
 
     func setAutomatic(_ value: Bool) {
-        guard let updater = controller?.updater else { return }
+        guard let updater else { return }
         updater.automaticallyChecksForUpdates = value
         automatic = updater.automaticallyChecksForUpdates
     }
 
     func check() {
         NSApp.activate(ignoringOtherApps: true)
-        controller?.checkForUpdates(nil)
+        if driver.step != nil {
+            driver.showUpdateInFocus()
+        } else {
+            updater?.checkForUpdates()
+        }
     }
 
-    // This is a menu-bar app. Surface a pending alert without interrupting typing.
-    var supportsGentleScheduledUpdateReminders: Bool { true }
-
-    func standardUserDriverWillHandleShowingUpdate(
-        _ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
-    ) {
-        if !state.userInitiated { availableVersion = update.displayVersionString }
+    func updater(_ updater: SPUUpdater, shouldDownloadReleaseNotesForUpdate item: SUAppcastItem) -> Bool {
+        false
     }
 
-    func standardUserDriverWillFinishUpdateSession() {
-        availableVersion = nil
+    private func present(background: Bool) {
+        if panel == nil {
+            let content = NSHostingView(rootView: UpdateDialog(driver: driver))
+            let window = NSPanel(
+                contentRect: NSRect(origin: .zero, size: content.fittingSize),
+                styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: true)
+            window.title = "ZBS Mouse"
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.hidesOnDeactivate = false
+            window.isReleasedWhenClosed = false
+            window.isMovableByWindowBackground = true
+            window.contentView = content
+            window.center()
+            panel = window
+        }
+        if background {
+            panel?.orderFront(nil)
+        } else {
+            panel?.makeKeyAndOrderFront(nil)
+        }
     }
 }

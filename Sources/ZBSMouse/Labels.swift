@@ -55,6 +55,15 @@ extension Control {
 }
 
 extension Modifier {
+    @MainActor var accessibilityTitle: String {
+        switch self {
+        case .command: tr("Command key")
+        case .control: tr("Control key")
+        case .option: tr("Option key")
+        case .shift: tr("Shift key")
+        }
+    }
+
     var symbol: String {
         switch self {
         case .control: "⌃"
@@ -66,8 +75,24 @@ extension Modifier {
 }
 
 extension Shortcut {
+    // Keep the physical key identifiers stable in JSON regardless of the display language.
+    @MainActor static func keyTitle(_ key: String) -> String {
+        switch key {
+        case "Return": tr("Return")
+        case "Space": tr("Space")
+        case "Delete": tr("Delete")
+        case "Tab": tr("Tab")
+        case "Esc": tr("Esc")
+        case "Home": tr("Home")
+        case "End": tr("End")
+        case "Page Up": tr("Page Up")
+        case "Page Down": tr("Page Down")
+        default: key
+        }
+    }
+
     @MainActor var title: String {
-        Modifier.allCases.filter { modifiers.contains($0) }.map(\.symbol).joined() + key
+        Modifier.allCases.filter { modifiers.contains($0) }.map(\.symbol).joined() + Self.keyTitle(key)
     }
 }
 

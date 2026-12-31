@@ -3,7 +3,7 @@ import SwiftUI
 /// Application preferences are independent of the selected mouse and profile.
 struct SettingsView: View {
     let model: Model
-    @ViewState private var loginError: String?
+    @ViewState private var loginFailed = false
 
     private var language: Binding<String> {
         Binding(
@@ -31,10 +31,13 @@ struct SettingsView: View {
                         set: { value in
                             do {
                                 try model.toggleLogin(value)
-                                loginError = nil
-                            } catch { loginError = error.localizedDescription }
+                                loginFailed = false
+                            } catch { loginFailed = true }
                         }))
-                if let loginError { Text(loginError).foregroundStyle(.red) }
+                if loginFailed {
+                    Text(tr("Could not change Open at login. Check Login Items in System Settings."))
+                        .foregroundStyle(.red)
+                }
             }
 
             Section {
@@ -79,6 +82,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .navigationTitle(tr("Settings"))
         .frame(width: 500, height: 550)
         .onAppear {
             model.start()

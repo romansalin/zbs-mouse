@@ -111,11 +111,13 @@ private struct ShortcutEditor: View {
                                 draft.modifiers.removeAll { $0 == modifier }
                                 if on { draft.modifiers.append(modifier) }
                             })
-                    ).toggleStyle(.button).accessibilityLabel(modifier.rawValue)
+                    ).toggleStyle(.button).accessibilityLabel(modifier.accessibilityTitle)
                 }
                 Picker(tr("Key"), selection: $draft.key) {
-                    ForEach(Shortcut.codes.keys.sorted(), id: \.self) { key in Text(key).tag(key) }
-                }.labelsHidden().frame(width: 108)
+                    ForEach(Shortcut.codes.keys.sorted(), id: \.self) { key in
+                        Text(Shortcut.keyTitle(key)).tag(key)
+                    }
+                }.labelsHidden().frame(width: 156)
             }
             HStack {
                 Spacer()

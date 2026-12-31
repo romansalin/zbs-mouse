@@ -211,7 +211,8 @@ struct ProfileEditor: View {
             Picker(tr("While holding"), selection: $model.layer) {
                 Text(tr("None")).tag(nil as Modifier?)
                 ForEach(Modifier.allCases, id: \.self) { modifier in
-                    Text(modifier.symbol).tag(Optional(modifier))
+                    Text(modifier.symbol).accessibilityLabel(modifier.accessibilityTitle).tag(
+                        Optional(modifier))
                 }
             }.pickerStyle(.segmented)
         }

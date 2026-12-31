@@ -21,7 +21,16 @@ final class Model {
     private(set) var login = SMAppService.mainApp.status == .enabled
     private(set) var accessIssue: Access.Issue?
     @ObservationIgnored private var failedTaps: Set<String> = []
-    private(set) var loadError: String?
+    private var configError: Error?
+    var loadError: String? {
+        guard let error = configError else { return nil }
+        if let problem = error as? Configuration.Problem { return tr(problem.localizedDescription) }
+        if error is DecodingError { return tr("Check the JSON format and values in your configuration.") }
+        if let io = error as? CocoaError, io.code == .fileReadNoSuchFile {
+            return tr("The configuration file is missing.")
+        }
+        return tr("Cannot access the configuration file. Check its location and permissions.")
+    }
     var notice: String?
     var paused = false { didSet { refresh() } }
     var device = "" {
@@ -199,9 +208,9 @@ final class Model {
                 try file.save(Configuration())
             }
             config = try file.load()
-            loadError = nil
+            configError = nil
             discover()
-        } catch { loadError = tr(error.localizedDescription) }
+        } catch { configError = error }
         refresh()
     }
 
@@ -214,7 +223,7 @@ final class Model {
                 try file.save(next)
                 config = next
             } catch {
-                loadError = tr(error.localizedDescription)
+                configError = error
                 return
             }
         }
@@ -247,7 +256,7 @@ final class Model {
         do {
             try file.save(next)
             config = next
-        } catch { loadError = tr(error.localizedDescription) }
+        } catch { configError = error }
         refresh()
         return loadError == nil
     }
@@ -270,6 +279,7 @@ final class Model {
     func addApplication() {
         let target = editTarget
         let picker = NSOpenPanel()
+        picker.prompt = tr("Add app")
         picker.allowedContentTypes = [.application]
         picker.directoryURL = URL(filePath: "/Applications")
         picker.allowsMultipleSelection = false
