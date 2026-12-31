@@ -4,7 +4,7 @@
 
 [Signing](#signing-identity) · [GitHub release](#publish-the-release) · [Prepare the feed](#prepare-the-feed) · [Verify and publish](#verify-and-publish) · [Homebrew](#homebrew)
 
-A GitHub release makes the ZIP available for download. The app offers an update only after the signed [stable feed](../updates/appcast.xml) on `main` includes it. Only increasing versions tagged `vMAJOR.MINOR.PATCH` belong in this feed.
+A GitHub release makes the DMG and ZIP available for download. The app offers an update only after the signed [stable feed](../updates/appcast.xml) on `main` includes it. Only increasing versions tagged `vMAJOR.MINOR.PATCH` belong in this feed.
 
 ## Signing identity
 
@@ -23,6 +23,8 @@ To test the updater before creating a tag, run `RELEASE_TAG=v1.2.3 Scripts/build
 3. When ready to publish, push the version tag for the tested commit. This triggers a public release after CI passes.
 
 CI tests pushes and pull requests, verifies a universal build and retains artifacts for 14 days. Version tags set both version fields. Tags ending in `-alpha.N`, `-beta.N` or `-rc.N` (positive integers) produce prereleases. Stop here for those tags.
+
+To build the installer locally, run `UNIVERSAL=1 Scripts/build.sh && Scripts/dmg.sh` with Python 3.11 or later. Python is only needed to package the DMG. CI publishes the disk image and `zbs-mouse-universal.dmg.sha256` for manual installation. Sparkle uses the ZIP and the release script checks it against `SHA256SUMS`.
 
 ## Prepare the feed
 

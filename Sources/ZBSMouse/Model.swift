@@ -1,7 +1,6 @@
 import AppKit
 import MouseCore
 import Observation
-import ServiceManagement
 
 @Observable @MainActor
 final class Model {
@@ -20,7 +19,7 @@ final class Model {
     private var revision = UUID()
     private(set) var hardware = Hardware()
     private(set) var state: MouseEngine.State = .idle
-    private(set) var login = SMAppService.mainApp.status == .enabled
+    let login = LoginItem()
     private(set) var accessIssue: Access.Issue?
     @ObservationIgnored private var failedTaps: Set<String> = []
     private var configError: Error?
@@ -81,6 +80,7 @@ final class Model {
 
     func start() {
         guard task == nil else { return }
+        login.start(hasConfiguration: FileManager.default.fileExists(atPath: file.url.path))
         updates.start()
         engine.onUserDisable = { [weak self] in self?.paused = true }
         reload(firstRun: true)
@@ -162,8 +162,7 @@ final class Model {
     }
 
     func refresh() {
-        let registered = SMAppService.mainApp.status == .enabled
-        if login != registered { login = registered }
+        login.refresh()
         var active = hardware
         for id in hardware.names.keys {
             if let mouse = config.mice[id] {
@@ -325,11 +324,5 @@ final class Model {
             edit(at: target) { $0.addProfile(id, supportsTilt: supportsTilt) }
         }
         if mouse?.profiles[id] != nil { profile = id }
-    }
-
-    func toggleLogin(_ value: Bool) throws {
-        defer { login = SMAppService.mainApp.status == .enabled }
-        if value { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 }

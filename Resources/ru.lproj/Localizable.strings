@@ -158,3 +158,5 @@
 "Delete this action?" = "Удалить действие?";
 "Buttons will keep their shortcuts without the action name." = "На кнопках останутся сочетания клавиш без названия.";
 "Enter a name without control characters." = "Введите название без управляющих символов.";
+"Allow in Login Items…" = "Разрешить в объектах входа…";
+"Open ZBS Mouse from Applications to manage Open at login." = "Чтобы настроить автозапуск, откройте ZBS Mouse из папки «Программы».";

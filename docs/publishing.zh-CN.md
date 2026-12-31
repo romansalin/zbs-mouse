@@ -4,7 +4,7 @@
 
 [签名](#签名) · [在 GitHub 发布版本](#在-github-发布版本) · [准备更新列表](#准备更新列表) · [验证并发布](#验证并发布) · [Homebrew](#homebrew)
 
-在 GitHub 发布版本后，用户即可下载 ZIP。只有当版本加入 `main` 分支的[签名更新列表](../updates/appcast.xml)后，应用才会提示更新。列表只收录标签格式为 `vMAJOR.MINOR.PATCH` 的稳定版本。每次发布都要递增版本号。
+在 GitHub 发布版本后，用户即可下载 DMG 和 ZIP。只有当版本加入 `main` 分支的[签名更新列表](../updates/appcast.xml)后，应用才会提示更新。列表只收录标签格式为 `vMAJOR.MINOR.PATCH` 的稳定版本。每次发布都要递增版本号。
 
 ## 签名
 
@@ -23,6 +23,8 @@
 3. 准备公开发布后，推送指向已测试提交的版本标签。CI 检查通过后会自动发布版本。
 
 CI 在推送和拉取请求时运行测试，验证通用版并保留构建产物 14 天。版本标签决定两个版本字段的值。以 `-alpha.N`、`-beta.N` 或 `-rc.N` 结尾的标签会生成预发布版本，其中 N 为正整数。这些版本到此为止。
+
+在本地运行 `UNIVERSAL=1 Scripts/build.sh && Scripts/dmg.sh` 即可构建安装镜像。仅打包 DMG 时需要 Python 3.11 或更高版本。CI 会发布磁盘镜像和 `zbs-mouse-universal.dmg.sha256`，供用户手动安装。Sparkle 使用 ZIP，更新准备脚本会根据 `SHA256SUMS` 验证该文件。
 
 ## 准备更新列表
 

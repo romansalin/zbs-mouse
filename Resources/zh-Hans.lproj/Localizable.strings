@@ -158,3 +158,5 @@
 "Delete this action?" = "删除此操作？";
 "Buttons will keep their shortcuts without the action name." = "按键将保留原有快捷键，仅移除操作名称。";
 "Enter a name without control characters." = "请输入不含控制字符的名称。";
+"Allow in Login Items…" = "在登录项中允许…";
+"Open ZBS Mouse from Applications to manage Open at login." = "请从“应用程序”文件夹打开 ZBS Mouse，以管理“登录时打开”设置。";

@@ -12,6 +12,15 @@
 
 Use macOS 14 or later on Apple silicon or Intel. The builds on GitHub use an ad-hoc signature and lack Apple notarization. If Gatekeeper blocks the download, [build from reviewed source](#development).
 
+### Install from a disk image
+
+1. Download `zbs-mouse-universal.dmg` and `zbs-mouse-universal.dmg.sha256` from the [same release](https://github.com/romansalin/zbs-mouse/releases). If the release only has a ZIP, use the steps below.
+2. In the download folder, run `shasum -a 256 -c zbs-mouse-universal.dmg.sha256`. Stop if verification fails.
+3. Open the DMG. Drag **ZBS Mouse** onto **Applications** in the Finder window, then eject the disk image.
+4. Launch ZBS Mouse from Applications. **Open at login** defaults to on for an installed copy. You can turn it off under **Settings… → General**.
+
+### Install from a ZIP
+
 1. Download `zbs-mouse-universal.zip` and `SHA256SUMS` from the [same GitHub release](https://github.com/romansalin/zbs-mouse/releases) into one folder.
 2. Verify the ZIP before extracting it. If verification fails, stop and download both files again.
 
@@ -94,6 +103,8 @@ To reuse a shortcut, give it an **Action name** such as **Show terminal** before
 
 Select **Edit** under **My actions** to change the name or keys for every button using it. Deleting the action keeps the shortcuts on those buttons. Deleting the profile also removes its saved actions.
 
+If you plan to return to 0.1.0, back up your configuration before saving named actions. That version cannot read profiles with named actions.
+
 [All controls, actions and shortcuts](actions.md)
 
 ### Add or remove a profile
@@ -105,7 +116,9 @@ When ZBS Mouse first detects a model, it creates profiles for installed copies o
 
 ## Language and login
 
-Open **Settings… → General** in the ZBS Mouse menu to change **Language** or enable **Open at login**. In the profile window, press `⌘,` to open settings.
+Open **Settings… → General** in the ZBS Mouse menu to change **Language** or **Open at login**. In the profile window, press `⌘,` to open settings.
+
+For new installations, ZBS Mouse requests login registration once when you first launch it from `/Applications` or `~/Applications`. If you already have a configuration, upgrading preserves your login setting. If macOS requires approval, choose **Allow in Login Items…**. Debug builds skip automatic registration. Launch the installed app to change the setting.
 
 ## Edit the config file
 

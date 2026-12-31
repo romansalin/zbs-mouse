@@ -1,0 +1,13 @@
+{
+    "title": "ZBS Mouse",
+    "format": "UDZO",
+    "background": ".build/dmg-background.tiff",
+    "icon": ".build/ZBS Mouse.app/Contents/Resources/Mouse.icns",
+    "icon-size": 112,
+    "text-size": 14,
+    "window": { "size": { "width": 580, "height": 310 } },
+    "contents": [
+        { "x": 142, "y": 140, "type": "file", "path": ".build/ZBS Mouse.app" },
+        { "x": 438, "y": 140, "type": "link", "path": "/Applications" }
+    ]
+}

@@ -158,3 +158,5 @@
 "Delete this action?" = "Delete this action?";
 "Buttons will keep their shortcuts without the action name." = "Buttons will keep their shortcuts without the action name.";
 "Enter a name without control characters." = "Enter a name without control characters.";
+"Allow in Login Items…" = "Allow in Login Items…";
+"Open ZBS Mouse from Applications to manage Open at login." = "Open ZBS Mouse from Applications to manage Open at login.";

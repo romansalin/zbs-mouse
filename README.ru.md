@@ -1,5 +1,3 @@
-<img src="docs/logo.png" align="right" width="80" alt="">
-
 # ZBS Mouse
 
 [English](README.md) · Русский · [简体中文](README.zh-CN.md)

@@ -3,7 +3,6 @@ import SwiftUI
 /// Application preferences are independent of the selected mouse and profile.
 struct SettingsView: View {
     let model: Model
-    @ViewState private var loginFailed = false
 
     private var language: Binding<String> {
         Binding(
@@ -27,14 +26,16 @@ struct SettingsView: View {
                 Toggle(
                     tr("Open at login"),
                     isOn: Binding(
-                        get: { model.login },
-                        set: { value in
-                            do {
-                                try model.toggleLogin(value)
-                                loginFailed = false
-                            } catch { loginFailed = true }
-                        }))
-                if loginFailed {
+                        get: { model.login.enabled },
+                        set: { model.login.setEnabled($0) })
+                )
+                .disabled(!model.login.isInstalled)
+                if !model.login.isInstalled {
+                    Text(tr("Open ZBS Mouse from Applications to manage Open at login."))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if model.login.needsApproval {
+                    Button(tr("Allow in Login Items…")) { model.login.openSettings() }
+                } else if model.login.failed {
                     Text(tr("Could not change Open at login. Check Login Items in System Settings."))
                         .foregroundStyle(.red)
                 }
