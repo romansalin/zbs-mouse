@@ -1,20 +1,51 @@
-# Publishing updates
+# Publish a ZBS Mouse update
 
-The app reads [the stable feed](../updates/appcast.xml) on demand or after the user enables daily checks. The initial feed is signed and empty. A GitHub release alone does not add an update to the feed.
+[Guide](README.md) · English · [Русский](publishing.ru.md) · [简体中文](publishing.zh-CN.md)
+
+[Signing](#signing-identity) · [GitHub release](#publish-the-release) · [Prepare the feed](#prepare-the-feed) · [Verify and publish](#verify-and-publish)
+
+A GitHub release makes the ZIP available for download. The app offers an update only after the signed [stable feed](../updates/appcast.xml) on `main` includes it. Only increasing versions tagged `vMAJOR.MINOR.PATCH` belong in this feed.
 
 ## Signing identity
 
-The maintainer's login Keychain stores the Sparkle Ed25519 key under the account `dev.romansalin.zbs-mouse`. Only the public key belongs in [Info.plist](../Resources/Info.plist). Keep an encrypted backup under the maintainer's control. Losing the key can require a manual reinstall. See [Sparkle's signing instructions](https://sparkle-project.org/documentation/publishing/). Never put private keys in Git, workflow logs or release assets.
+Use the maintainer's macOS account with the Sparkle Ed25519 key in the login Keychain under `dev.romansalin.zbs-mouse`. Keep only the public key in [Info.plist](../Resources/Info.plist).
 
-The release build embeds the pinned Sparkle framework. With an Apple Developer ID, pass the certificate name as `SIGN_IDENTITY` and notarize separately. The current CI uses an ad-hoc signature. Hardened Runtime remains on, with a library validation exception in that local signing mode. Sparkle verifies updates independently of Gatekeeper.
+Keep an encrypted backup of the private key. Never put it in Git, logs or release assets. Losing it can force users to reinstall manually. See [Sparkle's signing guide](https://sparkle-project.org/documentation/publishing/).
 
-## After manual acceptance
+[CI](../.github/workflows/checks.yml) uses ad-hoc signing with Hardened Runtime and a [library validation exception](../Resources/AdHoc.entitlements) for the bundled Sparkle framework. For a Developer ID build, set `SIGN_IDENTITY` to the certificate name and notarize separately. Library validation stays on. Sparkle's update checks are independent of Gatekeeper.
 
-1. Test the app on a Mac. Check a profile allowed for Safari alone, a denied profile, ordinary scroll, language selection, a manual check and the default off state for automatic checks.
-2. Use the existing version tag workflow when ready to publish. Only stable tags of the form `vMAJOR.MINOR.PATCH` belong in the update feed. The build stamps both version fields from the tag. Use increasing versions.
-3. Download the exact release ZIP and SHA256SUMS. Verify them with `shasum -a 256 -c SHA256SUMS` in the download directory. Test the downloaded build. Never replace a published ZIP with a different build of the same version.
-4. From the repository root run `swift package resolve`, then `Scripts/prepare-update.sh "$TAG" "$ABSOLUTE_PATH_TO_ZIP"`. The script matches the ZIP to the published SHA256SUMS, verifies the app identity, architecture, version and signing settings and uses the local Keychain to sign the ZIP and feed. It writes a candidate feed under `.build` and does not publish it.
-5. Review the generated XML. Check the version, exact GitHub release asset URL and signed length. Copy the reviewed file to `updates/appcast.xml` without reformatting it. Run `swift test` to verify the feed with the embedded public key. Publishing this file to `main` makes the update visible to clients. Never edit a signed feed by hand.
-6. Test from a previous installed release. Check that postponing leaves the running app untouched, and that confirming downloads, validates, installs and relaunches the new version.
+## Publish the release
 
-Debug and Test builds cannot update themselves. The first upgrade from a build without Sparkle is manual.
+1. Test on a Mac. Check both scroll axes, modifiers, trackpad gestures, focus changes, sleep and reconnect.
+2. Test pause, language selection, access limited to Safari, denied access and uninstall. Check that automatic checks default to off and manual checks work.
+3. When ready to publish, push the version tag for the tested commit. This triggers a public release after CI passes.
+
+CI tests pushes and pull requests, verifies a universal build and retains artifacts for 14 days. Version tags set both version fields. Tags ending in `-alpha.N`, `-beta.N` or `-rc.N` (positive integers) produce prereleases. Stop here for those tags.
+
+## Prepare the feed
+
+1. Download `zbs-mouse-universal.zip` and `SHA256SUMS` from the same [release](https://github.com/romansalin/zbs-mouse/releases).
+2. In the download folder, run `shasum -a 256 -c SHA256SUMS`. Stop unless it prints `zbs-mouse-universal.zip: OK`.
+3. Test that exact download. If it fails, fix the issue and release a higher version. Never replace a published ZIP.
+4. From the repository root, run the commands below in one shell. Replace the example tag and path with the tested release values.
+
+```sh
+TAG=v1.2.3
+ABSOLUTE_PATH_TO_ZIP="$HOME/Downloads/zbs-mouse-universal.zip"
+swift package resolve && Scripts/prepare-update.sh "$TAG" "$ABSOLUTE_PATH_TO_ZIP"
+```
+
+[The script](../Scripts/prepare-update.sh) expects Sparkle tools in `.build/artifacts/zbs-mouse/Sparkle/bin`. It fetches the published checksum again and checks the bundle signature, both architectures, version, bundle ID, feed URL and public key. It uses the local key to sign the update and feed.
+
+Look for the printed path to `.build/update.XXXXXXXX/appcast.xml`. Nothing has been published to the feed yet. If a check fails, leave the live feed unchanged and resolve the mismatch before retrying.
+
+## Verify and publish
+
+1. Review the generated version, ZIP byte length and exact release asset URL. The URL must end in `/releases/download/$TAG/zbs-mouse-universal.zip` with the actual tag.
+2. Copy the reviewed file to `updates/appcast.xml` without editing or reformatting it. Any change invalidates the signature.
+3. Run `swift test` from the repository root. Stop if the embedded public key or bundle ID check fails.
+4. Publish the verified feed to `main`. Users can now discover the update.
+5. In an earlier installed version with Sparkle, check for updates. Postpone once and confirm the current app keeps running.
+6. Check again and approve the update. Confirm the app relaunches and **About ZBS Mouse** shows the new version and build.
+
+For earlier builds without Sparkle and for Debug or Test builds, see [manual installation](README.md#setup).

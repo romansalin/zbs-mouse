@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-[JSON](config.example.json) · [Swift](../Sources/MouseCore/Mapping.swift)
+[config.example.json](config.example.json) · [Mapping.swift](../Sources/MouseCore/Mapping.swift)
 
 ## Mouse · Мышь · 鼠标
 
@@ -14,46 +14,6 @@
 | `back` | Button 4 | Кнопка 4 | 按键 4 |
 | `forward` | Button 5 | Кнопка 5 | 按键 5 |
 
-## Actions · Действия · 操作
-
-| JSON | English | Русский | 简体中文 |
-| --- | --- | --- | --- |
-| `passthrough` | System default | Без изменений | 系统默认 |
-| `disabled` | Disable button | Отключить кнопку | 禁用按键 |
-| `custom` | Custom shortcut… | Сочетание клавиш… | 自定义快捷键… |
-| `previousTab` | Previous tab | Предыдущая вкладка | 上一个标签页 |
-| `nextTab` | Next tab | Следующая вкладка | 下一个标签页 |
-| `newTab` | New tab | Новая вкладка | 新建标签页 |
-| `closeTab` | Close tab | Закрыть вкладку | 关闭标签页 |
-| `reopenTab` | Reopen closed tab | Вернуть вкладку | 重新打开关闭的标签页 |
-| `back` | Go back | Назад | 后退 |
-| `forward` | Go forward | Вперёд | 前进 |
-| `reload` | Reload page | Обновить страницу | 重新载入页面 |
-| `address` | Focus address bar | Адресная строка | 聚焦地址栏 |
-| `previousPane` | Previous pane | Предыдущая панель | 上一个窗格 |
-| `nextPane` | Next pane | Следующая панель | 下一个窗格 |
-| `splitVertical` | Split vertically | Разделить вертикально | 垂直分割 |
-| `splitHorizontal` | Split horizontally | Разделить горизонтально | 水平分割 |
-| `copy` | Copy | Копировать | 拷贝 |
-| `paste` | Paste | Вставить | 粘贴 |
-| `cut` | Cut | Вырезать | 剪切 |
-| `undo` | Undo | Отменить | 撤销 |
-| `redo` | Redo | Повторить | 重做 |
-| `selectAll` | Select all | Выбрать всё | 全选 |
-| `find` | Find | Найти | 查找 |
-| `newWindow` | New window | Новое окно | 新建窗口 |
-| `minimize` | Minimize | Свернуть | 最小化 |
-| `fullscreen` | Toggle full screen | На весь экран | 切换全屏 |
-| `hide` | Hide application | Скрыть приложение | 隐藏应用 |
-
-## Keys · Клавиши · 按键
-
-`command` ⌘ · `shift` ⇧ · `control` ⌃ · `option` ⌥
-
-**ANSI** · A–Z · 0–9 · F1–F12 · ← → ↑ ↓ · Tab · Space · Delete · Esc · Return · Home · End · Page Up · Page Down · [punctuation / символы / 标点](../Sources/MouseCore/Mapping.swift)
-
-**iTerm2** · `closeTab` sends ⌘W, which closes the current session. В iTerm2 действие `closeTab` закрывает текущий сеанс. 在 iTerm2 中，`closeTab` 会关闭当前会话。
-
 **HID** · Button 3 → `middle` · Button 4 → `back` · Button 5 → `forward` · Consumer AC Pan → `tiltLeft` / `tiltRight`.
 
 The horizontal axis may be a separate wheel. Buttons 4 and 5 may be on top or on the side.
@@ -61,3 +21,80 @@ The horizontal axis may be a separate wheel. Buttons 4 and 5 may be on top or on
 Горизонтальная прокрутка может приходить от отдельного колеса. Кнопки 4 и 5 не обязательно находятся сбоку.
 
 横向滚动也可能来自独立的滚轮。按键 4 和 5 的实际位置因鼠标而异。
+
+## Actions · Действия · 操作
+
+> **iTerm2** — `closeTab` sends ⌘W and closes the current session. В iTerm2 действие **Закрыть сеанс** отправляет ⌘W и закрывает текущий сеанс. 在 iTerm2 中，**关闭会话** 会发送 ⌘W 并关闭当前会话。
+
+**Tab shortcuts by app · Переключение вкладок · 切换标签页**
+
+| JSON | Safari / Default · По умолчанию · 默认 | Google Chrome | iTerm2 |
+| --- | --- | --- | --- |
+| `previousTab` | ⌃⇧Tab | ⌥⌘← | ⇧⌘[ |
+| `nextTab` | ⌃Tab | ⌥⌘→ | ⇧⌘] |
+
+**Default shortcuts · Стандартные сочетания · 默认快捷键**
+
+| JSON | English | Русский | 简体中文 | Shortcut · Клавиши · 快捷键 |
+| --- | --- | --- | --- | --- |
+| `passthrough` | System default | Без изменений | 系统默认 | — |
+| `disabled` | Disable button | Отключить кнопку | 禁用按键 | — |
+| `custom` | Custom shortcut… | Сочетание клавиш… | 自定义快捷键… | `shortcut` |
+| `previousTab` | Previous tab | Предыдущая вкладка | 上一个标签页 | ⌃⇧Tab |
+| `nextTab` | Next tab | Следующая вкладка | 下一个标签页 | ⌃Tab |
+| `newTab` | New tab | Новая вкладка | 新建标签页 | ⌘T |
+| `closeTab` | Close tab | Закрыть вкладку | 关闭标签页 | ⌘W |
+| `reopenTab` | Reopen closed tab | Вернуть вкладку | 重新打开关闭的标签页 | ⇧⌘T |
+| `back` | Go back | Назад | 后退 | ⌘[ |
+| `forward` | Go forward | Вперёд | 前进 | ⌘] |
+| `reload` | Reload page | Обновить страницу | 重新载入页面 | ⌘R |
+| `address` | Focus address bar | Адресная строка | 聚焦地址栏 | ⌘L |
+| `previousPane` | Previous pane | Предыдущая панель | 上一个窗格 | ⌘[ |
+| `nextPane` | Next pane | Следующая панель | 下一个窗格 | ⌘] |
+| `splitVertical` | Split vertically | Разделить вертикально | 垂直分割 | ⌘D |
+| `splitHorizontal` | Split horizontally | Разделить горизонтально | 水平分割 | ⇧⌘D |
+| `copy` | Copy | Копировать | 拷贝 | ⌘C |
+| `paste` | Paste | Вставить | 粘贴 | ⌘V |
+| `cut` | Cut | Вырезать | 剪切 | ⌘X |
+| `undo` | Undo | Отменить | 撤销 | ⌘Z |
+| `redo` | Redo | Повторить | 重做 | ⇧⌘Z |
+| `selectAll` | Select all | Выбрать всё | 全选 | ⌘A |
+| `find` | Find | Найти | 查找 | ⌘F |
+| `newWindow` | New window | Новое окно | 新建窗口 | ⌘N |
+| `minimize` | Minimize | Свернуть | 最小化 | ⌘M |
+| `fullscreen` | Toggle full screen | На весь экран | 切换全屏 | ⌃⌘F |
+| `hide` | Hide application | Скрыть приложение | 隐藏应用 | ⌘H |
+
+## Keys · Клавиши · 按键
+
+| Key · Клавиша · 按键 | JSON | Mouse input · Нажатие мыши · 鼠标输入 |
+| --- | --- | --- |
+| ⌃ Control | `control` | `control+middle` |
+| ⌥ Option | `option` | `option+middle` |
+| ⇧ Shift | `shift` | `shift+middle` |
+| ⌘ Command | `command` | `command+middle` |
+
+**ANSI** · A–Z · 0–9 · F1–F12 · ← → ↑ ↓ · `Tab` · `Space` · `Delete` · `Esc` · `Return` · `Home` · `End` · `Page Up` · `Page Down`
+
+`-` `=` `[` `]` `;` `'` `,` `.` `/` `\` `` ` ``
+
+## JSON
+
+Use one optional modifier before the control name. Only `custom` takes a `shortcut`. Its `modifiers` list can contain several distinct modifiers.
+
+Перед названием кнопки можно указать один модификатор. Поле `shortcut` обязательно для `custom` и недопустимо для других действий. В `modifiers` можно указать несколько разных модификаторов.
+
+按键名称前最多可以加一个修饰键。只有 `custom` 操作需要且允许使用 `shortcut` 字段。`modifiers` 列表可以包含多个不同的修饰键。
+
+**⇧ + Middle click → ⇧⌘D**
+
+```json
+{
+  "shift+middle": {
+    "action": "custom",
+    "shortcut": { "key": "D", "modifiers": ["command", "shift"] }
+  }
+}
+```
+
+[Edit the config file](README.md#edit-the-config-file) · [Файл настроек](README.ru.md#файл-настроек) · [编辑配置文件](README.zh-CN.md#编辑配置文件)
