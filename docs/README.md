@@ -6,6 +6,8 @@
 
 [Profiles](#rules) · [Actions](actions.md) · [Language and login](#language-and-login) · [Edit JSON](#edit-the-config-file)
 
+[Rename a button](#rename-a-button) · [Hide or restore the menu bar icon](#hide-or-restore-the-menu-bar-icon)
+
 [Privacy](#privacy) · [Updates](#updates) · [Uninstall](#uninstall) · [Build from source](#development)
 
 ## Setup
@@ -42,19 +44,30 @@ Use macOS 14 or later on Apple silicon or Intel. The builds on GitHub use an ad-
 
 ### Test a button
 
-You can check compatibility before giving ZBS Mouse control of other apps. Quit other mouse remappers for this test.
+You can test the mouse without granting access to other apps. Quit other mouse remappers before you start.
 
-1. Click the mouse icon in the menu bar and choose **Mouse profiles…**.
-2. Select your mouse from the menu at the top of the window.
-3. With the pointer inside the window, click the wheel, press a side button or scroll horizontally.
+**If you plan to return to 0.2.1, [back up your configuration](#edit-the-config-file) first.** That version cannot read a file with custom button names or saved buttons 6–32.
 
-The matching row scrolls into view and lights up. ZBS Mouse shows controls reported by the mouse or detected in this window. It supports [standard buttons 3 through 32](https://developer.apple.com/documentation/coregraphics/cgmousebutton) and discrete horizontal scrolling. Some receivers report controls the mouse lacks. A button that never sends a mouse event to macOS cannot be mapped.
+1. In the menu bar, choose **ZBS Mouse → Mouse profiles…**. If the icon is hidden, open ZBS Mouse from Spotlight.
+2. Select the mouse at the top of the window.
+3. Move the pointer inside the window.
+4. Press the wheel or an extra button, or scroll horizontally.
 
-Click the pencil to rename a control across all profiles for this mouse model. The original label stays visible below the new name. **Reset name** restores the original label and keeps your mappings.
+The window scrolls to the matching row. The row lights up briefly. The control name appears below the mouse name.
 
-If you might return to 0.2.1, back up your configuration first. Older versions cannot read custom button names or buttons 6 and above.
+ZBS Mouse shows [buttons 3–32](https://developer.apple.com/documentation/coregraphics/cgmousebutton) and discrete horizontal scrolling when the device reports them. It remembers additional controls detected in this window for the same mouse model. Some receivers report buttons the mouse lacks.
 
-[No label under the mouse?](#troubleshooting)
+[If the button does not appear, check the device and the input.](#troubleshooting)
+
+### Rename a button
+
+1. Click the pencil beside the button.
+2. Enter a **Button name**.
+3. Click **Apply**.
+
+The original label appears below the new name in every profile for this mouse model.
+
+To restore the original name, click the pencil and choose **Reset name**. The mappings stay the same.
 
 ### Open a tab in Safari
 
@@ -122,9 +135,17 @@ When ZBS Mouse first detects a model, it creates profiles for installed copies o
 
 Open **Settings… → General** in the ZBS Mouse menu to change **Language** or **Open at login**. In the profile window, press `⌘,` to open settings.
 
-**Show icon in menu bar** is on by default. If you turn it off, mappings keep working. Open ZBS Mouse again from Spotlight or Applications to return to profiles. Use **…** next to **Settings…** in the sidebar to pause mappings or quit. Turn the setting back on to restore the icon.
-
 For new installations, ZBS Mouse requests login registration once when you first launch it from `/Applications` or `~/Applications`. If you already have a configuration, upgrading preserves your login setting. If macOS requires approval, choose **Allow in Login Items…**. Debug builds skip automatic registration. Launch the installed app to change the setting.
+
+### Hide or restore the menu bar icon
+
+1. Open ZBS Mouse from Spotlight or Applications.
+2. Click **Settings…** in the sidebar.
+3. Under **General**, turn **Show icon in menu bar** on or off.
+
+The icon is visible by default. When you hide it, mappings keep working. The **…** menu appears next to **Settings…** in the sidebar.
+
+If you close the window, reopen ZBS Mouse from Spotlight. Use **…** to pause mappings, check for updates or quit.
 
 ## Edit the config file
 
@@ -144,6 +165,7 @@ If the file changes on disk, reload it before editing in the app. Invalid JSON o
 
 | Symptom | What to check |
 | --- | --- |
+| No menu bar icon | Open ZBS Mouse from Spotlight and [restore the icon](#hide-or-restore-the-menu-bar-icon). |
 | No button label | Check the selected mouse. Reconnect it and retry. Try a single press without modifiers. Some firmware buttons never reach macOS. |
 | A label appears but the shortcut fails | Check **Enabled**, the selected modifier and the [app's permission](#permissions). If paused, click **Resume**. Try the displayed shortcut on the keyboard. If needed, [set your own](#custom-shortcuts). |
 | Mouse event handler unavailable | Switch to the selected app to retry. If macOS denies access, the mouse keeps its normal behavior. |
@@ -152,13 +174,13 @@ If the file changes on disk, reload it before editing in the app. Invalid JSON o
 | Horizontal scrolling doesn’t switch tabs | Try one step directly to the side. ZBS Mouse leaves smooth and diagonal scrolling unchanged. |
 | Two mice share settings | Matching vendor and product IDs share one set of profiles. |
 
-To stop all mappings temporarily, choose **Pause mappings** in the menu bar. To report a problem, use **About ZBS Mouse** to find the version and build. **Report an issue…** opens GitHub. Include your macOS version, mouse model, target app and button test result.
+To stop all mappings temporarily, choose **Pause mappings** in the ZBS Mouse menu. To report a problem, use **About ZBS Mouse** to find the version and build. **Report an issue…** opens GitHub. Include your macOS version, mouse model, target app and button test result.
 
 ## Privacy
 
 ZBS Mouse reads device IDs and identifies the foreground app. It handles scroll and auxiliary button events for that process, including the modifier flags on those events. It sends the shortcut to the same process.
 
-The app does not monitor keystrokes, read the clipboard, capture the screen, run a server or send analytics. The config contains device names and IDs, learned controls, app IDs and mappings. Review it before sharing.
+The app does not monitor keystrokes, read the clipboard, capture the screen, run a server or send analytics. The config contains device names and IDs, button names, learned controls, app IDs and mappings. Review it before sharing.
 
 [Access checks](../Sources/ZBSMouse/Access.swift) · [Device matching](../Sources/ZBSMouse/Hardware.swift) · [Mouse events](../Sources/ZBSMouse/MouseEngine.swift) · [Update settings](../Resources/Info.plist)
 
@@ -174,8 +196,8 @@ During a check, GitHub receives your IP address and user agent. ZBS Mouse sends 
 
 ## Uninstall
 
-1. Turn off **Settings… → Open at login**.
-2. Choose **Quit ZBS Mouse** from the menu bar.
+1. Turn off **Settings… → General → Open at login**.
+2. Choose **Quit ZBS Mouse**. If the icon is hidden, use the [sidebar menu](#hide-or-restore-the-menu-bar-icon).
 3. Revoke access in [System Settings](#permissions).
 4. Move the app to the Trash.
 
@@ -200,13 +222,15 @@ For in-app updates, build from a clean checkout of a release tag. Update builds 
 <details>
 <summary><a name="debug-in-vs-code"></a>Debug in VS Code or Terminal</summary>
 
-Install the Swift and LLVM LLDB DAP extensions. Open the repository folder, select **ZBS Mouse · Debug app** under **Run and Debug**, then press F5. Alternatively, run this from the repository root.
+Quit the release app before testing your mouse. Debug has separate permissions, language preferences and `~/.config/zbs-mouse-debug/config.json`.
+
+In VS Code, install the Swift and LLVM LLDB DAP extensions. Open the repository folder, select **ZBS Mouse · Debug app** under **Run and Debug**, then press F5. Alternatively, run this from the repository root.
 
 ```sh
 Scripts/build.sh debug && open ".build/ZBS Mouse Debug.app"
 ```
 
-Debug has separate permissions, language preferences and `~/.config/zbs-mouse-debug/config.json`. Quit the release app before testing hardware. To [grant access](#permissions) to this copy, press ⇧⌘G in the file picker and enter the full path to the hidden `.build` folder.
+To [grant access](#permissions) to the debug app, press ⇧⌘G in the file picker and enter the full path to the hidden `.build` folder.
 
 </details>
 
@@ -227,4 +251,4 @@ The script uses Launch Services to check the debug app's identity without reques
 
 </details>
 
-[CI and publishing updates](publishing.md) · [Sparkle license](Sparkle-LICENSE.txt)
+[Release instructions for maintainers](../.agents/skills/macos-release/SKILL.md#release-zbs-mouse-for-macos) · [Sparkle license](Sparkle-LICENSE.txt)

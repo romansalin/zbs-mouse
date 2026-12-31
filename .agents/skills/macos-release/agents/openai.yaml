@@ -1,0 +1,3 @@
+interface:
+  display_name: "ZBS Mouse macOS Release"
+  short_description: "Check macOS builds, Sparkle updates and the Homebrew cask"
