@@ -1,9 +1,49 @@
 import MouseCore
 import SwiftUI
 
+/// The remapper must keep running even when neither a window nor the status item is visible.
+@MainActor @Observable
+final class ApplicationDelegate: NSObject, NSApplicationDelegate {
+    let model = Model()
+
+    enum WindowRequest: Equatable {
+        case background
+        case profiles(UUID)
+    }
+
+    private(set) var windowRequest: WindowRequest?
+
+    static func isLoginLaunch(_ event: NSAppleEventDescriptor?) -> Bool {
+        guard let event, event.eventID == kAEOpenApplication else { return false }
+        return event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+            || event.paramDescriptor(forKeyword: keyAELaunchedAsLogInItem) != nil
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let login = Self.isLoginLaunch(NSAppleEventManager.shared().currentAppleEvent)
+        model.start()
+        windowRequest = login ? .background : .profiles(UUID())
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        windowRequest = .profiles(UUID())
+        return false
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        model.stop()
+    }
+}
+
 @main
 struct ZBSMouseApp: App {
-    @ViewState private var model = Model()
+    @NSApplicationDelegateAdaptor(ApplicationDelegate.self) private var delegate
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+    @AppStorage("showMenuBarIcon") private var showMenuBarIcon = true
+    private var model: Model { delegate.model }
 
     #if DEBUG
         // Read-only diagnostics for the exact copy launched from VS Code or Terminal.
@@ -21,32 +61,38 @@ struct ZBSMouseApp: App {
     #endif
 
     var body: some Scene {
-        Window("ZBS Mouse", id: "profiles") {
-            ProfileEditor(model: model)
-                .onAppear {
-                    model.start()
-                    model.inspect(true)
-                }
-                .onDisappear { model.inspect(false) }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) {
-                    _ in
-                    model.stop()
-                }
-        }
-        .defaultSize(width: 820, height: 650)
-        .windowResizability(.contentMinSize)
+        profiles
 
         Settings {
-            SettingsView(model: model)
+            SettingsView(model: model, showMenuBarIcon: $showMenuBarIcon)
         }
 
-        MenuBarExtra {
+        MenuBarExtra(isInserted: $showMenuBarIcon) {
             MouseMenu(model: model)
         } label: {
             menuBarIcon
                 .badge(model.updates.availableVersion == nil ? 0 : 1)
                 .accessibilityLabel("ZBS Mouse")
-                .onAppear { model.start() }
+        }
+    }
+
+    private var profiles: some Scene {
+        Window("ZBS Mouse", id: "profiles") {
+            ProfileEditor(model: model, showMenuBarIcon: showMenuBarIcon)
+                .onAppear { model.inspect(true) }
+                .onDisappear { model.inspect(false) }
+        }
+        .defaultSize(width: 820, height: 650)
+        .windowResizability(.contentMinSize)
+        .onChange(of: delegate.windowRequest) {
+            switch delegate.windowRequest {
+            case .profiles:
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "profiles")
+            case .background:
+                dismissWindow(id: "profiles")
+            case nil: break
+            }
         }
     }
 

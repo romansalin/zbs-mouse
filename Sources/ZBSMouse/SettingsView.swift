@@ -3,6 +3,8 @@ import SwiftUI
 /// Application preferences are independent of the selected mouse and profile.
 struct SettingsView: View {
     let model: Model
+    @Binding var showMenuBarIcon: Bool
+    @Environment(\.openWindow) private var openWindow
 
     private var language: Binding<String> {
         Binding(
@@ -21,6 +23,15 @@ struct SettingsView: View {
                     Text("Русский").tag("ru")
                     Text("简体中文").tag("zh-Hans")
                     Text("繁體中文").tag("zh-Hant")
+                }
+                Toggle(tr("Show icon in menu bar"), isOn: $showMenuBarIcon)
+                if !showMenuBarIcon {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(tr("Open ZBS Mouse from Spotlight or Applications to return to your profiles."))
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(
+                                horizontal: false, vertical: true)
+                        Button(tr("Mouse profiles…")) { openWindow(id: "profiles") }
+                    }
                 }
                 Toggle(
                     tr("Open at login"),
@@ -84,9 +95,6 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .navigationTitle(tr("Settings"))
         .frame(width: 500, height: 550)
-        .onAppear {
-            model.start()
-            model.refresh()
-        }
+        .onAppear { model.refresh() }
     }
 }

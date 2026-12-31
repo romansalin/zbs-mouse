@@ -3,22 +3,27 @@ import SwiftUI
 
 struct MouseMenu: View {
     @Bindable var model: Model
+    var inSidebar = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
     private let repository = "https://github.com/romansalin/zbs-mouse"
 
     var body: some View {
-        Button(tr("Mouse profiles…")) {
-            NSApp.activate(ignoringOtherApps: true)
-            openWindow(id: "profiles")
+        if !inSidebar {
+            Button(tr("Mouse profiles…")) {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "profiles")
+            }
         }
         Toggle(tr("Pause mappings"), isOn: $model.paused)
         Divider()
-        Button(tr("Settings…")) {
-            NSApp.activate(ignoringOtherApps: true)
-            openSettings()
-        }.keyboardShortcut(",")
+        if !inSidebar {
+            Button(tr("Settings…")) {
+                NSApp.activate(ignoringOtherApps: true)
+                openSettings()
+            }.keyboardShortcut(",")
+        }
         if model.updates.enabled {
             if let version = model.updates.availableVersion {
                 Button(tr("Update available") + " · " + version + "…") { model.updates.check() }
@@ -32,7 +37,6 @@ struct MouseMenu: View {
         }
         Divider()
         Button(tr("Quit ZBS Mouse")) {
-            model.stop()
             NSApp.terminate(nil)
         }.keyboardShortcut("q")
     }

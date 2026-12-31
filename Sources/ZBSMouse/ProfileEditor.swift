@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ProfileEditor: View {
     @Bindable var model: Model
+    let showMenuBarIcon: Bool
     @ViewState private var removal: Model.EditTarget?
     @ViewState private var showAccessHelp = false
     @ViewState private var highlighted: Control?
@@ -44,11 +45,21 @@ struct ProfileEditor: View {
                         }
                     }
                 Divider()
-                SettingsLink {
-                    Label(tr("Settings…"), systemImage: "gearshape")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                }.buttonStyle(.plain).keyboardShortcut(",").padding(14)
+                HStack {
+                    SettingsLink {
+                        Label(tr("Settings…"), systemImage: "gearshape")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain).keyboardShortcut(",")
+                    if !showMenuBarIcon {
+                        Menu {
+                            MouseMenu(model: model, inSidebar: true)
+                        } label: {
+                            Label(tr("More actions"), systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                            .help(tr("More actions"))
+                    }
+                }.padding(14)
             }.navigationSplitViewColumnWidth(min: 175, ideal: 200, max: 270)
         } detail: {
             VStack(spacing: 0) {

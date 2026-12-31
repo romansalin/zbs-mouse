@@ -45,6 +45,9 @@
 "Next tab" = "下一个标签页";
 "None" = "无";
 "Open at login" = "登录时打开";
+"Show icon in menu bar" = "在菜单栏中显示图标";
+"More actions" = "更多操作";
+"Open ZBS Mouse from Spotlight or Applications to return to your profiles." = "从聚焦搜索或“应用程序”打开 ZBS Mouse，即可返回配置窗口。";
 "Paste" = "粘贴";
 "Pause mappings" = "暂停映射";
 "Previous pane" = "上一个窗格";

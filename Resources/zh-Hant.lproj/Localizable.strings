@@ -45,6 +45,9 @@
 "Next tab" = "下一個標籤頁";
 "None" = "無";
 "Open at login" = "登入時開啟";
+"Show icon in menu bar" = "在選單列中顯示圖像";
+"More actions" = "更多動作";
+"Open ZBS Mouse from Spotlight or Applications to return to your profiles." = "從 Spotlight 或「應用程式」開啟 ZBS Mouse，即可返回設定檔視窗。";
 "Paste" = "貼上";
 "Pause mappings" = "暫停按鍵對應";
 "Previous pane" = "上一個窗格";

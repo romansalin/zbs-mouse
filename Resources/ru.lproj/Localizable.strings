@@ -45,6 +45,9 @@
 "Next tab" = "Следующая вкладка";
 "None" = "Нет";
 "Open at login" = "Открывать при входе";
+"Show icon in menu bar" = "Показывать значок в строке меню";
+"More actions" = "Другие действия";
+"Open ZBS Mouse from Spotlight or Applications to return to your profiles." = "Чтобы вернуться к профилям, откройте ZBS Mouse через Spotlight или из папки «Программы».";
 "Paste" = "Вставить";
 "Pause mappings" = "Приостановить назначения";
 "Previous pane" = "Предыдущая панель";

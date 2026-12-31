@@ -122,6 +122,8 @@ When ZBS Mouse first detects a model, it creates profiles for installed copies o
 
 Open **Settings… → General** in the ZBS Mouse menu to change **Language** or **Open at login**. In the profile window, press `⌘,` to open settings.
 
+**Show icon in menu bar** is on by default. If you turn it off, mappings keep working. Open ZBS Mouse again from Spotlight or Applications to return to profiles. Use **…** next to **Settings…** in the sidebar to pause mappings or quit. Turn the setting back on to restore the icon.
+
 For new installations, ZBS Mouse requests login registration once when you first launch it from `/Applications` or `~/Applications`. If you already have a configuration, upgrading preserves your login setting. If macOS requires approval, choose **Allow in Login Items…**. Debug builds skip automatic registration. Launch the installed app to change the setting.
 
 ## Edit the config file
