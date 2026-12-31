@@ -17,11 +17,11 @@
 
 **HID** · Button 3 → `middle` · Button 4 → `back` · Button 5 → `forward` · Consumer AC Pan → `tiltLeft` / `tiltRight`.
 
-The horizontal axis may be a separate wheel. Button positions vary. The optional `controlNames` object on each mouse maps control IDs to labels. Renaming `button6` leaves rules such as `shift+button6` unchanged.
+The horizontal axis may be a separate wheel. Button positions vary. The `learnedControls` list records extra controls detected in the profiles window. The optional `controlNames` object on each mouse maps control IDs to labels. Renaming `button6` leaves rules such as `shift+button6` unchanged.
 
-За горизонтальную прокрутку может отвечать отдельное колесо. Расположение кнопок зависит от мыши. В необязательном поле `controlNames` каждой мыши хранятся названия по идентификаторам кнопок. При переименовании `button6` правила вроде `shift+button6` сохраняются.
+За горизонтальную прокрутку может отвечать отдельное колесо. Расположение кнопок зависит от мыши. В `learnedControls` приложение запоминает дополнительные кнопки и направления прокрутки, распознанные в окне профилей. В необязательном поле `controlNames` каждой мыши хранятся названия по идентификаторам кнопок. При переименовании `button6` правила вроде `shift+button6` сохраняются.
 
-横向滚动也可能来自独立的滚轮。按键位置因鼠标而异。每个鼠标的可选字段 `controlNames` 按控件 ID 保存名称。重命名 `button6` 不会改变 `shift+button6` 等规则。
+横向滚动也可能来自独立的滚轮。按键位置因鼠标而异。ZBS Mouse 将在配置窗口中额外识别到的按键和滚动方向保存在 `learnedControls` 中。每个鼠标的可选字段 `controlNames` 按控件 ID 保存名称。重命名 `button6` 不会改变 `shift+button6` 等规则。
 
 ## Actions · Действия · 操作
 
@@ -40,7 +40,7 @@ The horizontal axis may be a separate wheel. Button positions vary. The optional
 | --- | --- | --- | --- | --- |
 | `passthrough` | System default | Без изменений | 系统默认 | — |
 | `disabled` | Disable button | Отключить кнопку | 禁用按键 | — |
-| `custom` | Custom shortcut… | Сочетание клавиш… | 自定义快捷键… | `shortcut` |
+| `custom` | Custom shortcut… | Сочетание клавиш… | 自定义快捷键… | `shortcut` / `shortcutName` |
 | `previousTab` | Previous tab | Предыдущая вкладка | 上一个标签页 | ⌃⇧Tab |
 | `nextTab` | Next tab | Следующая вкладка | 下一个标签页 | ⌃Tab |
 | `newTab` | New tab | Новая вкладка | 新建标签页 | ⌘T |
@@ -81,19 +81,51 @@ The horizontal axis may be a separate wheel. Button positions vary. The optional
 
 ## JSON
 
-Use one optional modifier before the control name. Only `custom` takes a `shortcut`. Its `modifiers` list can contain several distinct modifiers.
+Keep your mouse ID in `mice`. It combines the vendor and product IDs in lowercase hexadecimal, such as `046d:b03e`. Keep the `*` profile for common rules. Use an app’s bundle ID for overrides.
 
-Перед названием кнопки можно указать один модификатор. Поле `shortcut` обязательно для `custom` и недопустимо для других действий. В `modifiers` можно указать несколько разных модификаторов.
+В `mice` сохрани идентификатор своей мыши. Он состоит из шестнадцатеричных кодов производителя и модели в нижнем регистре, например `046d:b03e`. Профиль `*` обязателен. В нём хранятся общие правила. Для исключений используй идентификатор приложения (bundle ID).
 
-按键名称前最多可以加一个修饰键。只有 `custom` 操作需要且允许使用 `shortcut` 字段。`modifiers` 列表可以包含多个不同的修饰键。
+请保留 `mice` 中自己的鼠标标识。它由厂商和产品标识组成，使用小写十六进制，例如 `046d:b03e`。必须保留通用配置 `*`。要为某个应用设置例外，请使用应用的包标识符（bundle ID）。
 
-**⇧ + Middle click → ⇧⌘D**
+### Custom shortcuts · Свои сочетания клавиш · 自定义快捷键
+
+Prefix the mouse control with at most one modifier. The output shortcut can use several distinct modifiers. For `custom`, specify either `shortcut` or `shortcutName`. Omit both for built-in actions.
+
+Перед названием кнопки можно указать один модификатор. В самом сочетании клавиш их может быть несколько, без повторов. Для `custom` укажи ровно одно поле — `shortcut` или `shortcutName`. Для встроенных действий оба поля нужно опустить.
+
+按键名称前最多加一个修饰键。发送的快捷键可以包含多个不同的修饰键。对于 `custom`，必须在 `shortcut` 和 `shortcutName` 中二选一。内置操作不使用这两个字段。
+
+**Inside a profile · Внутри профиля · 配置内** · ⇧ + Middle click → ⇧⌘D
 
 ```json
 {
   "shift+middle": {
     "action": "custom",
     "shortcut": { "key": "D", "modifiers": ["command", "shift"] }
+  }
+}
+```
+
+### Named actions · Действия с названием · 命名操作
+
+Define reusable shortcuts in `namedShortcuts` beside `profiles` on the same mouse. The profile ID and action name must match exactly. The example shows two fields of a mouse entry.
+
+Добавь `namedShortcuts` рядом с `profiles` в настройках той же мыши. Идентификатор профиля и название действия должны совпадать в обоих полях. В примере показаны только эти два поля.
+
+在同一鼠标的配置中，将 `namedShortcuts` 与 `profiles` 放在同一级。两处的配置标识和操作名称必须完全一致。以下示例仅展示这两个字段。
+
+```json
+{
+  "profiles": {
+    "*": {},
+    "com.microsoft.VSCode": {
+      "middle": { "action": "custom", "shortcutName": "Command Palette" }
+    }
+  },
+  "namedShortcuts": {
+    "com.microsoft.VSCode": {
+      "Command Palette": { "key": "P", "modifiers": ["command", "shift"] }
+    }
   }
 }
 ```
