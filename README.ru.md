@@ -15,7 +15,7 @@
 
 **[Скачать для macOS](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [Установка](docs/README.ru.md#установка) · [Сборка из исходников](docs/README.ru.md#разработка)
 
-macOS 14 и новее · Apple silicon и Intel · Бесплатно · [MIT](LICENSE)
+macOS 14 и новее · Apple silicon и Intel · [MIT](LICENSE)
 
 [Примеры](#а-что-можно-настроить) · [Приватность и безопасность](#приватность-и-безопасность) · [Первое назначение](#начни-с-одной-кнопки)
 

@@ -15,7 +15,7 @@
 
 **[下载 macOS 版](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [安装指南](docs/README.zh-CN.md#安装) · [从源码构建](docs/README.zh-CN.md#开发)
 
-macOS 14 及以上版本 · 支持 Apple 芯片和 Intel · 免费 · [MIT 许可证](LICENSE)
+macOS 14 及以上版本 · 支持 Apple 芯片和 Intel · [MIT 许可证](LICENSE)
 
 [配置示例](#两个侧键加一个滚轮能做什么) · [隐私与安全](#隐私与安全) · [设置第一个按键](#从一个按键开始)
 

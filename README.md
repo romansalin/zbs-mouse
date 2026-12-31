@@ -15,7 +15,7 @@ Set a middle click to open a new tab in Safari and split a pane in iTerm2. ZBS M
 
 **[Download for macOS](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [Installation guide](docs/README.md#setup) · [Build from source](docs/README.md#development)
 
-macOS 14 or later · Apple silicon and Intel · Free · [MIT license](LICENSE)
+macOS 14 or later · Apple silicon and Intel · [MIT license](LICENSE)
 
 [Examples](#what-can-you-do-with-two-side-buttons-and-a-wheel) · [Privacy and security](#privacy-and-security) · [Your first mapping](#start-with-one-button)
 
