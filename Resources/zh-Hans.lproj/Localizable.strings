@@ -76,3 +76,11 @@
 "While holding" = "同时按住";
 "Window" = "窗口";
 "Try the middle or side buttons in this window to detect controls." = "在此窗口按下中键或侧键以检测可用按键。";
+"General" = "通用";
+"Configuration" = "配置文件";
+"Permissions" = "权限";
+"System Settings\u2026" = "系统设置…";
+"About ZBS Mouse" = "关于 ZBS Mouse";
+"Report an issue\u2026" = "反馈问题…";
+"Mouse profiles\u2026" = "鼠标配置…";
+"MIT License" = "MIT 许可证";

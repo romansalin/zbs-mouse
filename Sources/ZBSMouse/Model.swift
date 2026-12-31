@@ -215,11 +215,9 @@ final class Model {
         if mouse?.profiles[id] != nil { profile = id }
     }
 
-    func toggleLogin(_ value: Bool) {
-        do {
-            if value { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-        } catch { notice = error.localizedDescription }
-        login = SMAppService.mainApp.status == .enabled
+    func toggleLogin(_ value: Bool) throws {
+        defer { login = SMAppService.mainApp.status == .enabled }
+        if value { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 }

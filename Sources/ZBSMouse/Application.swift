@@ -4,11 +4,10 @@ import SwiftUI
 @main
 struct ZBSMouseApp: App {
     @ViewState private var model = Model()
-    @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        Window("ZBS Mouse", id: "settings") {
-            SettingsView(model: model)
+        Window("ZBS Mouse", id: "profiles") {
+            ProfileEditor(model: model)
                 .onAppear {
                     model.start()
                     model.inspect(true)
@@ -22,19 +21,12 @@ struct ZBSMouseApp: App {
         .defaultSize(width: 820, height: 650)
         .windowResizability(.contentMinSize)
 
+        Settings {
+            SettingsView(model: model)
+        }
+
         MenuBarExtra {
-            Button(tr("Settings…")) {
-                openWindow(id: "settings")
-                NSApp.activate(ignoringOtherApps: true)
-            }.keyboardShortcut(",")
-            Toggle(tr("Pause mappings"), isOn: $model.paused)
-            Button(tr("Reload configuration")) { model.reload() }
-            Divider()
-            Button(tr("Quit ZBS Mouse")) {
-                model.stop()
-                NSApp.terminate(nil)
-            }
-            .keyboardShortcut("q")
+            MouseMenu(model: model)
         } label: {
             Image(systemName: model.paused ? "pause.circle" : "computermouse")
                 .accessibilityLabel("ZBS Mouse")

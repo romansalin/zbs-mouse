@@ -76,3 +76,11 @@
 "While holding" = "С модификатором";
 "Window" = "Окно";
 "Try the middle or side buttons in this window to detect controls." = "Нажмите на колесо или боковую кнопку в этом окне для распознавания.";
+"General" = "Основные";
+"Configuration" = "Конфигурация";
+"Permissions" = "Разрешения";
+"System Settings\u2026" = "Системные настройки…";
+"About ZBS Mouse" = "О ZBS Mouse";
+"Report an issue\u2026" = "Сообщить о проблеме…";
+"Mouse profiles\u2026" = "Профили мыши…";
+"MIT License" = "Лицензия MIT";

@@ -27,7 +27,7 @@ These are examples. On first detection, ZBS Mouse adds profiles for installed co
 
 ## What you install
 
-![Local universal build, 2.07 MB. The executable is smaller than the icon.](docs/footprint.svg)
+![Local universal build, 2.16 MB. The executable is smaller than the icon.](docs/footprint.svg)
 
 The executable for both architectures fits in less space than its icon. The chart sums file sizes in a local release build, in decimal units. It measures disk contents only. Reproduce it with `UNIVERSAL=1 Scripts/build.sh` followed by [Scripts/footprint.sh](Scripts/footprint.sh).
 

@@ -27,7 +27,7 @@ ZBS Mouse 根据设备报告的功能显示按键。使用普通三键鼠标时�
 
 ## 安装包里有什么
 
-![本地通用版本共 2.07 MB，可执行文件比图标还小。](docs/footprint.svg)
+![本地通用版本共 2.16 MB，可执行文件比图标还小。](docs/footprint.svg)
 
 同时支持两种架构的可执行文件比图标还小。图表按十进制单位统计本地发布版本中各文件的大小。要复现结果，请依次运行 `UNIVERSAL=1 Scripts/build.sh` 和 [Scripts/footprint.sh](Scripts/footprint.sh)。
 
