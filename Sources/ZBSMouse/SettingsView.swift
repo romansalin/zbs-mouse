@@ -40,7 +40,7 @@ struct SettingsView: View {
             Section {
                 Toggle(
                     tr("Check for updates automatically"),
-                    isOn: Binding(get: { model.updates.automatic }, set: model.updates.setAutomatic)
+                    isOn: Binding(get: { model.updates.automatic }, set: { model.updates.setAutomatic($0) })
                 ).disabled(!model.updates.enabled)
                 Button(tr("Check for Updates…")) { model.updates.check() }
                     .disabled(!model.updates.enabled)
