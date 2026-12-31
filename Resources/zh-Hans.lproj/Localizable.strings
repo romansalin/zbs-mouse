@@ -4,7 +4,6 @@
 "Back button" = "按键 4";
 "Cancel" = "取消";
 "Allow this copy of ZBS Mouse to control the selected app." = "请允许当前的 ZBS Mouse 控制所选应用。";
-"App control is allowed, but macOS has not granted permission to send shortcuts. Mouse input passes through." = "已允许控制此应用，但 macOS 未授权发送快捷键。鼠标输入保持原样。";
 "Could not attach the mouse event handler. Switch to the selected app to retry." = "无法启用鼠标事件处理。请切换到所选应用后重试。";
 "Request access" = "请求访问权限";
 "Show in Finder" = "在访达中显示";
@@ -91,3 +90,4 @@
 "Check Accessibility permission for this copy of ZBS Mouse." = "请检查当前 ZBS Mouse 的辅助功能权限。";
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS 未授权发送快捷键。鼠标输入保持原样。";
 "If no dialog appears, open Privacy & Security → System & App Protection Override. Add this copy with +, then use Choose Apps to allow only the selected app." = "如果没有出现对话框，请打开“隐私与安全性”中的 “系统与 App 保护覆盖”。点按“+”添加当前副本，再通过 “选取 App” 仅授权控制所选应用。";
+"Common mappings work only in apps you allow. Select a profile to check its access." = "通用映射仅在已授权的应用中生效。选择应用配置可检查权限。";

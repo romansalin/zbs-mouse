@@ -10,11 +10,13 @@ final class Model {
     private(set) var state: MouseEngine.State = .idle
     private(set) var login = SMAppService.mainApp.status == .enabled
     private(set) var accessIssue: Access.Issue?
-    @ObservationIgnored private var failedTap: String?
+    @ObservationIgnored private var failedTaps: Set<String> = []
     private(set) var loadError: String?
     var notice: String?
     var paused = false { didSet { refresh() } }
-    var device = ""
+    var device = "" {
+        didSet { if device != oldValue { checkProfile() } }
+    }
     var profile = Profile.safari {
         didSet { if profile != oldValue { checkProfile() } }
     }
@@ -132,10 +134,10 @@ final class Model {
         switch result {
         case .idle:
             break
-        case .running:
-            failedTap = nil
+        case .running(let bundle):
+            failedTaps.remove(bundle)
         case .blocked(let bundle, let issue):
-            failedTap = issue == .tap ? bundle : nil
+            if issue == .tap { failedTaps.insert(bundle) } else { failedTaps.remove(bundle) }
         }
         if NSApp.isActive || monitor != nil { checkProfile() }
     }
@@ -148,17 +150,19 @@ final class Model {
             return
         }
         if profile == Profile.common {
-            accessIssue = CGPreflightPostEventAccess() ? nil : .shortcuts
+            // Common rules inherit the foreground application's permission.
+            accessIssue = nil
         } else {
             accessIssue = Self.profileIssue(
-                profile, permission: Access.issue(for: profile), failedTap: failedTap)
+                profile, permission: Access.route(for: profile).issue, failedTaps: failedTaps)
         }
     }
 
-    static func profileIssue(_ profile: String, permission: Access.Issue?, failedTap: String?) -> Access.Issue?
-    {
+    static func profileIssue(
+        _ profile: String, permission: Access.Issue?, failedTaps: Set<String>
+    ) -> Access.Issue? {
         guard profile != Profile.common else { return nil }
-        return permission ?? (failedTap == profile ? .tap : nil)
+        return permission ?? (failedTaps.contains(profile) ? .tap : nil)
     }
 
     func reload(firstRun: Bool = false) {

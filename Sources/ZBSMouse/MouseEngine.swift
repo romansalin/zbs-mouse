@@ -15,12 +15,14 @@ extension Modifier {
 @MainActor
 final class MouseEngine {
     enum State: Equatable {
-        case idle, running
+        case idle
+        case running(String)
         case blocked(String, Access.Issue)
     }
     private struct Target: Equatable {
         let pid: pid_t
         let bundle: String
+        let route: Access.Route
     }
     var onUserDisable: (() -> Void)?
     private var port: CFMachPort?
@@ -52,22 +54,23 @@ final class MouseEngine {
             stop()
             return .idle
         }
-        if let issue = Access.issue(for: id) {
+        let route = Access.route(for: id)
+        if let issue = route.issue {
             stop()
             return .blocked(id, issue)
         }
-        let next = Target(pid: app.processIdentifier, bundle: id)
+        let next = Target(pid: app.processIdentifier, bundle: id, route: route)
         if target == next, let port, CFMachPortIsValid(port), CGEvent.tapIsEnabled(tap: port) {
-            return .running
+            return .running(id)
         }
         stop()
 
         // Bind to one process. No session-wide tap or keyboard subscription.
-        let callback: CGEventTapCallBack = { _, type, event, info in
+        let callback: CGEventTapCallBack = { proxy, type, event, info in
             guard let info else { return .passUnretained(event) }
             let engine = Unmanaged<MouseEngine>.fromOpaque(info).takeUnretainedValue()
             // The port is attached exclusively to the main run loop below.
-            let handled = MainActor.assumeIsolated { engine.handle(type, event: event) }
+            let handled = MainActor.assumeIsolated { engine.handle(type, event: event, proxy: proxy) }
             return handled ? nil : .passUnretained(event)
         }
         guard
@@ -84,10 +87,31 @@ final class MouseEngine {
         target = next
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        return CGEvent.tapIsEnabled(tap: tap) ? .running : .blocked(id, .tap)
+        guard CGEvent.tapIsEnabled(tap: tap) else {
+            stop()
+            return .blocked(id, .tap)
+        }
+        return .running(id)
     }
 
-    private func handle(_ type: CGEventType, event: CGEvent) -> Bool {
+    #if DEBUG
+        // Probe only the authorized process, without scheduling a callback or sending input.
+        static func probeTap(for bundle: String) -> String {
+            guard Access.allowed(for: bundle) else { return "not authorized" }
+            guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
+            else { return "not running" }
+            guard
+                let tap = CGEvent.tapCreateForPid(
+                    pid: app.processIdentifier, place: .headInsertEventTap, options: .defaultTap,
+                    eventsOfInterest: mask, callback: { _, _, event, _ in .passUnretained(event) },
+                    userInfo: nil)
+            else { return "unavailable" }
+            defer { CFMachPortInvalidate(tap) }
+            return CGEvent.tapIsEnabled(tap: tap) ? "enabled" : "disabled"
+        }
+    #endif
+
+    private func handle(_ type: CGEventType, event: CGEvent, proxy: CGEventTapProxy) -> Bool {
         if type == .tapDisabledByUserInput {
             stop()
             onUserDisable?()
@@ -103,14 +127,12 @@ final class MouseEngine {
             hardware.controls[key]?.contains(input.control) == true
         else { return false }
         let binding = mouse.binding(input.control, in: target.bundle, modifier: input.modifier)
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == target.pid else { return false }
         let decision = router.route(
             sender: sender, control: input.control, phase: input.phase,
             binding: binding, bundle: target.bundle, time: Double(event.timestamp) / 1e9,
-            modifier: input.modifier)
-        switch decision {
-        case .pass: return false
-        case .consume: return true
-        case .send(let shortcut):
+            modifier: input.modifier
+        ) { shortcut in
             guard let code = Shortcut.codes[shortcut.key],
                 let down = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true),
                 let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false)
@@ -118,9 +140,19 @@ final class MouseEngine {
             let flags = shortcut.modifiers.reduce(CGEventFlags()) { $0.union($1.flag) }
             down.flags = flags
             up.flags = flags
-            down.postToPid(target.pid)
-            up.postToPid(target.pid)
+            switch target.route {
+            case .processTap:
+                // The proxy is valid only for this callback on this PID's active tap.
+                down.tapPostEvent(proxy)
+                up.tapPostEvent(proxy)
+            case .postToPID:
+                down.postToPid(target.pid)
+                up.postToPid(target.pid)
+            case .blocked:
+                return false
+            }
             return true
         }
+        return decision != .pass
     }
 }

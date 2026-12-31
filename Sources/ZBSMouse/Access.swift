@@ -33,11 +33,29 @@ enum Access {
 
     static var supportsTargetRequest: Bool { targetKey != nil && promptKey != nil }
 
-    // AX authorizes control of the target. Quartz separately checks event
-    // synthesis. Never swallow a mouse event when posting isn't authorized.
-    static func issue(for bundle: String) -> Issue? {
-        guard allowed(for: bundle) else { return .target }
-        return CGPreflightPostEventAccess() ? nil : .shortcuts
+    enum Route: Equatable {
+        case blocked(Issue)
+        case processTap
+        case postToPID
+
+        var issue: Issue? {
+            if case .blocked(let issue) = self { return issue }
+            return nil
+        }
+    }
+
+    static func route(for bundle: String) -> Route {
+        guard allowed(for: bundle) else { return .blocked(.target) }
+        return route(authorized: true, canPost: CGPreflightPostEventAccess(), scoped: targetKey != nil)
+    }
+
+    // The general posting check has no target parameter. With per-app
+    // permission, let macOS decide whether it permits an active PID tap.
+    // No session-wide tap or system-wide event posting is used.
+    static func route(authorized: Bool, canPost: Bool, scoped: Bool) -> Route {
+        guard authorized else { return .blocked(.target) }
+        if canPost { return .postToPID }
+        return scoped ? .processTap : .blocked(.shortcuts)
     }
 
     @MainActor static func openSettings() {

@@ -14,6 +14,7 @@ struct ZBSMouseApp: App {
                 print("Profiles:", tr("Profiles"))
                 print("Target access:", Access.allowed(for: args[2]))
                 print("Event posting:", CGPreflightPostEventAccess())
+                print("Mouse tap:", MouseEngine.probeTap(for: args[2]))
                 exit(0)
             }
         }

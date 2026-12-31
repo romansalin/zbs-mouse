@@ -139,7 +139,17 @@ struct ProfileEditor: View {
     }
 
     @ViewBuilder private var access: some View {
-        if let issue = model.accessIssue {
+        if model.profile == Profile.common, model.mouse?.enabled == true,
+            model.mouse?.hasRules(for: Profile.common, available: model.available) == true
+        {
+            Section {
+                Label(
+                    tr("Common mappings work only in apps you allow. Select a profile to check its access."),
+                    systemImage: "info.circle"
+                )
+                .font(.callout).foregroundStyle(.secondary)
+            }
+        } else if let issue = model.accessIssue {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(tr("Mappings unavailable"), systemImage: "hand.raised.fill")
@@ -185,11 +195,7 @@ struct ProfileEditor: View {
                 ? tr("Allow this copy of ZBS Mouse to control the selected app.")
                 : tr("Check Accessibility permission for this copy of ZBS Mouse.")
         case .shortcuts:
-            model.profile == Profile.common
-                ? tr("macOS has not granted permission to send shortcuts. Mouse input passes through.")
-                : tr(
-                    "App control is allowed, but macOS has not granted permission to send shortcuts. Mouse input passes through."
-                )
+            tr("macOS has not granted permission to send shortcuts. Mouse input passes through.")
         case .tap:
             tr("Could not attach the mouse event handler. Switch to the selected app to retry.")
         }

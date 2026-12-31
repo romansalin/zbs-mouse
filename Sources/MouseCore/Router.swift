@@ -18,7 +18,8 @@ public struct Router {
 
     public mutating func route(
         sender: UInt64, control: Control, phase: Phase,
-        binding: Binding, bundle: String, time: Double, modifier: Modifier? = nil
+        binding: Binding, bundle: String, time: Double, modifier: Modifier? = nil,
+        deliver: (Shortcut) -> Bool = { _ in true }
     ) -> Decision {
         let press = Press(sender: sender, button: control)
         switch phase {
@@ -39,13 +40,18 @@ public struct Router {
 
         if phase == .scroll {
             let last = lastTilt[sender]
-            lastTilt[sender] = (control, modifier, command, time)
             // Consume rapid wheel repeats until release (a quiet gap).
             if let (previous, layer, action, stamp) = last, previous == control, layer == modifier,
                 action == command, time >= stamp, time - stamp < 0.16
             {
+                lastTilt[sender] = (control, modifier, command, time)
                 return .consume
             }
+        }
+        // Only suppress subsequent mouse events if the initial action was handled.
+        if case .send(let shortcut) = command, !deliver(shortcut) { return .pass }
+        if phase == .scroll {
+            lastTilt[sender] = (control, modifier, command, time)
         } else {
             consumed.insert(press)
         }

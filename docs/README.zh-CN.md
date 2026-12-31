@@ -51,10 +51,16 @@ Scripts/build.sh debug && open ".build/ZBS Mouse Debug.app"
 调试版有独立的权限和语言偏好。直接运行 Swift 生成的独立可执行文件会缺少翻译资源和应用标识。在 Safari 配置中，如果有“请求访问权限”按钮，请点按它。在 macOS 27.3 及更高版本中，如果未出现对话框，请用“在访达中显示”找到当前副本。在“隐私与安全性”→“系统与 App 保护覆盖”中点按“+”，添加调试版。点按“选取 App”，仅选择 Safari。在文件选择窗口按 ⇧⌘G 可以输入隐藏目录 `.build` 的路径。详情请参阅 [Apple 指南](https://support.apple.com/zh-cn/149699)。以下命令仅检查权限，不请求授权，也不发送输入事件。
 
 ```sh
-".build/ZBS Mouse Debug.app/Contents/MacOS/ZBSMouse" --check-access com.apple.Safari
+Scripts/check-access.sh com.apple.Safari
 ```
 
-`Target access` 表示能否控制 Safari。`Event posting` 表示 macOS 是否确认可发送快捷键。任一结果为 `false` 时，ZBS Mouse 会让鼠标事件原样通过。
+脚本通过 Launch Services 以应用的身份进行检查。从终端直接启动可执行文件可能得到不同结果。
+
+- `Target access` 检查控制指定应用的权限。拒绝授权只影响该应用。
+- `Event posting` 是系统的通用检查，不接受应用标识。
+- `Mouse tap` 检查 macOS 是否允许对指定进程处理鼠标事件。目标应用需要处于运行状态。检查期间不会请求或发送键盘事件。
+
+如果 macOS 拒绝连接，鼠标会保持原有行为。即使连接成功，也请打开两个标签页来验证快捷键是否生效。
 
 [CI](../.github/workflows/checks.yml) 在推送和拉取请求时执行测试、验证通用版并保留构建产物 14 天。版本标签会发布 ZIP 和 SHA256SUMS。带 `-beta.1` 等后缀的版本标为预览版。稳定发布前请用真实设备测试双向切换、修饰键、焦点切换、睡眠唤醒、重连、暂停、拒绝授权和卸载。
 

@@ -59,6 +59,21 @@ struct RouterTests {
         #expect(mouse.binding(.middle, in: Profile.safari).action == .paste)
     }
 
+    @Test func failedShortcutLeavesButtonAndWheelUsable() {
+        var router = Router()
+        func route(_ phase: Phase, deliver: Bool) -> Decision {
+            router.route(
+                sender: 7, control: phase == .scroll ? .tiltRight : .middle,
+                phase: phase, binding: Binding(.nextTab), bundle: Profile.safari,
+                time: 1.0, deliver: { _ in deliver })
+        }
+        #expect(route(.down, deliver: false) == .pass)
+        #expect(route(.drag, deliver: true) == .pass)
+        #expect(route(.up, deliver: true) == .pass)
+        #expect(route(.scroll, deliver: false) == .pass)
+        #expect(route(.scroll, deliver: true) == .send(Shortcut("Tab", [.control])))
+    }
+
     @Test func burstIsolation() {
         var router = Router()
         func tilt(_ time: Double, _ key: Control = .tiltRight, _ sender: UInt64 = 10) -> Decision {

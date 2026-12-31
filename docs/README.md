@@ -51,10 +51,16 @@ Scripts/build.sh debug && open ".build/ZBS Mouse Debug.app"
 The debug app has separate permissions and language preferences. The standalone Swift executable lacks the app’s translations and bundle identifier. In the Safari profile, use **Request access** if available. If no dialog appears on macOS 27.3 or later, use **Show in Finder** to locate this copy. In **Privacy & Security → System & App Protection Override**, click **+** and add the debug app. Select **Choose Apps** and allow only Safari. Press ⇧⌘G in the file picker to enter the hidden `.build` directory. [Apple’s guide](https://support.apple.com/en-us/149699) explains how to limit access. The following command checks both permissions without requesting access or sending input.
 
 ```sh
-".build/ZBS Mouse Debug.app/Contents/MacOS/ZBSMouse" --check-access com.apple.Safari
+Scripts/check-access.sh com.apple.Safari
 ```
 
-`Target access` checks Safari control. `Event posting` checks whether macOS reports permission to send shortcuts. When either check fails, ZBS Mouse leaves your input unchanged.
+Run the script through Launch Services so macOS checks the app’s identity. Running the executable directly from Terminal can give a different answer.
+
+- `Target access` checks permission to control the named app. A denial affects only that app.
+- `Event posting` is a general system check. It takes no app identifier.
+- `Mouse tap` checks whether macOS allows a mouse filter for that process. The target app must be running. No keyboard events are requested or sent during this test.
+
+If macOS refuses the filter, the mouse keeps its normal behavior. An enabled filter alone does not confirm that the app handles the shortcut. Test with two tabs open.
 
 [CI](../.github/workflows/checks.yml) tests pushes and pull requests, verifies the universal bundle and uploads artifacts for 14 days. Version tags publish a ZIP and SHA256SUMS. A suffix such as `-beta.1` marks a prerelease. Before tagging, test both directions, modifiers, focus changes, sleep, reconnect, pause, permission refusal and removal on real hardware.
 
