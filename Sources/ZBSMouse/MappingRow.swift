@@ -9,6 +9,10 @@ struct MappingRow: View {
     @ViewState private var renaming: Model.EditTarget?
 
     private var alias: String? { model.mouse?.controlNames?[key.rawValue] }
+    var controlTitle: String {
+        guard let alias, alias != key.title else { return key.title }
+        return key.title + " · " + alias
+    }
     private var current: MouseCore.Binding? { model.binding(key) }
     private var effective: MouseCore.Binding {
         model.mouse?.binding(key, in: model.profile, modifier: model.layer) ?? MouseCore.Binding(.passthrough)
@@ -44,7 +48,7 @@ struct MappingRow: View {
             }
             .buttonStyle(.borderless)
             .help(tr("Rename…"))
-            .accessibilityLabel(String(format: tr("Rename %@"), model.title(for: key)))
+            .accessibilityLabel(String(format: tr("Rename %@"), controlTitle))
             Spacer()
             if let stroke = effective.resolved(in: model.profile) {
                 Text(stroke.title).foregroundStyle(.secondary).font(.callout.monospaced())
@@ -84,7 +88,10 @@ struct MappingRow: View {
                 Menu(tr("Window")) { actions([.newWindow, .minimize, .fullscreen, .hide]) }
             } label: {
                 Text(verbatim: actionTitle).lineLimit(1).help(actionTitle)
-            }.frame(width: 202)
+            }
+            .accessibilityLabel(controlTitle)
+            .accessibilityValue(actionTitle)
+            .frame(width: 202)
         }.padding(.vertical, 3)
             .background {
                 if highlighted {
@@ -106,7 +113,7 @@ struct MappingRow: View {
             }
             .sheet(item: $editing) { target in
                 ShortcutEditor(
-                    title: model.title(for: key), icon: key.icon,
+                    title: controlTitle, icon: key.icon,
                     initial: effective.shortcut ?? Shortcut("T", [.command]),
                     existing: model.shortcutNames
                 ) { stroke, name in

@@ -6,6 +6,7 @@ public enum Capabilities {
     private struct Globals {
         var page = 0
         var count = 0
+        var size = 0
     }
 
     private struct Usage {
@@ -58,6 +59,7 @@ public enum Capabilities {
             let usage = Usage(page: length == 4 ? value >> 16 : globals.page, id: value & 0xffff)
             switch prefix & 0xfc {
             case 0x04: globals.page = value
+            case 0x74: globals.size = value
             case 0x94: globals.count = value
             case 0xa4: stack.append(globals)
             case 0xb4:
@@ -76,7 +78,7 @@ public enum Capabilities {
             case 0xc0:
                 guard collections.popLast() != nil else { return [] }
             case 0x80:
-                if collections.last == true && value & 3 == 2 && globals.count > 0 {
+                if collections.last == true && value & 3 == 2 && globals.count > 0 && globals.size > 0 {
                     var remaining = globals.count
                     for entry in usages {
                         guard remaining > 0 else { break }

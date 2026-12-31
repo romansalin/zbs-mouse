@@ -48,7 +48,7 @@ struct ConfigTests {
                 """.utf8)
             let mouse = try JSONDecoder().decode(Mouse.self, from: invalid)
             let config = Configuration(mice: ["1234:5678": mouse])
-            #expect(throws: Configuration.Problem.invalidMouse) { try config.validate() }
+            #expect(throws: Configuration.Problem.invalidControlName) { try config.validate() }
         }
         for control in Control.allCases {
             let data = try JSONEncoder().encode(control)

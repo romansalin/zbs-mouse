@@ -17,6 +17,17 @@ public struct Router {
     private var lastTilt: [UInt64: (Control, Modifier?, Decision, Double)] = [:]
     public init() {}
 
+    /// A process tap may survive a disconnect while another mouse is still in use.
+    public mutating func reconcileSenders(from previous: [UInt64: String], to current: [UInt64: String]) {
+        guard previous != current else { return }
+        func unchanged(_ sender: UInt64) -> Bool {
+            guard let id = current[sender] else { return false }
+            return previous[sender] == id
+        }
+        consumed = consumed.filter { unchanged($0.sender) }
+        lastTilt = lastTilt.filter { unchanged($0.key) }
+    }
+
     public mutating func route(
         sender: UInt64, control: Control, phase: Phase,
         binding: Binding, bundle: String, time: Double, modifier: Modifier? = nil,

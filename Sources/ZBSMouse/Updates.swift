@@ -9,6 +9,7 @@ final class Updates: NSObject, SPUUpdaterDelegate {
     private let driver = UpdateDriver()
     @ObservationIgnored private var updater: SPUUpdater?
     @ObservationIgnored private var panel: NSPanel?
+    let isReleaseBuild = Updates.supportsUpdates(Bundle.main.infoDictionary ?? [:])
     var availableVersion: String? { driver.availableVersion }
     private(set) var automatic = false
     private(set) var enabled = false
@@ -19,7 +20,7 @@ final class Updates: NSObject, SPUUpdaterDelegate {
     }
 
     func start() {
-        guard updater == nil, Self.supportsUpdates(Bundle.main.infoDictionary ?? [:]) else { return }
+        guard updater == nil, isReleaseBuild else { return }
         driver.onPresent = { [weak self] background in self?.present(background: background) }
         driver.onDismiss = { [weak self] in self?.panel?.orderOut(nil) }
         let updater = SPUUpdater(
@@ -41,10 +42,13 @@ final class Updates: NSObject, SPUUpdaterDelegate {
     }
 
     func check() {
+        guard isReleaseBuild else { return }
         NSApp.activate(ignoringOtherApps: true)
         if driver.step != nil {
             driver.showUpdateInFocus()
         } else {
+            // Allow a manual retry after a failed startup.
+            if updater == nil { start() }
             updater?.checkForUpdates()
         }
     }

@@ -31,6 +31,7 @@
 "Hide application" = "Скрыть приложение";
 "Inherit · " = "Общие · ";
 "Invalid button or modifier." = "Неверная кнопка или модификатор.";
+"Invalid button ID or name in controlNames." = "В поле controlNames неверный идентификатор или название кнопки.";
 "Invalid device or application ID." = "Неверный идентификатор устройства или приложения.";
 "Invalid key or modifier list." = "Неверная клавиша или список модификаторов.";
 "Key" = "Клавиша";

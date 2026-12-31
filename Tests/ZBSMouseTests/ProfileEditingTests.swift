@@ -9,8 +9,11 @@ struct ProfileEditingTests {
     private let a = "0001:0001"
     private let b = "0002:0002"
 
-    private func withMice(_ second: Mouse, test: (Model) throws -> Void) throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    private func withMice(
+        _ second: Mouse,
+        at url: URL = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString),
+        test: (Model) throws -> Void
+    ) throws {
         defer { try? FileManager.default.removeItem(at: url) }
         var file = ConfigFile(url: url)
         let first = Mouse(name: "A", installed: [Profile.safari])
@@ -162,6 +165,32 @@ struct ProfileEditingTests {
         }
     }
 
+    @Test func identicalAliasesKeepDistinctControlTitles() throws {
+        try withMice(Mouse(name: "B")) { model in
+            model.updateHardware(Hardware(names: [a: "A"], controls: [a: [.back, .forward]]))
+            for button in [Control.back, .forward] {
+                model.rename(button, to: "Thumb", at: model.editTarget)
+                let row = MappingRow(model: model, key: button, highlighted: false)
+                #expect(row.controlTitle == button.title + " · Thumb")
+            }
+        }
+    }
+
+    @Test func invalidNameIdentifiesTheConfigFieldWithoutRewritingIt() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let data = Data(
+            #"""
+            {"version":1,"mice":{"1111:2222":{"name":"Mouse","enabled":true,"reverseTilt":false,
+             "controlNames":{"button6":" "},"profiles":{"*":{}}}}}
+            """#.utf8)
+        try data.write(to: url)
+        let model = Model(configURL: url)
+        model.reload()
+        #expect(model.loadError == tr("Invalid button ID or name in controlNames."))
+        #expect(try Data(contentsOf: url) == data)
+    }
+
     @Test func localInspectionLearnsOnlyTheSelectedMouseAndRefreshesTheHighlight() throws {
         try withMice(Mouse(name: "B")) { model in
             model.updateHardware(Hardware(names: [a: "A", b: "B"], senders: [12: a, 13: b]))
@@ -198,6 +227,55 @@ struct ProfileEditingTests {
             model.device = b
             #expect(model.detected == nil)
             #expect(model.available.isEmpty)
+        }
+    }
+
+    @Test func onlyTheProfilesWindowLearnsNewButtons() throws {
+        let app = NSApplication.shared
+        func window() -> NSWindow {
+            NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 80, height: 80),
+                styleMask: [.titled], backing: .buffered, defer: false)
+        }
+        let profiles = window()
+        let settings = window()
+        let view = try #require(profiles.contentView)
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try withMice(Mouse(name: "B"), at: url) { model in
+            model.updateHardware(Hardware(names: [a: "A"], senders: [12: a]))
+            let monitor = ProfileInputMonitor(model: model).makeCoordinator()
+            // Synthetic NSEvents have no hardware sender. Feed the same test mouse into both windows.
+            let click = try #require(
+                CGEvent(
+                    mouseEventSource: nil, mouseType: .otherMouseDown,
+                    mouseCursorPosition: .zero, mouseButton: .center))
+            click.flags = []
+            click.setIntegerValueField(.mouseEventButtonNumber, value: 5)
+            let input = try #require(MouseInput(click, sender: 12, reversed: false))
+            monitor.start(in: view) { _ in model.identify(input) }
+            defer { monitor.stop() }
+            @MainActor func press(in window: NSWindow) throws {
+                let number = window.windowNumber
+                let event = try #require(
+                    NSEvent.mouseEvent(
+                        with: .otherMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+                        windowNumber: number, context: nil, eventNumber: 1, clickCount: 1,
+                        pressure: 1))
+                #expect(event.window === window)
+                app.sendEvent(event)
+            }
+            let before = try Data(contentsOf: url)
+            try press(in: settings)
+            #expect(model.detected == nil)
+            #expect(try Data(contentsOf: url) == before)
+            try press(in: profiles)
+            #expect(model.detected?.control.buttonNumber == 6)
+            #expect(model.mouse?.learnedControls?.map(\.buttonNumber) == [6])
+            #expect(try Data(contentsOf: url) != before)
+            monitor.stop()
+            model.detected = nil
+            try press(in: profiles)
+            #expect(model.detected == nil)
         }
     }
 

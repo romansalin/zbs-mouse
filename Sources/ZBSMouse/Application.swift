@@ -79,8 +79,9 @@ struct ZBSMouseApp: App {
     private var profiles: some Scene {
         Window("ZBS Mouse", id: "profiles") {
             ProfileEditor(model: model, showMenuBarIcon: showMenuBarIcon)
-                .onAppear { model.inspect(true) }
-                .onDisappear { model.inspect(false) }
+                .background(ProfileInputMonitor(model: model))
+                .onAppear { model.setProfilesVisible(true) }
+                .onDisappear { model.setProfilesVisible(false) }
         }
         .defaultSize(width: 820, height: 650)
         .windowResizability(.contentMinSize)

@@ -46,7 +46,7 @@ Use macOS 14 or later on Apple silicon or Intel. The builds on GitHub use an ad-
 
 You can test the mouse without granting access to other apps. Quit other mouse remappers before you start.
 
-**If you plan to return to 0.2.1, [back up your configuration](#edit-the-config-file) first.** That version cannot read a file with custom button names or saved buttons 6–32.
+**If you might return to 0.2.1, [back up your configuration](#edit-the-config-file) before testing.** That version cannot load the file after you rename a button or assign an action to buttons 6–32. ZBS Mouse can also save one of these buttons automatically when you press it in the profiles window. To go back, quit ZBS Mouse and restore your backup before launching 0.2.1.
 
 1. In the menu bar, choose **ZBS Mouse → Mouse profiles…**. If the icon is hidden, open ZBS Mouse from Spotlight.
 2. Select the mouse at the top of the window.

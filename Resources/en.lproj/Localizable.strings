@@ -31,6 +31,7 @@
 "Hide application" = "Hide application";
 "Inherit · " = "Inherit · ";
 "Invalid button or modifier." = "Invalid button or modifier.";
+"Invalid button ID or name in controlNames." = "Invalid button ID or name in controlNames.";
 "Invalid device or application ID." = "Invalid device or application ID.";
 "Invalid key or modifier list." = "Invalid key or modifier list.";
 "Key" = "Key";

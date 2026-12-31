@@ -46,8 +46,21 @@ struct CapabilityTests {
     }
 
     @Test func explicitButtonUsagesAndPadding() {
-        let data = Data([5, 1, 9, 2, 0xa1, 1, 5, 9, 9, 3, 9, 4, 0x95, 2, 0x81, 2, 9, 5, 0x81, 3, 0xc0])
+        let data = Data([
+            5, 1, 9, 2, 0xa1, 1, 5, 9, 0x75, 1, 9, 3, 9, 4, 0x95, 2, 0x81, 2, 9, 5, 0x81, 3, 0xc0,
+        ])
         #expect(Capabilities.controls(in: data) == [.middle, .back])
+    }
+
+    @Test func missingAndZeroWidthInputsDoNotAdvertiseButtons() {
+        let data = Data([
+            5, 1, 9, 2, 0xa1, 1, 5, 9, 0x95, 1,
+            9, 3, 0x81, 2,  // No Report Size
+            0x75, 1, 0xa4,  // Save a one-bit field
+            0x75, 0, 0x95, 32, 0x19, 1, 0x29, 32, 0x81, 2,
+            0xb4, 9, 6, 0x81, 2, 0xc0,  // Restore the one-bit field
+        ])
+        #expect(Capabilities.controls(in: data).compactMap(\.buttonNumber) == [6])
     }
 
     @Test func additionalButtonsRequireAReportedUsage() throws {
@@ -59,7 +72,7 @@ struct CapabilityTests {
         }
         // One usage plus two disjoint ranges. Only the first four fields are inputs.
         let sparse = Data([
-            5, 1, 9, 2, 0xa1, 1, 5, 9, 9, 6,
+            5, 1, 9, 2, 0xa1, 1, 5, 9, 0x75, 1, 9, 6,
             0x19, 8, 0x29, 9, 0x19, 12, 0x29, 20, 0x95, 4, 0x81, 2,
             9, 22, 0x95, 1, 0x81, 3, 0xc0,
         ])
@@ -68,7 +81,7 @@ struct CapabilityTests {
 
     @Test func hugeReportDoesNotCreateUnroutableControls() {
         let descriptor = Data([
-            5, 1, 9, 2, 0xa1, 1, 5, 9, 0x19, 1, 0x2a, 0xff, 0xff,
+            5, 1, 9, 2, 0xa1, 1, 5, 9, 0x75, 1, 0x19, 1, 0x2a, 0xff, 0xff,
             0x97, 0xff, 0xff, 0xff, 0xff, 0x81, 2, 0xc0,
         ])
         #expect(Capabilities.controls(in: descriptor).compactMap(\.buttonNumber).sorted() == Array(3...32))

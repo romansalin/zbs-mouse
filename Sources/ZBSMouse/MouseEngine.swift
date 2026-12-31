@@ -41,6 +41,7 @@ final class MouseEngine {
     }
 
     func update(config: Configuration, hardware: Hardware, paused: Bool) -> State {
+        router.reconcileSenders(from: self.hardware.senders, to: hardware.senders)
         self.config = config
         self.hardware = hardware
         guard !paused,

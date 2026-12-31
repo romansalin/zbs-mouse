@@ -84,7 +84,7 @@ final class Model {
     @ObservationIgnored private var observers: [Any] = []
     @ObservationIgnored private var watcher: DeviceWatcher?
     @ObservationIgnored private var scan: Task<Void, Never>?
-    @ObservationIgnored private var monitor: Any?
+    @ObservationIgnored private var profilesVisible = false
     @ObservationIgnored private var task: Task<Void, Never>?
 
     init(configURL: URL = Model.url) {
@@ -158,28 +158,20 @@ final class Model {
         watcher = nil
         for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         observers.removeAll()
-        inspect(false)
         engine.stop()
     }
 
-    // Only events in this app's own windows. Useful before granting any permissions.
-    func inspect(_ enabled: Bool) {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
+    func setProfilesVisible(_ visible: Bool) {
+        profilesVisible = visible
         detected = nil
-        guard enabled else { return }
-        checkProfile()
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .otherMouseDown]) {
-            [weak self] incoming in
-            guard let self, let event = incoming.cgEvent,
-                let sender = MouseInput.sender(event),
-                let input = MouseInput(event, sender: sender, reversed: mouse?.reverseTilt ?? false)
-            else {
-                return incoming
-            }
-            identify(input)
-            return incoming
-        }
+        if visible { checkProfile() }
+    }
+
+    func inspect(_ event: CGEvent) {
+        guard let sender = MouseInput.sender(event), hardware.senders[sender] == device,
+            let input = MouseInput(event, sender: sender, reversed: mouse?.reverseTilt ?? false)
+        else { return }
+        identify(input)
     }
 
     func identify(_ input: MouseInput, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
@@ -219,7 +211,7 @@ final class Model {
         case .blocked(let bundle, let issue):
             if issue == .tap { failedTaps.insert(bundle) } else { failedTaps.remove(bundle) }
         }
-        if NSApp?.isActive == true || monitor != nil { checkProfile() }
+        if NSApp?.isActive == true || profilesVisible { checkProfile() }
     }
 
     private func checkProfile() {

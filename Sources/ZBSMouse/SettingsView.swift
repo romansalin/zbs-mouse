@@ -57,12 +57,12 @@ struct SettingsView: View {
                     isOn: Binding(get: { model.updates.automatic }, set: { model.updates.setAutomatic($0) })
                 ).disabled(!model.updates.enabled)
                 Button(tr("Check for Updates…")) { model.updates.check() }
-                    .disabled(!model.updates.enabled)
+                    .disabled(!model.updates.isReleaseBuild)
             } header: {
                 Text(tr("Updates"))
             } footer: {
                 Text(
-                    model.updates.enabled
+                    model.updates.isReleaseBuild
                         ? tr(
                             "Checks GitHub daily when enabled. Downloads and installs only with your approval.")
                         : tr("Use a tagged release build to check for updates.")

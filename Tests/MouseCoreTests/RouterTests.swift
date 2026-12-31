@@ -143,6 +143,27 @@ struct RouterTests {
 }
 
 struct RegressionTests {
+    @Test func disconnectClearsOnlyRemovedAndReassignedSenders() {
+        var router = Router()
+        func route(_ sender: UInt64, _ phase: Phase, _ time: Double) -> Decision {
+            router.route(
+                sender: sender, control: phase == .scroll ? .tiltRight : .middle,
+                phase: phase, binding: Binding(.nextTab), bundle: Profile.safari, time: time)
+        }
+        let next = Decision.send(Shortcut("Tab", [.control]))
+        for sender: UInt64 in [1, 2, 3] {
+            #expect(route(sender, .down, 1) == next)
+            #expect(route(sender, .scroll, 1) == next)
+        }
+        router.reconcileSenders(from: [1: "A", 2: "B", 3: "C"], to: [2: "B", 3: "D"])
+        for sender: UInt64 in [1, 3] {
+            #expect(route(sender, .up, 1.02) == .pass)
+            #expect(route(sender, .scroll, 1.03) == next)
+        }
+        #expect(route(2, .up, 1.02) == .consume)
+        #expect(route(2, .scroll, 1.03) == .consume)
+    }
+
     @Test func passthroughEndsOnlyThisMousesBurst() {
         var router = Router()
         func tilt(_ sender: UInt64, _ time: Double, _ direction: Control) -> Decision {

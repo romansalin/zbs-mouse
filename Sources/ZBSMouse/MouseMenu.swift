@@ -24,7 +24,7 @@ struct MouseMenu: View {
                 openSettings()
             }.keyboardShortcut(",")
         }
-        if model.updates.enabled {
+        if model.updates.isReleaseBuild {
             if let version = model.updates.availableVersion {
                 Button(tr("Update available") + " · " + version + "…") { model.updates.check() }
             } else {
@@ -57,7 +57,7 @@ struct MouseMenu: View {
             range: (text.string as NSString).range(of: tr("MIT License")))
         NSApp.activate(ignoringOtherApps: true)
         var options: [NSApplication.AboutPanelOptionKey: Any] = [.credits: text]
-        if !model.updates.enabled {
+        if !model.updates.isReleaseBuild {
             options[.applicationVersion] = tr("Local build")
             options[.version] = Bundle.main.object(forInfoDictionaryKey: "ZBSBuildRevision") as? String ?? ""
         }

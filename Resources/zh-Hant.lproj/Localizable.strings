@@ -31,6 +31,7 @@
 "Hide application" = "隱藏 App";
 "Inherit · " = "沿用 · ";
 "Invalid button or modifier." = "按鍵或變更鍵無效。";
+"Invalid button ID or name in controlNames." = "controlNames 中的按鍵識別碼或名稱無效。";
 "Invalid device or application ID." = "裝置或 App 識別碼無效。";
 "Invalid key or modifier list." = "按鍵或變更鍵列表無效。";
 "Key" = "按鍵";

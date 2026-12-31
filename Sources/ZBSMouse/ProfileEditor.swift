@@ -1,6 +1,48 @@
 import MouseCore
 import SwiftUI
 
+/// AppKit's local monitor sees every window in the process. Use a view in the
+/// profiles window as the anchor, including when SwiftUI recreates the window.
+struct ProfileInputMonitor: NSViewRepresentable {
+    let model: Model
+
+    @MainActor
+    final class Coordinator {
+        private var token: Any?
+
+        func start(in view: NSView, receive: @escaping @MainActor (CGEvent) -> Void) {
+            token = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .otherMouseDown]) {
+                [weak view] incoming in
+                if let window = view?.window, incoming.window === window, window.attachedSheet == nil,
+                    let event = incoming.cgEvent
+                {
+                    receive(event)
+                }
+                return incoming
+            }
+        }
+
+        func stop() {
+            if let token { NSEvent.removeMonitor(token) }
+            token = nil
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.start(in: view) { [weak model] event in model?.inspect(event) }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    static func dismantleNSView(_ view: NSView, coordinator: Coordinator) {
+        coordinator.stop()
+    }
+}
+
 struct ProfileEditor: View {
     @Bindable var model: Model
     let showMenuBarIcon: Bool

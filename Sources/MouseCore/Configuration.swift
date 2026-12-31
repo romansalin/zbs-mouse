@@ -20,12 +20,14 @@ public struct Configuration: Codable, Equatable, Sendable {
     }
 
     public enum Problem: String, LocalizedError {
-        case unsupportedField, versionMismatch, invalidMouse, invalidBinding, invalidShortcut, externalChange
+        case unsupportedField, versionMismatch, invalidMouse, invalidControlName
+        case invalidBinding, invalidShortcut, externalChange
         public var errorDescription: String? {
             switch self {
             case .unsupportedField: "Unknown configuration field."
             case .versionMismatch: "Unsupported config version."
             case .invalidMouse: "Invalid device or application ID."
+            case .invalidControlName: "Invalid button ID or name in controlNames."
             case .invalidBinding: "Invalid button or modifier."
             case .invalidShortcut: "Invalid key or modifier list."
             case .externalChange: "Config changed on disk. Reload before editing."
@@ -50,7 +52,9 @@ public struct Configuration: Codable, Equatable, Sendable {
                 !mouse.name.isEmpty, mouse.profiles[Profile.common] != nil
             else { throw Problem.invalidMouse }
             for (key, name) in mouse.controlNames ?? [:] {
-                guard Control(rawValue: key) != nil, Mouse.validName(name) else { throw Problem.invalidMouse }
+                guard Control(rawValue: key) != nil, Mouse.validName(name) else {
+                    throw Problem.invalidControlName
+                }
             }
             for (profile, actions) in mouse.namedShortcuts ?? [:] {
                 guard mouse.profiles[profile] != nil else { throw Problem.invalidMouse }
