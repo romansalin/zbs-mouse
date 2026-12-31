@@ -9,7 +9,6 @@ struct SettingsView: View {
             get: { Language.shared.current },
             set: {
                 Language.shared.current = $0
-                model.detected = nil
             })
     }
 

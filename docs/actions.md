@@ -13,14 +13,15 @@
 | `middle` | Middle click | Нажатие на колесо | 按下滚轮 |
 | `back` | Button 4 | Кнопка 4 | 按键 4 |
 | `forward` | Button 5 | Кнопка 5 | 按键 5 |
+| `button6` … `button32` | Buttons 6–32 | Кнопки 6–32 | 按键 6–32 |
 
 **HID** · Button 3 → `middle` · Button 4 → `back` · Button 5 → `forward` · Consumer AC Pan → `tiltLeft` / `tiltRight`.
 
-The horizontal axis may be a separate wheel. Buttons 4 and 5 may be on top or on the side.
+The horizontal axis may be a separate wheel. Button positions vary. The optional `controlNames` object on each mouse maps control IDs to labels. Renaming `button6` leaves rules such as `shift+button6` unchanged.
 
-Горизонтальная прокрутка может приходить от отдельного колеса. Кнопки 4 и 5 не обязательно находятся сбоку.
+За горизонтальную прокрутку может отвечать отдельное колесо. Расположение кнопок зависит от мыши. В необязательном поле `controlNames` каждой мыши хранятся названия по идентификаторам кнопок. При переименовании `button6` правила вроде `shift+button6` сохраняются.
 
-横向滚动也可能来自独立的滚轮。按键 4 和 5 的实际位置因鼠标而异。
+横向滚动也可能来自独立的滚轮。按键位置因鼠标而异。每个鼠标的可选字段 `controlNames` 按控件 ID 保存名称。重命名 `button6` 不会改变 `shift+button6` 等规则。
 
 ## Actions · Действия · 操作
 

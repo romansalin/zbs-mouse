@@ -3,6 +3,59 @@ import MouseCore
 import Testing
 
 struct ConfigTests {
+    @Test func oldProfilesAndNewButtonNamesRoundTrip() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let old = Data(
+            #"""
+            {"version":1,"mice":{"1111:2222":{"name":"Mouse","enabled":true,"reverseTilt":false,
+             "learnedControls":["back","forward"],"profiles":{"*":{"middle":{"action":"copy"},
+             "shift+back":{"action":"paste"},"forward":{"action":"nextTab"}}}}}}
+            """#.utf8)
+        try old.write(to: url)
+        var file = ConfigFile(url: url)
+        var config = try file.load()
+        let id = "1111:2222"
+        var mouse = try #require(config.mice[id])
+        #expect(mouse.learnedControls == [.back, .forward])
+        #expect(mouse.binding(.back, in: Profile.chrome, modifier: .shift).action == .paste)
+        #expect(mouse.binding(.forward, in: Profile.safari).action == .nextTab)
+        let button = try #require(Control(rawValue: "button12"))
+        mouse.learn(button)
+        mouse.rename(button, to: "Рабочий стол")
+        mouse.profiles[Profile.common]?["option+button12"] = Binding(.newTab)
+        config.mice[id] = mouse
+        try file.save(config)
+        let restored = try file.load()
+        #expect(restored == config)
+        #expect(restored.mice[id]?.controlNames?["button12"] == "Рабочий стол")
+        #expect(restored.mice[id]?.binding(button, in: Profile.safari, modifier: .option).action == .newTab)
+        mouse.rename(button, to: nil)
+        #expect(mouse.controlNames == nil)
+        #expect(mouse.binding(button, in: Profile.safari, modifier: .option).action == .newTab)
+    }
+
+    @Test func onlyCanonicalButtonKeysAreAccepted() throws {
+        for key in [
+            "button0", "button1", "button2", "button3", "button4", "button5", "button06",
+            "button33", "button-1", "button", "shift+button7",
+        ] {
+            #expect(Control(rawValue: key) == nil)
+            let invalid = Data(
+                """
+                {"name":"M","enabled":true,"reverseTilt":false,"profiles":{"*":{}},
+                 "controlNames":{"\(key)":"Label"}}
+                """.utf8)
+            let mouse = try JSONDecoder().decode(Mouse.self, from: invalid)
+            let config = Configuration(mice: ["1234:5678": mouse])
+            #expect(throws: Configuration.Problem.invalidMouse) { try config.validate() }
+        }
+        for control in Control.allCases {
+            let data = try JSONEncoder().encode(control)
+            #expect(try JSONDecoder().decode(String.self, from: data) == control.rawValue)
+        }
+    }
+
     @Test func rejectInvalidData() {
         var c = fixtureConfiguration()
         c.version = 2

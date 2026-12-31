@@ -1,7 +1,12 @@
 "Add app" = "加入 App";
 "All apps" = "所有 App";
 "Apply" = "套用";
-"Back button" = "按鍵 4";
+"Button %@" = "按鍵 %@";
+"Rename…" = "重新命名…";
+"Rename %@" = "重新命名「%@」";
+"Button name" = "按鍵名稱";
+"This name applies to all profiles for this mouse." = "此名稱適用於這隻滑鼠的所有設定檔。";
+"Reset name" = "回復預設名稱";
 "Cancel" = "取消";
 "Allow this copy of ZBS Mouse to control the selected app." = "請允許目前的 ZBS Mouse 控制所選 App。";
 "Could not attach the mouse event handler. Switch to the selected app to retry." = "無法啟用滑鼠事件處理。請切換至所選 App 後再試。";
@@ -21,7 +26,6 @@
 "Enabled" = "已啟用";
 "Find" = "尋找";
 "Focus address bar" = "移至網址列";
-"Forward button" = "按鍵 5";
 "Go back" = "返回";
 "Go forward" = "前進";
 "Hide application" = "隱藏 App";
@@ -108,15 +112,6 @@
 "Control key" = "Control 鍵";
 "Option key" = "Option 鍵";
 "Shift key" = "Shift 鍵";
-"Return" = "換行";
-"Space" = "空白鍵";
-"Delete" = "刪除";
-"Tab" = "定位鍵";
-"Esc" = "退出鍵";
-"Home" = "移至開頭";
-"End" = "移至結尾";
-"Page Up" = "上一頁";
-"Page Down" = "下一頁";
 "Checking for updates…" = "正在檢查更新…";
 "Downloading update…" = "正在下載更新…";
 "Preparing update…" = "正在準備更新…";

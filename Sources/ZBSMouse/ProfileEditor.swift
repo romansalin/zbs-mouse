@@ -5,6 +5,7 @@ struct ProfileEditor: View {
     @Bindable var model: Model
     @ViewState private var removal: Model.EditTarget?
     @ViewState private var showAccessHelp = false
+    @ViewState private var highlighted: Control?
 
     var body: some View {
         NavigationSplitView {
@@ -53,28 +54,42 @@ struct ProfileEditor: View {
             VStack(spacing: 0) {
                 header
                 Divider()
-                Form {
-                    if let error = model.loadError {
-                        Section {
-                            Label(error, systemImage: "exclamationmark.triangle")
-                            Button(tr("Reload config")) { model.reload() }
+                ScrollViewReader { scroll in
+                    Form {
+                        if let error = model.loadError {
+                            Section {
+                                Label(error, systemImage: "exclamationmark.triangle")
+                                Button(tr("Reload config")) { model.reload() }
+                            }
+                        } else if model.mouse == nil || model.hardware.names[model.device] == nil {
+                            Label(tr("Connect a mouse to get started."), systemImage: "computermouse")
+                        } else if model.available.isEmpty {
+                            Label(
+                                tr("Try the middle or side buttons in this window to detect controls."),
+                                systemImage: "computermouse")
+                        } else {
+                            access
+                            mappings
                         }
-                    } else if model.mouse == nil || model.hardware.names[model.device] == nil {
-                        Label(tr("Connect a mouse to get started."), systemImage: "computermouse")
-                    } else if model.available.isEmpty {
-                        Label(
-                            tr("Try the middle or side buttons in this window to detect controls."),
-                            systemImage: "computermouse")
-                    } else {
-                        access
-                        mappings
-                    }
-                }.formStyle(.grouped)
+                    }.formStyle(.grouped)
+                        .task(id: model.detected) {
+                            guard let detection = model.detected else {
+                                highlighted = nil
+                                return
+                            }
+                            // Scroll only as far as needed, including a newly learned button.
+                            highlighted = detection.control
+                            await Task.yield()
+                            guard !Task.isCancelled else { return }
+                            scroll.scrollTo(detection.control)
+                            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                            highlighted = nil
+                        }
+                }
             }
             .frame(minWidth: 490, minHeight: 510)
         }
         .onChange(of: model.device) {
-            model.detected = nil
             if model.mouse?.profiles[model.profile] == nil { model.profile = Profile.common }
         }
         .alert(
@@ -120,12 +135,15 @@ struct ProfileEditor: View {
                         Image(systemName: "chevron.down").font(.caption)
                     }
                 }.menuStyle(.borderlessButton).menuIndicator(.hidden).disabled(model.ids.isEmpty)
-                Text(
-                    model.hardware.names[model.device] == nil
-                        ? tr("Disconnected")
-                        : model.detected ?? tr("Try a button here")
-                )
-                .font(.caption).foregroundStyle(.secondary)
+                Group {
+                    if model.hardware.names[model.device] == nil {
+                        Text(tr("Disconnected"))
+                    } else if let detected = model.detected {
+                        Text(verbatim: model.title(for: detected.control)).lineLimit(1)
+                    } else {
+                        Text(tr("Try a button here"))
+                    }
+                }.font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             if model.paused {
@@ -220,14 +238,15 @@ struct ProfileEditor: View {
         if !wheel.isEmpty {
             Section(tr("Wheel")) {
                 ForEach(wheel, id: \.self) { key in
-                    MappingRow(model: model, key: key)
+                    MappingRow(model: model, key: key, highlighted: highlighted == key).id(key)
                 }
             }
         }
-        if model.available.contains(.back) || model.available.contains(.forward) {
+        let buttons = model.additionalButtons
+        if !buttons.isEmpty {
             Section(tr("Side buttons")) {
-                ForEach([Control.back, .forward].filter(model.available.contains), id: \.self) { key in
-                    MappingRow(model: model, key: key)
+                ForEach(buttons, id: \.self) { key in
+                    MappingRow(model: model, key: key, highlighted: highlighted == key).id(key)
                 }
             }
         }

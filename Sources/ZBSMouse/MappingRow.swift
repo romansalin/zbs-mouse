@@ -4,16 +4,21 @@ import SwiftUI
 struct MappingRow: View {
     let model: Model
     let key: Control
+    let highlighted: Bool
     @ViewState private var editing: Model.EditTarget?
+    @ViewState private var renaming: Model.EditTarget?
 
+    private var alias: String? { model.mouse?.controlNames?[key.rawValue] }
     private var current: MouseCore.Binding? { model.binding(key) }
     private var effective: MouseCore.Binding {
         model.mouse?.binding(key, in: model.profile, modifier: model.layer) ?? MouseCore.Binding(.passthrough)
     }
 
-    private var actionTitle: String {
+    var actionTitle: String {
         if let current { return current.shortcutName ?? name(current.action) }
-        guard model.profile != Profile.common else { return name(effective.action) }
+        guard model.profile != Profile.common, effective.action != .passthrough else {
+            return name(effective.action)
+        }
         let slot = Mouse.slot(key, modifier: model.layer)
         let inherited = model.mouse?.profiles[Profile.common]?[slot]
         return tr("Inherit · ") + (inherited?.shortcutName ?? name(effective.action))
@@ -22,7 +27,24 @@ struct MappingRow: View {
     var body: some View {
         let target = model.editTarget
         HStack {
-            Label(key.title, systemImage: key.icon)
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: alias ?? key.title).lineLimit(1).help(alias ?? key.title)
+                    if alias != nil {
+                        Text(key.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+            } icon: {
+                Image(systemName: key.icon)
+            }
+            Button {
+                renaming = target
+            } label: {
+                Image(systemName: "pencil")
+            }
+            .buttonStyle(.borderless)
+            .help(tr("Rename…"))
+            .accessibilityLabel(String(format: tr("Rename %@"), model.title(for: key)))
             Spacer()
             if let stroke = effective.resolved(in: model.profile) {
                 Text(stroke.title).foregroundStyle(.secondary).font(.callout.monospaced())
@@ -64,10 +86,28 @@ struct MappingRow: View {
                 Text(verbatim: actionTitle).lineLimit(1).help(actionTitle)
             }.frame(width: 202)
         }.padding(.vertical, 3)
-            .onChange(of: target) { editing = nil }
+            .background {
+                if highlighted {
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(Color.accentColor.opacity(0.16))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(Color.accentColor).frame(width: 3).padding(.vertical, 3)
+                        }.padding(.horizontal, -9).padding(.vertical, -3)
+                }
+            }
+            .onChange(of: target) {
+                editing = nil
+                renaming = nil
+            }
+            .sheet(item: $renaming) { target in
+                ControlNameEditor(key: key, original: alias) { name in
+                    model.rename(key, to: name, at: target)
+                }
+            }
             .sheet(item: $editing) { target in
                 ShortcutEditor(
-                    title: key.title, icon: key.icon, initial: effective.shortcut ?? Shortcut("T", [.command]),
+                    title: model.title(for: key), icon: key.icon,
+                    initial: effective.shortcut ?? Shortcut("T", [.command]),
                     existing: model.shortcutNames
                 ) { stroke, name in
                     model.saveShortcut(stroke, name: name, for: key, at: target)
@@ -80,6 +120,11 @@ struct MappingRow: View {
             return tr("Close session")
         }
         return action.title
+    }
+
+    func isSelected(_ option: Action) -> Bool {
+        guard let current else { return model.profile == Profile.common && option == .passthrough }
+        return current.action == option && current.shortcutName == nil
     }
 
     private func actions(_ options: [Action]) -> some View {
@@ -96,9 +141,52 @@ struct MappingRow: View {
                 }
             } label: {
                 Text(name(option))
-                if current?.action == option && current?.shortcutName == nil { Image(systemName: "checkmark") }
+                if isSelected(option) { Image(systemName: "checkmark") }
             }
         }
+    }
+}
+
+private struct ControlNameEditor: View {
+    let key: Control
+    let original: String?
+    let apply: (String?) -> Void
+    @ViewState private var name: String
+    @Environment(\.dismiss) private var dismiss
+
+    init(key: Control, original: String?, apply: @escaping (String?) -> Void) {
+        self.key = key
+        self.original = original
+        self.apply = apply
+        _name = State(initialValue: original ?? "")
+    }
+
+    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(key.title, systemImage: key.icon).font(.headline)
+            TextField(tr("Button name"), text: $name)
+            if !trimmed.isEmpty && !Mouse.validName(trimmed) {
+                Text(tr("Enter a name without control characters.")).foregroundStyle(.red)
+            } else {
+                Text(tr("This name applies to all profiles for this mouse.")).foregroundStyle(.secondary)
+            }
+            HStack {
+                if original != nil {
+                    Button(tr("Reset name")) {
+                        apply(nil)
+                        dismiss()
+                    }
+                }
+                Spacer()
+                Button(tr("Cancel"), role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(tr("Apply")) {
+                    apply(trimmed)
+                    dismiss()
+                }.keyboardShortcut(.defaultAction).disabled(!Mouse.validName(trimmed) || trimmed == original)
+            }.padding(.top, 6)
+        }.padding(22).frame(width: 430)
     }
 }
 
@@ -167,7 +255,7 @@ private struct ShortcutEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label(title, systemImage: icon).font(.headline)
+            Label(title, systemImage: icon).font(.headline).lineLimit(2)
             Text(draft.title).font(.system(size: 28, weight: .medium, design: .rounded))
                 .frame(maxWidth: .infinity).padding().background(
                     .quaternary, in: RoundedRectangle(cornerRadius: 12))
@@ -184,8 +272,11 @@ private struct ShortcutEditor: View {
                     ).toggleStyle(.button).accessibilityLabel(modifier.accessibilityTitle)
                 }
                 Picker(tr("Key"), selection: $draft.key) {
-                    ForEach(Shortcut.codes.keys.sorted(), id: \.self) { key in
-                        Text(Shortcut.keyTitle(key)).tag(key)
+                    ForEach(Shortcut.keyGroups.indices, id: \.self) { index in
+                        if index > 0 { Divider() }
+                        ForEach(Shortcut.keyGroups[index], id: \.self) { key in
+                            Text(verbatim: key).tag(key)
+                        }
                     }
                 }.labelsHidden().frame(width: 156)
             }

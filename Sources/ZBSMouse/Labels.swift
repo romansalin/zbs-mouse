@@ -35,21 +35,17 @@ final class Language {
 
 extension Control {
     @MainActor var title: String {
-        switch self {
-        case .tiltLeft: tr("Tilt left")
-        case .tiltRight: tr("Tilt right")
-        case .middle: tr("Middle click")
-        case .back: tr("Back button")
-        case .forward: tr("Forward button")
+        if let number = buttonNumber {
+            return self == .middle ? tr("Middle click") : String(format: tr("Button %@"), String(number))
         }
+        return self == .tiltLeft ? tr("Tilt left") : tr("Tilt right")
     }
     var icon: String {
         switch self {
         case .tiltLeft: "arrow.left"
         case .tiltRight: "arrow.right"
         case .middle: "computermouse"
-        case .back: "chevron.backward.square"
-        case .forward: "chevron.forward.square"
+        default: "button.horizontal"
         }
     }
 }
@@ -75,24 +71,18 @@ extension Modifier {
 }
 
 extension Shortcut {
-    // Keep the physical key identifiers stable in JSON regardless of the display language.
-    @MainActor static func keyTitle(_ key: String) -> String {
-        switch key {
-        case "Return": tr("Return")
-        case "Space": tr("Space")
-        case "Delete": tr("Delete")
-        case "Tab": tr("Tab")
-        case "Esc": tr("Esc")
-        case "Home": tr("Home")
-        case "End": tr("End")
-        case "Page Up": tr("Page Up")
-        case "Page Down": tr("Page Down")
-        default: key
-        }
-    }
+    // Keep keycap labels identical in the picker and in shortcut previews.
+    static let keyGroups: [[String]] = [
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init),
+        "0123456789".map(String.init),
+        (1...12).map { "F\($0)" },
+        ["Tab", "Space", "Return", "Esc", "Delete"],
+        ["←", "↑", "→", "↓", "Home", "End", "Page Up", "Page Down"],
+        ["`", "-", "=", "[", "]", "\\", ";", "'", ",", ".", "/"],
+    ]
 
     @MainActor var title: String {
-        Modifier.allCases.filter { modifiers.contains($0) }.map(\.symbol).joined() + Self.keyTitle(key)
+        Modifier.allCases.filter { modifiers.contains($0) }.map(\.symbol).joined() + key
     }
 }
 

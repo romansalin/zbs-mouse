@@ -17,7 +17,10 @@ struct CapabilityTests {
         #expect(Capabilities.controls(in: descriptor(buttons: 3)) == [.middle])
         #expect(Capabilities.controls(in: descriptor(buttons: 4)) == [.middle, .back])
         #expect(Capabilities.controls(in: descriptor(buttons: 5)) == [.middle, .back, .forward])
-        #expect(Capabilities.controls(in: descriptor(buttons: 5, pan: true)) == Set(Control.allCases))
+        #expect(
+            Capabilities.controls(in: descriptor(buttons: 5, pan: true)) == [
+                .middle, .back, .forward, .tiltLeft, .tiltRight,
+            ])
     }
 
     @Test func otherCollectionsAndMalformedData() {
@@ -45,6 +48,30 @@ struct CapabilityTests {
     @Test func explicitButtonUsagesAndPadding() {
         let data = Data([5, 1, 9, 2, 0xa1, 1, 5, 9, 9, 3, 9, 4, 0x95, 2, 0x81, 2, 9, 5, 0x81, 3, 0xc0])
         #expect(Capabilities.controls(in: data) == [.middle, .back])
+    }
+
+    @Test func additionalButtonsRequireAReportedUsage() throws {
+        for count: UInt8 in [3, 5, 6, 8, 12, 32, 255] {
+            let keys = Capabilities.controls(in: descriptor(buttons: count))
+            let expected = Array(3...min(32, Int(count)))
+            #expect(keys.compactMap(\.buttonNumber).sorted() == expected)
+            #expect(keys.count == expected.count)
+        }
+        // One usage plus two disjoint ranges. Only the first four fields are inputs.
+        let sparse = Data([
+            5, 1, 9, 2, 0xa1, 1, 5, 9, 9, 6,
+            0x19, 8, 0x29, 9, 0x19, 12, 0x29, 20, 0x95, 4, 0x81, 2,
+            9, 22, 0x95, 1, 0x81, 3, 0xc0,
+        ])
+        #expect(Capabilities.controls(in: sparse).compactMap(\.buttonNumber).sorted() == [6, 8, 9, 12])
+    }
+
+    @Test func hugeReportDoesNotCreateUnroutableControls() {
+        let descriptor = Data([
+            5, 1, 9, 2, 0xa1, 1, 5, 9, 0x19, 1, 0x2a, 0xff, 0xff,
+            0x97, 0xff, 0xff, 0xff, 0xff, 0x81, 2, 0xc0,
+        ])
+        #expect(Capabilities.controls(in: descriptor).compactMap(\.buttonNumber).sorted() == Array(3...32))
     }
 }
 

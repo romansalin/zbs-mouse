@@ -48,7 +48,11 @@ You can check compatibility before giving ZBS Mouse control of other apps. Quit 
 2. Select your mouse from the menu at the top of the window.
 3. With the pointer inside the window, click the wheel, press a side button or scroll horizontally.
 
-The name under the mouse should change to **Middle click**, **Button 4**, **Button 5**, **Scroll left** or **Scroll right**. If a control was missing, ZBS Mouse remembers it for this model. Assign its action manually.
+The matching row scrolls into view and lights up. ZBS Mouse shows controls reported by the mouse or detected in this window. It supports [standard buttons 3 through 32](https://developer.apple.com/documentation/coregraphics/cgmousebutton) and discrete horizontal scrolling. Some receivers report controls the mouse lacks. A button that never sends a mouse event to macOS cannot be mapped.
+
+Click the pencil to rename a control across all profiles for this mouse model. The original label stays visible below the new name. **Reset name** restores the original label and keeps your mappings.
+
+If you might return to 0.2.1, back up your configuration first. Older versions cannot read custom button names or buttons 6 and above.
 
 [No label under the mouse?](#troubleshooting)
 

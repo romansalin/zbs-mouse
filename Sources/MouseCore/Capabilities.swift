@@ -8,17 +8,29 @@ public enum Capabilities {
         var count = 0
     }
 
-    private struct Usage: Equatable {
+    private struct Usage {
         let page: Int
         let id: Int
+    }
 
-        var controls: Set<Control> {
-            switch (page, id) {
-            case (9, 3): [.middle]
-            case (9, 4): [.back]
-            case (9, 5): [.forward]
-            case (12, 0x238): [.tiltLeft, .tiltRight]  // Consumer AC Pan
-            default: []
+    /// Explicit usages and ranges occupy consecutive fields of the same Input item.
+    private struct UsageRange {
+        let page: Int
+        let ids: ClosedRange<Int>
+
+        func collect(upTo count: Int, into result: inout Set<Control>) {
+            let last = min(ids.upperBound, ids.lowerBound + count - 1)
+            switch page {
+            case 9:
+                let lower = max(ids.lowerBound, Control.buttonNumbers.lowerBound)
+                let upper = min(last, Control.buttonNumbers.upperBound)
+                guard lower <= upper else { return }
+                for number in lower...upper {
+                    if let button = Control(hidButton: number) { result.insert(button) }
+                }
+            case 12 where ids.lowerBound <= 0x238 && last >= 0x238:
+                result.formUnion([.tiltLeft, .tiltRight])  // Consumer AC Pan
+            default: break
             }
         }
     }
@@ -31,8 +43,7 @@ public enum Capabilities {
         var stack = [Globals]()
         var collections = [Bool]()
         var minimum: Usage?
-        var usages = [Usage]()
-        var range: (Usage, Usage)?
+        var usages = [UsageRange]()
         var result = Set<Control>()
         var cursor = descriptor.startIndex
         while cursor < descriptor.endIndex {
@@ -52,32 +63,30 @@ public enum Capabilities {
             case 0xb4:
                 guard let old = stack.popLast() else { return [] }
                 globals = old
-            case 0x08: usages.append(usage)
+            case 0x08: usages.append(UsageRange(page: usage.page, ids: usage.id...usage.id))
             case 0x18: minimum = usage
             case 0x28:
                 if let first = minimum, first.page == usage.page, first.id <= usage.id {
-                    range = (first, usage)
+                    usages.append(UsageRange(page: first.page, ids: first.id...usage.id))
                 }
                 minimum = nil
             case 0xa0:
-                let isMouse = usages.contains(Usage(page: 1, id: 2))
+                let isMouse = usages.contains { $0.page == 1 && $0.ids.contains(2) }
                 collections.append(value == 1 ? isMouse : collections.last ?? false)
             case 0xc0:
                 guard collections.popLast() != nil else { return [] }
             case 0x80:
                 if collections.last == true && value & 3 == 2 && globals.count > 0 {
-                    for entry in usages.prefix(globals.count) { result.formUnion(entry.controls) }
-                    if let (first, last) = range {
-                        for id in [3, 4, 5, 0x238]
-                        where id >= first.id && id <= last.id && id - first.id < globals.count {
-                            result.formUnion(Usage(page: first.page, id: id).controls)
-                        }
+                    var remaining = globals.count
+                    for entry in usages {
+                        guard remaining > 0 else { break }
+                        entry.collect(upTo: remaining, into: &result)
+                        remaining -= entry.ids.count
                     }
                 }
             default: break
             }
             if prefix & 0x0c == 0 {
-                range = nil
                 usages.removeAll(keepingCapacity: true)
                 minimum = nil
             }

@@ -43,6 +43,28 @@ struct InputTests {
         }
     }
 
+    @Test func quartzNumbersPreserveButtonIdentityThroughRelease() throws {
+        for (type, phase): (CGEventType, Phase) in [
+            (.otherMouseDown, .down), (.otherMouseDragged, .drag), (.otherMouseUp, .up),
+        ] {
+            let e = try #require(
+                CGEvent(
+                    mouseEventSource: nil, mouseType: type,
+                    mouseCursorPosition: .zero, mouseButton: .center))
+            e.flags = []
+            for index: Int64 in 0...32 {
+                e.setIntegerValueField(.mouseEventButtonNumber, value: index)
+                let input = MouseInput(e, sender: 42, reversed: false)
+                if (2...31).contains(index) {
+                    #expect(input?.control.buttonNumber == Int(index) + 1)
+                    #expect(input?.phase == phase)
+                } else {
+                    #expect(input == nil)
+                }
+            }
+        }
+    }
+
     @Test func buttonAndModifiers() throws {
         let e = try #require(
             CGEvent(

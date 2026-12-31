@@ -8,6 +8,7 @@ public enum Decision: Equatable, Sendable {
 
 /// One instance per active process. Times are monotonic, in seconds.
 public struct Router {
+    public static let scrollRepeatInterval: TimeInterval = 0.16
     private struct Press: Hashable {
         let sender: UInt64
         let button: Control
@@ -42,7 +43,7 @@ public struct Router {
 
         // Consume rapid wheel repeats until release (a quiet gap).
         if let (previous, layer, action, stamp) = last, previous == control, layer == modifier,
-            action == command, time >= stamp, time - stamp < 0.16
+            action == command, time >= stamp, time - stamp < Self.scrollRepeatInterval
         {
             lastTilt[sender] = (control, modifier, command, time)
             return .consume

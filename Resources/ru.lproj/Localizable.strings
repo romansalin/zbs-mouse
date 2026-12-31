@@ -1,7 +1,12 @@
 "Add app" = "Добавить";
 "All apps" = "Общие";
 "Apply" = "Применить";
-"Back button" = "Кнопка 4";
+"Button %@" = "Кнопка %@";
+"Rename…" = "Переименовать…";
+"Rename %@" = "Переименовать «%@»";
+"Button name" = "Название кнопки";
+"This name applies to all profiles for this mouse." = "Название будет одинаковым во всех профилях этой мыши.";
+"Reset name" = "Сбросить название";
 "Cancel" = "Отмена";
 "Allow this copy of ZBS Mouse to control the selected app." = "Разрешите этой копии ZBS Mouse управлять выбранным приложением.";
 "Could not attach the mouse event handler. Switch to the selected app to retry." = "Не удалось подключить обработчик мыши. Перейдите в выбранное приложение для повторной попытки.";
@@ -21,7 +26,6 @@
 "Enabled" = "Включено";
 "Find" = "Найти";
 "Focus address bar" = "Адресная строка";
-"Forward button" = "Кнопка 5";
 "Go back" = "Назад";
 "Go forward" = "Вперёд";
 "Hide application" = "Скрыть приложение";
@@ -108,15 +112,6 @@
 "Control key" = "Клавиша Control";
 "Option key" = "Клавиша Option";
 "Shift key" = "Клавиша Shift";
-"Return" = "Ввод";
-"Space" = "Пробел";
-"Delete" = "Удаление";
-"Tab" = "Табуляция";
-"Esc" = "Esc";
-"Home" = "В начало";
-"End" = "В конец";
-"Page Up" = "Страница вверх";
-"Page Down" = "Страница вниз";
 "Checking for updates…" = "Поиск обновлений…";
 "Downloading update…" = "Загрузка обновления…";
 "Preparing update…" = "Подготовка обновления…";

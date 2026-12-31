@@ -1,15 +1,45 @@
 import Foundation
 
-public enum Control: String, CaseIterable, Codable, Sendable {
-    case tiltLeft, tiltRight, middle, back, forward
+/// The same identifier is used by HID discovery, Quartz events and saved profiles.
+public struct Control: RawRepresentable, Hashable, CaseIterable, Codable, Sendable {
+    public let rawValue: String
+    public let buttonNumber: Int?
 
-    public init?(button: Int64) {
-        switch button {
-        case 2: self = .middle
-        case 3: self = .back
-        case 4: self = .forward
-        default: return nil
+    private init(_ key: String, number: Int? = nil) {
+        rawValue = key
+        buttonNumber = number
+    }
+
+    public static let tiltLeft = Control("tiltLeft")
+    public static let tiltRight = Control("tiltRight")
+    public static let middle = Control("middle", number: 3)
+    public static let back = Control("back", number: 4)
+    public static let forward = Control("forward", number: 5)
+
+    // CGMouseButton supports 32 buttons. Keep the original JSON keys for 3–5.
+    static let buttonNumbers = 3...32
+    public static let additionalButtons =
+        [back, forward]
+        + (6...buttonNumbers.upperBound).map {
+            Control("button\($0)", number: $0)
         }
+    private static let buttons = [middle] + additionalButtons
+    public static let allCases = [tiltLeft, tiltRight] + buttons
+
+    public init?(rawValue: String) {
+        guard let control = Self.allCases.first(where: { $0.rawValue == rawValue }) else { return nil }
+        self = control
+    }
+
+    init?(hidButton number: Int) {
+        guard Self.buttonNumbers.contains(number) else { return nil }
+        self = Self.buttons[number - Self.buttonNumbers.lowerBound]
+    }
+
+    /// Quartz numbers buttons from zero. The primary and secondary clicks always pass through.
+    public init?(button: Int64) {
+        guard button >= 2, button < Self.buttonNumbers.upperBound else { return nil }
+        self.init(hidButton: Int(button) + 1)
     }
 
     public static func tilt(
@@ -132,6 +162,19 @@ public struct Mouse: Codable, Equatable, Sendable {
     public var profiles: [String: [String: Binding]]
     public private(set) var namedShortcuts: [String: [String: Shortcut]]?
     public private(set) var learnedControls: [Control]?
+    public private(set) var controlNames: [String: String]?
+
+    /// A label belongs to the mouse model, independent of the app or modifier.
+    public mutating func rename(_ control: Control, to name: String?) {
+        if let name {
+            guard Self.validName(name) else { return }
+            if controlNames == nil { controlNames = [:] }
+            controlNames?[control.rawValue] = name
+        } else {
+            controlNames?[control.rawValue] = nil
+            if controlNames?.isEmpty == true { controlNames = nil }
+        }
+    }
 
     public mutating func learn(_ control: Control) {
         let horizontal = control == .tiltLeft || control == .tiltRight

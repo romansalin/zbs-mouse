@@ -35,7 +35,12 @@ final class Model {
     var notice: String?
     var paused = false { didSet { refresh() } }
     var device = "" {
-        didSet { if device != oldValue { checkProfile() } }
+        didSet {
+            if device != oldValue {
+                detected = nil
+                checkProfile()
+            }
+        }
     }
     var profile = Profile.safari {
         didSet { if profile != oldValue { checkProfile() } }
@@ -46,13 +51,30 @@ final class Model {
             device: device, profile: profile, layer: layer, connected: hardware.names[device] != nil,
             revision: revision)
     }
-    var detected: String?
+    struct Detection: Equatable {
+        let control: Control
+        let time: TimeInterval
+    }
+    var detected: Detection?
+    @ObservationIgnored private var lastScroll: (sender: UInt64, time: TimeInterval)?
     var available: Set<Control> {
         guard hardware.names[device] != nil else { return [] }
         return mouse?.available(reported: hardware.controls[device] ?? []) ?? []
     }
     var wheelControls: [Control] {
-        [Control.tiltLeft, .tiltRight, .middle].filter(available.contains)
+        let controls = available
+        return [Control.tiltLeft, .tiltRight, .middle].filter(controls.contains)
+    }
+    var additionalButtons: [Control] {
+        let controls = available
+        return Control.additionalButtons.filter(controls.contains)
+    }
+    func title(for control: Control) -> String {
+        mouse?.controlNames?[control.rawValue] ?? control.title
+    }
+    func rename(_ control: Control, to name: String?, at target: EditTarget) {
+        guard available.contains(control) else { return }
+        edit(at: target) { $0.rename(control, to: name) }
     }
     var supportsTilt: Bool {
         !available.isDisjoint(with: [.tiltLeft, .tiltRight])
@@ -124,6 +146,7 @@ final class Model {
     func updateHardware(_ snapshot: Hardware) {
         hardware = snapshot
         discover()
+        if let detected, !available.contains(detected.control) { self.detected = nil }
         refresh()
     }
 
@@ -143,22 +166,39 @@ final class Model {
     func inspect(_ enabled: Bool) {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        detected = nil
         guard enabled else { return }
         checkProfile()
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .otherMouseDown]) {
             [weak self] incoming in
             guard let self, let event = incoming.cgEvent,
-                let sender = MouseInput.sender(event), let id = hardware.senders[sender], id == device,
+                let sender = MouseInput.sender(event),
                 let input = MouseInput(event, sender: sender, reversed: mouse?.reverseTilt ?? false)
             else {
                 return incoming
             }
-            if !available.contains(input.control) {
-                edit(at: editTarget) { $0.learn(input.control) }
-            }
-            detected = input.control.title
+            identify(input)
             return incoming
         }
+    }
+
+    func identify(_ input: MouseInput, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard hardware.senders[input.sender] == device, hardware.names[device] != nil,
+            input.phase == .down || input.phase == .scroll
+        else { return }
+        if input.phase == .scroll {
+            let previous = lastScroll
+            lastScroll = (input.sender, time)
+            if let previous, previous.sender == input.sender, detected?.control == input.control,
+                time >= previous.time, time - previous.time < Router.scrollRepeatInterval
+            {
+                return
+            }
+        }
+        if !available.contains(input.control) {
+            guard edit(at: editTarget, { $0.learn(input.control) }) else { return }
+        }
+        detected = Detection(control: input.control, time: time)
     }
 
     func refresh() {
@@ -211,6 +251,7 @@ final class Model {
                 try file.save(Configuration())
             }
             config = try file.load()
+            detected = nil
             revision = UUID()
             configError = nil
             discover()

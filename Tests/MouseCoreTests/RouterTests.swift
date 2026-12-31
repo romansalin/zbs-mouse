@@ -29,7 +29,9 @@ struct RouterTests {
         #expect(Control(button: 2) == .middle)
         #expect(Control(button: 3) == .back)
         #expect(Control(button: 4) == .forward)
-        #expect(Control(button: 5) == nil)
+        #expect(Control(button: 5)?.rawValue == "button6")
+        #expect(Control(button: 31)?.rawValue == "button32")
+        #expect(Control(button: 32) == nil)
     }
 
     @Test func defaultProfiles() throws {
@@ -106,6 +108,28 @@ struct RouterTests {
         #expect(route(.up, .disabled) == .consume)
         #expect(route(.down, .passthrough) == .pass)
         #expect(route(.up, .disabled) == .pass)
+    }
+
+    @Test func extraButtonsRouteIndependentlyIncludingDragAndRelease() throws {
+        let first = try #require(Control(button: 5))
+        let last = try #require(Control(button: 31))
+        var mouse = Mouse(name: "Test", installed: [Profile.chrome])
+        mouse.profiles[Profile.common]?["button6"] = Binding(.copy)
+        mouse.profiles[Profile.chrome]?["option+button32"] = Binding(.paste)
+        var router = Router()
+        func route(_ key: Control, _ phase: Phase, _ modifier: Modifier? = nil) -> Decision {
+            let binding = mouse.binding(key, in: Profile.chrome, modifier: modifier)
+            return router.route(
+                sender: 42, control: key, phase: phase, binding: binding,
+                bundle: Profile.chrome, time: 0, modifier: modifier)
+        }
+        #expect(route(first, .down) == .send(Shortcut("C", [.command])))
+        #expect(route(last, .drag) == .pass)
+        #expect(route(last, .down, .option) == .send(Shortcut("V", [.command])))
+        #expect(route(first, .up) == .consume)
+        #expect(route(last, .drag) == .consume)
+        #expect(route(last, .up) == .consume)
+        #expect(route(last, .down) == .pass)
     }
 
     @Test func everyPresetHasAValidKey() throws {

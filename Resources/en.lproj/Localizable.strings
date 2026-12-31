@@ -1,7 +1,12 @@
 "Add app" = "Add app";
 "All apps" = "All apps";
 "Apply" = "Apply";
-"Back button" = "Button 4";
+"Button %@" = "Button %@";
+"Rename…" = "Rename…";
+"Rename %@" = "Rename %@";
+"Button name" = "Button name";
+"This name applies to all profiles for this mouse." = "This name applies to all profiles for this mouse.";
+"Reset name" = "Reset name";
 "Cancel" = "Cancel";
 "Allow this copy of ZBS Mouse to control the selected app." = "Allow this copy of ZBS Mouse to control the selected app.";
 "Could not attach the mouse event handler. Switch to the selected app to retry." = "Could not attach the mouse event handler. Switch to the selected app to retry.";
@@ -21,7 +26,6 @@
 "Enabled" = "Enabled";
 "Find" = "Find";
 "Focus address bar" = "Focus address bar";
-"Forward button" = "Button 5";
 "Go back" = "Go back";
 "Go forward" = "Go forward";
 "Hide application" = "Hide application";
@@ -108,15 +112,6 @@
 "Control key" = "Control key";
 "Option key" = "Option key";
 "Shift key" = "Shift key";
-"Return" = "Return";
-"Space" = "Space";
-"Delete" = "Delete";
-"Tab" = "Tab";
-"Esc" = "Esc";
-"Home" = "Home";
-"End" = "End";
-"Page Up" = "Page Up";
-"Page Down" = "Page Down";
 "Checking for updates…" = "Checking for updates…";
 "Downloading update…" = "Downloading update…";
 "Preparing update…" = "Preparing update…";

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import MouseCore
 import Testing
 
@@ -113,6 +113,101 @@ struct ProfileEditingTests {
             #expect(initial != model.editTarget)
             model.saveShortcut(Shortcut("J", [.command]), name: "Old", for: .middle, at: initial)
             #expect(model.namedShortcuts.isEmpty)
+        }
+    }
+
+    @Test func defaultLabelAndInheritanceAgreeAcrossProfiles() throws {
+        try withMice(Mouse(name: "B")) { model in
+            let row = MappingRow(model: model, key: .middle, highlighted: false)
+            let plain = Action.passthrough.title
+            #expect(row.actionTitle == plain)
+            #expect(!row.isSelected(.passthrough))
+            model.profile = Profile.common
+            #expect(row.actionTitle == plain)
+            #expect(row.isSelected(.passthrough))
+            model.bind(.middle, to: Binding(.copy), at: model.editTarget)
+            model.profile = Profile.safari
+            #expect(row.actionTitle == tr("Inherit · ") + Action.copy.title)
+            model.bind(.middle, to: Binding(.passthrough), at: model.editTarget)
+            #expect(row.actionTitle == plain)
+            #expect(row.isSelected(.passthrough))
+            model.bind(.middle, to: nil, at: model.editTarget)
+            #expect(row.actionTitle == tr("Inherit · ") + Action.copy.title)
+        }
+    }
+
+    @Test func namesFollowTheMouseAndOnlyAvailableButtonsAppear() throws {
+        try withMice(Mouse(name: "B")) { model in
+            let button = try #require(Control(button: 11))
+            let sixth = try #require(Control(button: 5))
+            model.updateHardware(
+                Hardware(names: [a: "A", b: "B"], controls: [a: [button, sixth], b: [button]]))
+            #expect(model.wheelControls.isEmpty)
+            #expect(model.additionalButtons == [sixth, button])
+            let target = model.editTarget
+            model.rename(button, to: "侧键", at: target)
+            model.rename(.back, to: "Hidden", at: target)
+            #expect(model.mouse?.controlNames == ["button12": "侧键"])
+            model.profile = Profile.common
+            model.layer = .option
+            #expect(model.title(for: button) == "侧键")
+            model.device = b
+            model.rename(button, to: "Stale", at: target)
+            #expect(model.title(for: button) == button.title)
+            model.device = a
+            model.reload()
+            #expect(model.title(for: button) == "侧键")
+            model.rename(button, to: nil, at: model.editTarget)
+            #expect(model.title(for: button) == button.title)
+        }
+    }
+
+    @Test func localInspectionLearnsOnlyTheSelectedMouseAndRefreshesTheHighlight() throws {
+        try withMice(Mouse(name: "B")) { model in
+            model.updateHardware(Hardware(names: [a: "A", b: "B"], senders: [12: a, 13: b]))
+            let e = try #require(
+                CGEvent(
+                    mouseEventSource: nil, mouseType: .otherMouseDown,
+                    mouseCursorPosition: .zero, mouseButton: .center))
+            e.flags = []
+            e.setIntegerValueField(.mouseEventButtonNumber, value: 9)
+            model.identify(try #require(MouseInput(e, sender: 13, reversed: false)))
+            #expect(model.available.isEmpty)
+            #expect(model.detected == nil)
+            let input = try #require(MouseInput(e, sender: 12, reversed: false))
+            model.identify(input, at: 0)
+            model.identify(input, at: 0.1)
+            #expect(model.detected == Model.Detection(control: input.control, time: 0.1))
+            #expect(model.additionalButtons.map(\.rawValue) == ["button10"])
+            model.bind(input.control, to: Binding(.newTab), at: model.editTarget)
+            model.reload()
+            #expect(model.binding(input.control) == Binding(.newTab))
+            #expect(model.additionalButtons == [input.control])
+            let wheel = try #require(
+                CGEvent(
+                    scrollWheelEvent2Source: nil, units: .line, wheelCount: 2,
+                    wheel1: 0, wheel2: 1, wheel3: 0))
+            wheel.flags = []
+            let scroll = try #require(MouseInput(wheel, sender: 12, reversed: false))
+            model.identify(scroll, at: 1)
+            model.identify(scroll, at: 1.05)
+            #expect(model.detected == Model.Detection(control: scroll.control, time: 1))
+            model.identify(scroll, at: 1.3)
+            #expect(model.detected == Model.Detection(control: scroll.control, time: 1.3))
+            #expect(model.wheelControls == [.tiltLeft, .tiltRight])
+            model.device = b
+            #expect(model.detected == nil)
+            #expect(model.available.isEmpty)
+        }
+    }
+
+    @Test func keycapTitlesAreStableAndGrouped() {
+        let keys = Shortcut.keyGroups.flatMap { $0 }
+        #expect(Set(keys) == Set(Shortcut.codes.keys))
+        #expect(keys.count == Shortcut.codes.count)
+        #expect(Shortcut.keyGroups.contains((1...12).map { "F\($0)" }))
+        for key in keys {
+            #expect(Shortcut(key, [.command]).title == "⌘" + key)
         }
     }
 }

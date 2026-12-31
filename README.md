@@ -15,7 +15,7 @@ macOS 14 or later · Apple silicon and Intel · About 5 MB installed
 ## Try it
 
 1. [Install ZBS Mouse](docs/README.md#setup) and choose **Mouse profiles…** from the menu bar.
-2. With the pointer over the window, click the wheel or a side button. The button name should appear below the mouse name. **You can test this without granting access.**
+2. With the pointer over the window, click the wheel or an extra button. Its row lights up. Click the pencil to give it a name. **You can test this without granting access.**
 3. Select **Safari**. In the row for that button, choose **Tabs → New tab**.
 4. [Allow access to Safari](docs/README.md#permissions), then try the button there. One click should open one new tab.
 
