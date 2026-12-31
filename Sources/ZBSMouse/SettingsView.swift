@@ -18,7 +18,7 @@ struct SettingsView: View {
                 .listStyle(.sidebar)
                 Divider()
                 HStack {
-                    Button(action: model.addApplication) {
+                    Button(action: { model.addApplication() }) {
                         Label(tr("Add app"), systemImage: "plus")
                     }.disabled(model.mouse == nil || model.loadError != nil)
                     Spacer()
@@ -80,7 +80,7 @@ struct SettingsView: View {
                         }
                         Toggle(
                             tr("Open at login"),
-                            isOn: SwiftUI.Binding(get: { model.login }, set: model.toggleLogin))
+                            isOn: SwiftUI.Binding(get: { model.login }, set: { model.toggleLogin($0) }))
                         HStack {
                             Button(tr("Show config")) {
                                 NSWorkspace.shared.activateFileViewerSelecting([Model.url])
