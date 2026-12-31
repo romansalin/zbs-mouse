@@ -5,15 +5,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>ZBS Mouse</title>
         <sparkle:bundleIdentifier>dev.romansalin.zbs-mouse</sparkle:bundleIdentifier>
         <item>
-            <title>0.2.1</title>
-            <pubDate>Fri, 01 Jan 2027 04:11:25 +0700</pubDate>
-            <sparkle:version>0.2.1</sparkle:version>
-            <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
+            <title>0.3.0</title>
+            <pubDate>Fri, 01 Jan 2027 05:59:47 +0700</pubDate>
+            <sparkle:version>0.3.0</sparkle:version>
+            <sparkle:shortVersionString>0.3.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/romansalin/zbs-mouse/releases/download/v0.2.1/zbs-mouse-universal.zip" length="1971019" type="application/octet-stream" sparkle:edSignature="i5GvYq68TInk7hCLk/XiV/9Mtpr7KVK3Z5yST/zU4R9y1meWgD6+4lkAvFc37ttHsUWGPjvkJ/O48mxpSJMcAg=="></enclosure>
+            <enclosure url="https://github.com/romansalin/zbs-mouse/releases/download/v0.3.0/zbs-mouse-universal.zip" length="2064153" type="application/octet-stream" sparkle:edSignature="ScMsFdEb73lbvO2MUwxEQxjyPn79lo82gn/NBOicpmb/4PkL2vSdFm2/jDhoPDEDX1UGAMt/TR8avPiI56JjDw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: MzXqtN/e08QqUpgOK0ZCNFqQboLOrENv4AEtCgd0Pv/LmsIuRZyFwQl1fE6unrr5lFnM0jnkJflmwFH25d0KBA==
+edSignature: wqQyC9a+0WHkymfxU0QRvRaW0xHYTL/L8KJroQRNYpQsrRFCH0hDNz212H8hmfRmyRPUpLLXWpIb6EObRX9/DA==
 length: 1140
 -->
