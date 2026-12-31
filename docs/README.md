@@ -43,3 +43,9 @@ Clone the repository. From its root run `swift test` and `Scripts/build.sh` usin
 For VS Code, install Swift and LLVM's LLDB DAP extension. Open the repository folder, select **ZBS Mouse · Debug app** under Run and Debug, then press F5. This builds a separate bundle with localized resources. Debug uses `~/.config/zbs-mouse-debug/config.json`. Test hardware with one running copy only.
 
 [CI](../.github/workflows/checks.yml) tests pushes and pull requests, verifies the universal bundle and uploads artifacts for 14 days. Version tags publish a ZIP and SHA256SUMS. A suffix such as `-beta.1` marks a prerelease. Before tagging, test both directions, modifiers, focus changes, sleep, reconnect, pause, permission refusal and removal on real hardware.
+
+### Universal build size
+
+![Local universal build, 2.16 MB. The executable is smaller than the icon.](footprint.svg)
+
+The executable for both architectures fits in less space than its icon. The chart sums file sizes in a local release build, in decimal units. It measures disk contents only. Reproduce it with `UNIVERSAL=1 Scripts/build.sh` followed by [Scripts/footprint.sh](../Scripts/footprint.sh).

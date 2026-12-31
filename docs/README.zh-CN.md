@@ -43,3 +43,9 @@
 在 VS Code 中安装 Swift 和 LLVM 的 LLDB DAP 扩展。打开项目目录，在“运行和调试”中选择 **ZBS Mouse · Debug app** 并按 F5。调试版包含本地化资源，配置位于 `~/.config/zbs-mouse-debug/config.json`。测试硬件时只运行一个副本。
 
 [CI](../.github/workflows/checks.yml) 在推送和拉取请求时执行测试、验证通用版并保留构建产物 14 天。版本标签会发布 ZIP 和 SHA256SUMS。带 `-beta.1` 等后缀的版本标为预览版。稳定发布前请用真实设备测试双向切换、修饰键、焦点切换、睡眠唤醒、重连、暂停、拒绝授权和卸载。
+
+### 通用版大小
+
+![本地通用版本共 2.16 MB，可执行文件比图标还小。](footprint.svg)
+
+同时支持两种架构的可执行文件比图标还小。图表按十进制单位统计本地发布版本中各文件的大小。要复现结果，请依次运行 `UNIVERSAL=1 Scripts/build.sh` 和 [Scripts/footprint.sh](../Scripts/footprint.sh)。

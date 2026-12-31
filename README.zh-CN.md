@@ -1,4 +1,4 @@
-# ZBS Mouse <img src="docs/logo.png" alt="" width="38" height="38" align="absmiddle">
+# ZBS Mouse
 
 **你的鼠标，你来定义。**
 
@@ -6,9 +6,19 @@
 
 [![检查](https://github.com/romansalin/zbs-mouse/actions/workflows/checks.yml/badge.svg)](https://github.com/romansalin/zbs-mouse/actions/workflows/checks.yml) · [下载](https://github.com/romansalin/zbs-mouse/releases) · [使用指南](docs/README.zh-CN.md) · [MIT](LICENSE)
 
-ZBS Mouse 是一款原生 macOS 菜单栏工具。你可以为鼠标按键设置通用操作，再为特定应用单独调整。所有配置都保存在本地 JSON 文件中。
+ZBS Mouse 是一款 macOS 菜单栏工具。同一组鼠标按键可以在 Safari 中切换标签页，在 iTerm2 中切换窗格，也可以在代码编辑器中执行快捷命令。
 
-**无需账号，不收集使用数据，不做云同步。** 使用 Swift 6 和 Apple 系统框架开发，无第三方软件包依赖。
+**配置只保存在你的 Mac 上。** 无需账号，无跟踪，无云同步。
+
+![ZBS Mouse 中为 Safari 设置的滚轮和侧键操作](docs/images/profiles-zh-Hans.png)
+
+*Safari 配置示例。按下滚轮打开新标签页，横向滚动切换标签页。*
+
+## 隐私与安全
+
+- ZBS Mouse 处理前台应用中的滚动和鼠标附加按键事件。它不监听键盘、不读取剪贴板，也不录屏。
+- 授权前就可以在配置窗口中测试按键。即使只为一个应用设置映射，macOS 也可能要求授予控制整台 Mac 的权限才能发送快捷键。
+- 你可以查看[权限检查](Sources/ZBSMouse/Access.swift)和[鼠标事件处理](Sources/ZBSMouse/MouseEngine.swift)的源码。应用仅使用 Apple 系统框架，无第三方依赖。
 
 ## 从手边的鼠标开始
 
@@ -23,12 +33,6 @@ ZBS Mouse 根据设备报告的功能显示按键。使用普通三键鼠标时�
 
 以上为配置示例。首次识别鼠标时，ZBS Mouse 会为已安装的 Safari、Chrome 和 iTerm2 添加配置。只有报告支持横向滚动的设备才会默认启用横向切换标签页。其他按键保持默认行为。
 
-## 安装包里有什么
-
-![本地通用版本共 2.16 MB，可执行文件比图标还小。](docs/footprint.svg)
-
-同时支持两种架构的可执行文件比图标还小。图表按十进制单位统计本地发布版本中各文件的大小。要复现结果，请依次运行 `UNIVERSAL=1 Scripts/build.sh` 和 [Scripts/footprint.sh](Scripts/footprint.sh)。
-
 ## 如何选择 ZBS Mouse 和 Logi Options+
 
 | | ZBS Mouse | Logi Options+ |
@@ -37,8 +41,6 @@ ZBS Mouse 根据设备报告的功能显示按键。使用普通三键鼠标时�
 | 诊断 | 无数据分析、网络客户端或更新检查 | 可[选择是否共享诊断和使用数据](https://hub.sync.logitech.com/k620/post/how-to-change-the-share-diagnostics-and-usage-data-settings-in-the-logi-LzdJf45i8UjRCwQ) |
 | 权限 | 映射需要控制应用。无需监听键盘、录屏或单独请求输入监控权限 | [取决于使用的功能](https://support.logi.com/hc/en-001/articles/1500005514962-Logi-Options-permissions-on-macOS) |
 | 适用场景 | 需要可审查源代码的鼠标按键映射 | 需要 [Flow、Smart Actions 和设备专属功能](https://www.logitech.com/en-gb/discover/a/options-plus-guide) |
-
-**权限说明。** 即使只为一个应用设置映射，macOS 也可能要求授予控制整台 Mac 的权限。ZBS Mouse 检查权限后只对前台目标进程拦截鼠标事件。授权前可以先在设置窗口测试按键。详见[使用指南](docs/README.zh-CN.md)和[事件处理代码](Sources/ZBSMouse/MouseEngine.swift)。
 
 ## 开始使用
 
