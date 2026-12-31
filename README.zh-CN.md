@@ -11,8 +11,6 @@
 - **由你决定授权范围。** 在 macOS 27.3 及更高版本中，可以只允许 ZBS Mouse 控制 Safari。
 - **安装后约占 5 MB。** 用 Swift 编写的开源 Mac 原生应用。
 
-> 🐭 家族群里只看不回的人已经够多了，就别再拉鼠标进群了。
-
 **[下载 macOS 版](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [安装指南](docs/README.zh-CN.md#安装) · [从源码构建](docs/README.zh-CN.md#开发)
 
 macOS 14 及以上版本 · 支持 Apple 芯片和 Intel · [MIT 许可证](LICENSE)

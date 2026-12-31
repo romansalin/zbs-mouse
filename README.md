@@ -11,8 +11,6 @@ Set a middle click to open a new tab in Safari and split a pane in iTerm2. ZBS M
 - **Choose which apps to control.** On macOS 27.3 or later, you can grant access to Safari alone.
 - **About 5 MB** installed. A native, open-source Mac app written in Swift.
 
-> 🐭 The family group chat has enough people who read everything and never reply. Let’s leave the mouse out of it.
-
 **[Download for macOS](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [Installation guide](docs/README.md#setup) · [Build from source](docs/README.md#development)
 
 macOS 14 or later · Apple silicon and Intel · [MIT license](LICENSE)
