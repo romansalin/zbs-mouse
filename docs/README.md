@@ -4,25 +4,32 @@
 
 [Install](#setup) · [Test a button](#test-a-button) · [Set up Safari](#open-a-tab-in-safari) · [Grant access](#permissions) · [Fix a problem](#troubleshooting)
 
-[Profiles](#rules) · [Actions](actions.md) · [Edit JSON](#edit-the-config-file) · [Privacy](#privacy) · [Updates](#updates) · [Uninstall](#uninstall) · [Build from source](#development)
+[Profiles](#rules) · [Actions](actions.md) · [Language and login](#language-and-login) · [Edit JSON](#edit-the-config-file)
+
+[Privacy](#privacy) · [Updates](#updates) · [Uninstall](#uninstall) · [Build from source](#development)
 
 ## Setup
 
 Use macOS 14 or later on Apple silicon or Intel. The builds on GitHub use an ad-hoc signature and lack Apple notarization. If Gatekeeper blocks the download, [build from reviewed source](#development).
 
-1. From one [GitHub release](https://github.com/romansalin/zbs-mouse/releases), download `zbs-mouse-universal.zip` and `SHA256SUMS` into the same folder.
-2. In Terminal, run this command in that folder.
+1. Download `zbs-mouse-universal.zip` and `SHA256SUMS` from the [same GitHub release](https://github.com/romansalin/zbs-mouse/releases) into one folder.
+2. Verify the ZIP before extracting it. If verification fails, stop and download both files again.
+
+   <details>
+   <summary>How to verify the ZIP in Terminal (SHA-256)</summary>
+
+   Open the folder containing both files in Terminal and run this command.
 
    ```sh
    shasum -a 256 -c SHA256SUMS
    ```
 
-3. Look for `zbs-mouse-universal.zip: OK`. If the check fails, stop and download both files again.
+   Look for `zbs-mouse-universal.zip: OK`. The checksum detects a damaged or mismatched download. It cannot verify who published the app.
 
-   The checksum detects a damaged or mismatched download. It cannot verify who published the app.
+   </details>
 
-4. Extract the ZIP and move `ZBS Mouse.app` to a permanent location such as `~/Applications`.
-5. Open the app. Look for the mouse icon in the menu bar.
+3. Extract the ZIP and move `ZBS Mouse.app` to a permanent location such as `~/Applications`.
+4. Open the app. Look for the mouse icon in the menu bar.
 
 ### Test a button
 
@@ -92,19 +99,23 @@ When ZBS Mouse first detects a model, it creates profiles for installed copies o
 - To add an app later, click **Add app** and select its `.app` file. Other apps start with the common rules.
 - **Removing a profile deletes its custom rules.** Select the profile, click **−**, then **Remove**. Common rules apply immediately. Adding the app again restores any applicable preset.
 
+## Language and login
+
+Open **Settings… → General** in the ZBS Mouse menu to change **Language** or enable **Open at login**. In the profile window, press `⌘,` to open settings.
+
 ## Edit the config file
 
-Changes in the app save immediately. To change the language or login behavior, open **Settings…** from the sidebar gear or press `⌘,` in the profile window.
+ZBS Mouse saves changes in the profile window immediately. Editing the JSON file is optional.
 
 1. Choose **Settings… → Show config** to reveal `~/.config/zbs-mouse/config.json`.
 2. Back up the file. Avoid changing mappings in the app while editing it.
-3. Use the [tested example](config.example.json) as a reference. Keep the device ID from your own file.
+3. Edit your rules using the [example](config.example.json). Keep your mouse ID and the `*` profile for common rules.
 4. Save the file, then choose **Settings… → Reload**.
 5. Check the changed row in the profile window.
 
-Each device key contains two lowercase hexadecimal IDs, such as `046d:b03e` (vendor and product). The name is a label. Keep the required `*` profile for common rules. Use the app's bundle ID for exceptions. See the [JSON keys and actions](actions.md).
+The mouse ID combines the vendor and product IDs, for example `046d:b03e`. Use the app’s bundle ID for app-specific rules. See [JSON keys and actions](actions.md).
 
-Writes are atomic and preserve a symlink at `config.json`. If the file changed on disk, reload it before editing in the app. Invalid data or unknown fields pause remapping. Correct the file or restore the backup, then click **Reload config**.
+If the file changes on disk, reload it before editing in the app. Invalid JSON or unknown fields pause remapping. Fix the file or restore your backup, then click **Reload config**.
 
 ## Troubleshooting
 
@@ -114,10 +125,9 @@ Writes are atomic and preserve a symlink at `config.json`. If the file changed o
 | A label appears but the shortcut fails | Check **Enabled**, the selected modifier and the [app's permission](#permissions). If paused, click **Resume**. Try the displayed shortcut on the keyboard. If needed, [set your own](#custom-shortcuts). |
 | Mouse event handler unavailable | Switch to the selected app to retry. If macOS denies access, the mouse keeps its normal behavior. |
 | Horizontal scroll goes the wrong way | Open the menu next to the mouse name and toggle **Reverse horizontal scroll**. |
-| Tabs skip or repeat | Run only one copy of ZBS Mouse. Same-direction repeats less than 160 ms apart are grouped. Holding the wheel can trigger another group. |
+| Tabs skip or repeat | Run only one copy of ZBS Mouse. Tilt the wheel briefly and release it. |
+| Horizontal scrolling doesn’t switch tabs | Try one step directly to the side. ZBS Mouse leaves smooth and diagonal scrolling unchanged. |
 | Two mice share settings | Matching vendor and product IDs share one set of profiles. |
-
-ZBS Mouse identifies the sender through undocumented Quartz field 87. Unknown senders, continuous or diagonal scrolling and gestures with scroll phases pass through unchanged.
 
 To stop all mappings temporarily, choose **Pause mappings** in the menu bar. To report a problem, use **About ZBS Mouse** to find the version and build. **Report an issue…** opens GitHub. Include your macOS version, mouse model, target app and button test result.
 
@@ -125,17 +135,19 @@ To stop all mappings temporarily, choose **Pause mappings** in the menu bar. To 
 
 ZBS Mouse reads device IDs and identifies the foreground app. It handles scroll and auxiliary button events for that process, including the modifier flags on those events. It sends the shortcut to the same process.
 
-The app does not monitor keystrokes, read the clipboard, capture the screen, run a server or send analytics. The config contains device names and IDs, learned controls, app IDs and mappings. Review it before sharing. The language preference lives in UserDefaults.
+The app does not monitor keystrokes, read the clipboard, capture the screen, run a server or send analytics. The config contains device names and IDs, learned controls, app IDs and mappings. Review it before sharing.
 
 [Access checks](../Sources/ZBSMouse/Access.swift) · [Device matching](../Sources/ZBSMouse/Hardware.swift) · [Mouse events](../Sources/ZBSMouse/MouseEngine.swift) · [Update settings](../Resources/Info.plist)
 
 ## Updates
 
-Choose **Check for Updates…** in the menu bar. To check daily, enable **Settings… → Updates → Check for updates automatically**. It is off by default. You can postpone each update. Download and installation require your approval. Installation restarts ZBS Mouse.
+Choose **Check for Updates…** or **Update available** in the ZBS Mouse menu. The app offers only [stable releases](../updates/appcast.xml). You can postpone the update or approve the download and installation. ZBS Mouse restarts after installation.
 
-Only stable versions added to the [signed feed](../updates/appcast.xml) appear here. If **About ZBS Mouse** says **Local build**, update from source or [install a release manually](#setup). This also applies to Debug, Test and older builds without Sparkle.
+Daily checks are off by default. To enable them, choose **Settings… → Updates → Check for updates automatically**.
 
-Checks contact GitHub, which receives your IP address and user agent. System profiling is off. Requests exclude mouse events and profiles. [Sparkle](https://sparkle-project.org/documentation/customization/) checks the feed signature and bundle ID, then verifies the archive signature before extraction. Apple notarization is separate.
+**No update option?** If **About ZBS Mouse** shows **Local build**, in-app updates are disabled. [Rebuild from source](#development) or [install a release manually](#setup).
+
+During a check, GitHub receives your IP address and user agent. ZBS Mouse sends no system profile, mouse events or settings. It verifies the update signature before installation.
 
 ## Uninstall
 
@@ -160,9 +172,10 @@ open ".build/ZBS Mouse.app"
 
 The script verifies the signature and prints `Built` followed by the app path. Open the bundle to load the translations and app identity. Continue with the [button test](#test-a-button).
 
-For in-app updates, build from a clean checkout of a release tag. A build from an untagged commit, a modified checkout or a source archive stays local. This keeps a public release from replacing your changes.
+For in-app updates, build from a clean checkout of a release tag. Update builds from source archives, untagged commits or modified checkouts manually.
 
-### Debug in VS Code
+<details>
+<summary><a name="debug-in-vs-code"></a>Debug in VS Code or Terminal</summary>
 
 Install the Swift and LLVM LLDB DAP extensions. Open the repository folder, select **ZBS Mouse · Debug app** under **Run and Debug**, then press F5. Alternatively, run this from the repository root.
 
@@ -172,7 +185,10 @@ Scripts/build.sh debug && open ".build/ZBS Mouse Debug.app"
 
 Debug has separate permissions, language preferences and `~/.config/zbs-mouse-debug/config.json`. Quit the release app before testing hardware. To [grant access](#permissions) to this copy, press ⇧⌘G in the file picker and enter the full path to the hidden `.build` folder.
 
-### Check debug permissions
+</details>
+
+<details>
+<summary><a name="check-debug-permissions"></a>Check debug permissions</summary>
 
 With the debug bundle built and Safari running, run this from the repository root.
 
@@ -186,10 +202,6 @@ The script uses Launch Services to check the debug app's identity without reques
 - `Event posting` is a general check. A `false` result can coexist with per-app access.
 - `Mouse tap: enabled` means macOS allowed a mouse filter for the running process. Verify delivery separately with the [Safari test](#open-a-tab-in-safari).
 
-### Universal build size
-
-![Local universal build showing sizes of the icon, executable, Sparkle and other resources](footprint.svg)
-
-The chart sums file sizes in decimal units. Regenerating it overwrites `docs/footprint.svg`. To update the chart, run `UNIVERSAL=1 Scripts/build.sh` and then [`Scripts/footprint.sh`](../Scripts/footprint.sh) from the repository root.
+</details>
 
 [CI and publishing updates](publishing.md) · [Sparkle license](Sparkle-LICENSE.txt)

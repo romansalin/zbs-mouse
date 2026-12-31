@@ -10,7 +10,7 @@
 
 **[Скачать для macOS](https://github.com/romansalin/zbs-mouse/releases)** · [Установка](docs/README.ru.md#установка) · [Сборка из исходников](docs/README.ru.md#разработка)
 
-macOS 14 и новее · Apple silicon и Intel
+macOS 14 и новее · Apple silicon и Intel · Около 5 МБ после установки
 
 ![Пример профиля Safari. Нажатие на колесо открывает новую вкладку, а горизонтальная прокрутка переключает вкладки](docs/images/profile-sidebar-ru.png)
 

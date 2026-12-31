@@ -10,7 +10,7 @@
 
 **[下载 macOS 版](https://github.com/romansalin/zbs-mouse/releases)** · [安装指南](docs/README.zh-CN.md#安装) · [从源码构建](docs/README.zh-CN.md#开发)
 
-macOS 14 及以上版本 · 支持 Apple 芯片和 Intel
+macOS 14 及以上版本 · 支持 Apple 芯片和 Intel · 安装后约占 5 MB
 
 ![Safari 配置示例。按下滚轮新建标签页，横向滚动切换标签页](docs/images/profile-sidebar-zh-Hans.png)
 

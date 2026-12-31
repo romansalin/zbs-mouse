@@ -10,7 +10,7 @@ English · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
 **[Download for macOS](https://github.com/romansalin/zbs-mouse/releases)** · [Installation guide](docs/README.md#setup) · [Build from source](docs/README.md#development)
 
-macOS 14 or later · Apple silicon and Intel
+macOS 14 or later · Apple silicon and Intel · About 5 MB installed
 
 ![Example Safari profile with middle click set to New tab and horizontal scrolling set to switch tabs](docs/images/profile-sidebar-en.png)
 
