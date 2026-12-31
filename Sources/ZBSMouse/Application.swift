@@ -44,6 +44,7 @@ struct ZBSMouseApp: App {
             MouseMenu(model: model)
         } label: {
             Image(systemName: model.paused ? "pause.circle" : "computermouse")
+                .badge(model.updates.availableVersion == nil ? 0 : 1)
                 .accessibilityLabel("ZBS Mouse")
                 .onAppear { model.start() }
         }

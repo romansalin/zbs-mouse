@@ -5,6 +5,7 @@ import ServiceManagement
 
 @Observable @MainActor
 final class Model {
+    let updates = Updates()
     private(set) var config = Configuration(mice: [:])
     private(set) var hardware = Hardware()
     private(set) var state: MouseEngine.State = .idle
@@ -45,6 +46,7 @@ final class Model {
 
     func start() {
         guard task == nil else { return }
+        updates.start()
         engine.onUserDisable = { [weak self] in self?.paused = true }
         reload(firstRun: true)
         let workspace = NSWorkspace.shared.notificationCenter

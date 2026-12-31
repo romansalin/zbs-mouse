@@ -37,6 +37,25 @@ struct SettingsView: View {
                 if let loginError { Text(loginError).foregroundStyle(.red) }
             }
 
+            Section {
+                Toggle(
+                    tr("Check for updates automatically"),
+                    isOn: Binding(get: { model.updates.automatic }, set: model.updates.setAutomatic)
+                ).disabled(!model.updates.enabled)
+                Button(tr("Check for Updates…")) { model.updates.check() }
+                    .disabled(!model.updates.enabled)
+            } header: {
+                Text(tr("Updates"))
+            } footer: {
+                Text(
+                    model.updates.enabled
+                        ? tr(
+                            "Checks GitHub daily when enabled. Downloads and installs only with your approval.")
+                        : tr("Updates are available in the release app.")
+                )
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+
             Section(tr("Configuration")) {
                 Label(
                     Model.url.path.replacingOccurrences(
@@ -60,7 +79,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: 400)
+        .frame(width: 500, height: 550)
         .onAppear {
             model.start()
             model.refresh()

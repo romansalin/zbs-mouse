@@ -36,6 +36,14 @@
 - **方向相反或重复切换。** 可在鼠标名称旁的菜单中反转横向滚动方向。间隔小于 160 毫秒的连续同向事件会合并。长按可能触发多次。请勿同时运行调试版和发布版。
 - **卸载。** 关闭登录时打开，从菜单退出，撤销系统授权，再移至废纸篓。配置文件可自行保留或另行删除。
 
+## 更新
+
+在菜单栏中选择“检查更新…”。如需通知，可在“设置”→“更新”中启用每日检查。默认关闭自动检查。Sparkle 会显示可用版本，只有在你确认后才会下载并安装。可以稍后再更新。安装后 ZBS Mouse 会重新启动。临时签名改变后，macOS 可能要求重新授权。
+
+检查时会从 GitHub 请求已签名的更新列表。GitHub 会收到 IP 地址和用户代理等常规网络请求数据。系统信息收集已关闭。不会上传鼠标事件或用户配置。Sparkle 会验证更新列表签名和应用标识，并在解压前验证归档签名。只提供已加入列表的稳定版本。调试版和测试版不会自行更新。
+
+首次使用集成 Sparkle 的版本需要手动安装。临时签名版本使用库验证例外来载入内嵌框架。Developer ID 签名版本保留库验证。Sparkle 签名不能代替 Apple 公证。请参阅[发布说明](publishing.md)及 [Sparkle 许可证](Sparkle-LICENSE.txt)。
+
 ## 开发
 
 克隆项目，使用 Swift 6 和 macOS SDK 在根目录运行 `swift test` 和 `Scripts/build.sh`。通过 `UNIVERSAL=1 Scripts/build.sh` 构建双架构版本。运行 `codesign --verify --strict --verbose ".build/ZBS Mouse.app"` 验证签名。本地构建无需开发者账号。
@@ -66,6 +74,6 @@ Scripts/check-access.sh com.apple.Safari
 
 ### 通用版大小
 
-![本地通用版本共 2.16 MB，可执行文件比图标还小。](footprint.svg)
+![包含更新框架的 macOS 通用版。](footprint.svg)
 
-同时支持两种架构的可执行文件比图标还小。图表按十进制单位统计本地发布版本中各文件的大小。要复现结果，请依次运行 `UNIVERSAL=1 Scripts/build.sh` 和 [Scripts/footprint.sh](../Scripts/footprint.sh)。
+图表按十进制单位统计本地通用版本中各文件的大小。要复现结果，请依次运行 `UNIVERSAL=1 Scripts/build.sh` 和 [Scripts/footprint.sh](../Scripts/footprint.sh)。

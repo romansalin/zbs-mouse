@@ -91,3 +91,9 @@
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS 未授權傳送快速鍵。滑鼠輸入保持原樣。";
 "If no dialog appears, open Privacy & Security → System & App Protection Override. Add this copy with +, then use Choose Apps to allow only the selected app." = "如果沒有出現對話框，請打開「隱私權與安全性」中的 「覆蓋系統與 App 防護」。按一下「+」加入目前的副本，再透過 「選擇 App」 僅授權控制所選 App。";
 "Common mappings work only in apps you allow. Select a profile to check its access." = "通用對應只會在已授權的 App 中生效。選擇 App 設定檔可檢查權限。";
+"Updates" = "更新";
+"Check for updates automatically" = "自動檢查更新";
+"Check for Updates…" = "檢查更新…";
+"Update available" = "有可用更新";
+"Checks GitHub daily when enabled. Downloads and installs only with your approval." = "開啟後每天在 GitHub 上檢查一次。只有在你確認後才會下載並安裝。";
+"Updates are available in the release app." = "只有正式版 App 支援更新。";

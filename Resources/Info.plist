@@ -8,7 +8,7 @@
     <key>CFBundleIdentifier</key><string>dev.romansalin.zbs-mouse</string>
     <key>CFBundleExecutable</key><string>ZBSMouse</string>
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleVersion</key><string>0.1.0b1</string>
     <key>CFBundleIconFile</key><string>Mouse.icns</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>ru</string><string>zh-Hans</string><string>zh-Hant</string></array>
@@ -18,5 +18,17 @@
     <key>LSUIElement</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>SUFeedURL</key><string>https://raw.githubusercontent.com/romansalin/zbs-mouse/main/updates/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>H1RK1KzyWyYmXMSW+u8S7t5n3McwcgPUmyJ1Oiq1974=</string>
+    <key>SUEnableAutomaticChecks</key><false/>
+    <key>SUAutomaticallyUpdate</key><false/>
+    <key>SUAllowsAutomaticUpdates</key><false/>
+    <key>SUEnableSystemProfiling</key><false/>
+    <key>SUAllowsPackageUpdates</key><false/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SURequireFeedBundleIdentifier</key><true/>
+    <key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
+    <key>SUScheduledCheckInterval</key><integer>86400</integer>
 </dict>
 </plist>

@@ -19,6 +19,13 @@ struct MouseMenu: View {
             NSApp.activate(ignoringOtherApps: true)
             openSettings()
         }.keyboardShortcut(",")
+        if model.updates.enabled {
+            if let version = model.updates.availableVersion {
+                Button(tr("Update available") + " · " + version + "…") { model.updates.check() }
+            } else {
+                Button(tr("Check for Updates…")) { model.updates.check() }
+            }
+        }
         Button(tr("About ZBS Mouse")) { showAbout() }
         Button(tr("Report an issue…")) {
             if let url = URL(string: repository + "/issues") { NSWorkspace.shared.open(url) }

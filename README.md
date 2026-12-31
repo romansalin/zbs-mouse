@@ -18,7 +18,7 @@ ZBS Mouse lives in your Mac’s menu bar. Use the same buttons to switch tabs in
 
 - The app handles scrolling and extra mouse buttons for the active app. It doesn’t listen to keyboard input, read your clipboard or record your screen.
 - You can test buttons in the profile window before granting access. To send shortcuts, macOS may require permission to control your entire Mac, even for a single profile.
-- Review the [permission checks](Sources/ZBSMouse/Access.swift) and [mouse event handler](Sources/ZBSMouse/MouseEngine.swift). The app uses only Apple frameworks and has no third-party dependencies.
+- Review the [permission checks](Sources/ZBSMouse/Access.swift) and [mouse event handler](Sources/ZBSMouse/MouseEngine.swift). Optional [Sparkle](https://sparkle-project.org/) checks are off by default. You approve each update.
 
 ## Start with the mouse you have
 
@@ -38,7 +38,7 @@ These are examples. On first detection, ZBS Mouse adds profiles for installed co
 | | ZBS Mouse | Logi Options+ |
 | --- | --- | --- |
 | Profiles | Local [JSON](docs/config.example.json) you can diff, back up or symlink | App profiles and optional [cloud backups](https://www.logitech.com/en-ae/legal/privacy-policy) |
-| Diagnostics | No analytics, update checks or network client in the app | [Optional diagnostic and usage sharing](https://hub.sync.logitech.com/k620/post/how-to-change-the-share-diagnostics-and-usage-data-settings-in-the-logi-LzdJf45i8UjRCwQ) |
+| Diagnostics | No tracking. GitHub is contacted for manual or opt-in update checks | [Optional diagnostic and usage sharing](https://hub.sync.logitech.com/k620/post/how-to-change-the-share-diagnostics-and-usage-data-settings-in-the-logi-LzdJf45i8UjRCwQ) |
 | Mac permissions | App-control access for remapping. No keyboard listener, screen capture or separate Input Monitoring request | [Permissions vary by feature](https://support.logi.com/hc/en-001/articles/1500005514962-Logi-Options-permissions-on-macOS) |
 | Best fit | Auditable button mappings and shortcuts | [Flow, Smart Actions and device features](https://www.logitech.com/en-gb/discover/a/options-plus-guide) |
 

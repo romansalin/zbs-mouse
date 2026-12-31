@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 218" width="810" role="img">
 <title>ZBS Mouse · macOS Universal</title><rect width="810" height="218" rx="20" fill="#171834"/>
 <g fill="#F4F3FF" font-family="system-ui,sans-serif" font-size="17">
-<text x="34" y="42" font-size="22" font-weight="600">ZBS Mouse.app</text><text x="772" y="42" text-anchor="end" font-weight="600">arm64 + x86_64 · 2.16 MB</text>
+<text x="34" y="42" font-size="22" font-weight="600">ZBS Mouse.app</text><text x="772" y="42" text-anchor="end" font-weight="600">arm64 + x86_64 · 5.21 MB</text>
 <text x="34" y="91">Mouse.icns</text>
-<rect x="254" y="75" width="406.00" height="20" rx="4" fill="#B5AAFF"/>
+<rect x="254" y="75" width="147.46" height="20" rx="4" fill="#B5AAFF"/>
 <text x="772" y="91" text-anchor="end">1086.8 kB</text>
 <text x="34" y="137">MacOS/ZBSMouse</text>
-<rect x="254" y="121" width="392.30" height="20" rx="4" fill="#6BFFD6"/>
-<text x="772" y="137" text-anchor="end">1050.1 kB</text>
-<text x="34" y="183">.lproj + plist + signature</text>
-<rect x="254" y="167" width="7.54" height="20" rx="4" fill="#FFC982"/>
-<text x="772" y="183" text-anchor="end">20.2 kB</text>
+<rect x="254" y="121" width="153.96" height="20" rx="4" fill="#6BFFD6"/>
+<text x="772" y="137" text-anchor="end">1134.7 kB</text>
+<text x="34" y="183">Sparkle + resources</text>
+<rect x="254" y="167" width="406.00" height="20" rx="4" fill="#FFC982"/>
+<text x="772" y="183" text-anchor="end">2992.2 kB</text>
 </g></svg>

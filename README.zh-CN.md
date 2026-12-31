@@ -18,7 +18,7 @@ ZBS Mouse 是一款 macOS 菜单栏工具。同一组鼠标按键可以在 Safar
 
 - ZBS Mouse 处理前台应用中的滚动和鼠标附加按键事件。它不监听键盘、不读取剪贴板，也不录屏。
 - 授权前就可以在配置窗口中测试按键。即使只为一个应用设置映射，macOS 也可能要求授予控制整台 Mac 的权限才能发送快捷键。
-- 你可以查看[权限检查](Sources/ZBSMouse/Access.swift)和[鼠标事件处理](Sources/ZBSMouse/MouseEngine.swift)的源码。应用仅使用 Apple 系统框架，无第三方依赖。
+- 你可以查看[权限检查](Sources/ZBSMouse/Access.swift)和[鼠标事件处理](Sources/ZBSMouse/MouseEngine.swift)的源码。[Sparkle](https://sparkle-project.org/) 自动检查默认关闭，每次更新都需要你确认。
 
 ## 从手边的鼠标开始
 
@@ -38,7 +38,7 @@ ZBS Mouse 根据设备报告的功能显示按键。使用普通三键鼠标时�
 | | ZBS Mouse | Logi Options+ |
 | --- | --- | --- |
 | 配置 | 本地 [JSON](docs/config.example.json)，支持 Git 和符号链接 | 应用配置及可选的[云端备份](https://www.logitech.com/en-ae/legal/privacy-policy) |
-| 诊断 | 无数据分析、网络客户端或更新检查 | 可[选择是否共享诊断和使用数据](https://hub.sync.logitech.com/k620/post/how-to-change-the-share-diagnostics-and-usage-data-settings-in-the-logi-LzdJf45i8UjRCwQ) |
+| 诊断 | 无跟踪。仅在手动检查更新或启用自动检查后访问 GitHub | 可[选择是否共享诊断和使用数据](https://hub.sync.logitech.com/k620/post/how-to-change-the-share-diagnostics-and-usage-data-settings-in-the-logi-LzdJf45i8UjRCwQ) |
 | 权限 | 映射需要控制应用。无需监听键盘、录屏或单独请求输入监控权限 | [取决于使用的功能](https://support.logi.com/hc/en-001/articles/1500005514962-Logi-Options-permissions-on-macOS) |
 | 适用场景 | 需要可审查源代码的鼠标按键映射 | 需要 [Flow、Smart Actions 和设备专属功能](https://www.logitech.com/en-gb/discover/a/options-plus-guide) |
 

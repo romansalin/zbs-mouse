@@ -18,7 +18,7 @@ ZBS Mouse работает в строке меню macOS. Одними и те�
 
 - ZBS Mouse обрабатывает прокрутку и нажатия дополнительных кнопок мыши в активном приложении. Утилита не прослушивает клавиатуру, не читает буфер обмена и не записывает экран.
 - Проверить кнопки в окне профиля можно без разрешений. Для отправки сочетаний клавиш macOS может потребовать доступ к управлению всем Mac даже для одного профиля.
-- В открытом коде можно посмотреть, как приложение [проверяет права](Sources/ZBSMouse/Access.swift) и [обрабатывает события мыши](Sources/ZBSMouse/MouseEngine.swift). Сторонних зависимостей нет.
+- В открытом коде можно посмотреть, как приложение [проверяет права](Sources/ZBSMouse/Access.swift) и [обрабатывает события мыши](Sources/ZBSMouse/MouseEngine.swift). Проверки через [Sparkle](https://sparkle-project.org/) по умолчанию выключены. Каждое обновление требует подтверждения.
 
 ## Настрой свою мышь
 
@@ -38,7 +38,7 @@ ZBS Mouse определяет кнопки по данным устройств
 | | ZBS Mouse | Logi Options+ |
 | --- | --- | --- |
 | Профили | Локальный [JSON](docs/config.example.json), поддержка симлинков и Git | Профили и [облачные копии](https://www.logitech.com/en-ae/legal/privacy-policy) по желанию |
-| Диагностика | Нет аналитики, сетевого клиента или проверки обновлений | [Настраиваемая отправка диагностики](https://hub.sync.logitech.com/k620/post/how-to-change-the-share-diagnostics-and-usage-data-settings-in-the-logi-LzdJf45i8UjRCwQ) |
+| Диагностика | Нет отслеживания. Запросы к GitHub только при ручной или включённой пользователем проверке обновлений | [Настраиваемая отправка диагностики](https://hub.sync.logitech.com/k620/post/how-to-change-the-share-diagnostics-and-usage-data-settings-in-the-logi-LzdJf45i8UjRCwQ) |
 | Разрешения | Управление приложениями. Нет прослушивания клавиатуры, записи экрана или отдельного запроса мониторинга ввода | [Зависят от функций](https://support.logi.com/hc/en-001/articles/1500005514962-Logi-Options-permissions-on-macOS) |
 | Когда выбрать | Нужны переназначения с открытым кодом | Нужны [Flow, Smart Actions и функции устройств](https://www.logitech.com/en-gb/discover/a/options-plus-guide) |
 

@@ -36,6 +36,14 @@ The app reads model and registry IDs and the foreground process. It uses a proce
 - **Wrong direction or repeated tabs** — open the menu next to the mouse name and toggle Reverse horizontal scroll. Same-direction repeats within 160 ms are grouped. Holding the wheel may generate further bursts. Ensure the debug and release apps are not both remapping.
 - **Remove** — disable Open at login, quit from the menu bar, revoke access and move the app to Trash. Keep or delete the config separately.
 
+## Updates
+
+Choose **Check for Updates…** in the menu bar. In **Settings → Updates**, switch on daily checks if you want to be notified. Automatic checks are off by default. Sparkle shows the available version and asks before downloading and installing it. You can postpone the update. Installation restarts ZBS Mouse. A new ad-hoc signature can require you to grant app access again.
+
+Checks request a signed feed from GitHub. GitHub receives normal web request data, including the IP address and user agent. System profiling is disabled. The app never includes mouse events or profiles in the request. Sparkle verifies the signed feed, the bundle ID and the archive signature before extraction. Only stable releases added to the feed are offered. Debug and Test builds do not self-update.
+
+The first build with Sparkle must be installed manually. Local ad-hoc builds use a library validation exception to load the embedded framework. Developer ID builds retain library validation. The Sparkle signature is separate from Apple notarization. See the [release procedure](publishing.md) and [Sparkle license](Sparkle-LICENSE.txt).
+
 ## Development
 
 Clone the repository. From its root run `swift test` and `Scripts/build.sh` using Swift 6 with the macOS SDK. Run `UNIVERSAL=1 Scripts/build.sh` for both architectures. Verify with `codesign --verify --strict --verbose ".build/ZBS Mouse.app"`. No developer account is needed for the local build.
@@ -66,6 +74,6 @@ If macOS refuses the filter, the mouse keeps its normal behavior. An enabled fil
 
 ### Universal build size
 
-![Local universal build, 2.16 MB. The executable is smaller than the icon.](footprint.svg)
+![Universal macOS build with the updater bundled.](footprint.svg)
 
-The executable for both architectures fits in less space than its icon. The chart sums file sizes in a local release build, in decimal units. It measures disk contents only. Reproduce it with `UNIVERSAL=1 Scripts/build.sh` followed by [Scripts/footprint.sh](../Scripts/footprint.sh).
+The chart sums the files in a local universal build using decimal units. Run `UNIVERSAL=1 Scripts/build.sh` followed by [Scripts/footprint.sh](../Scripts/footprint.sh) to reproduce it.
