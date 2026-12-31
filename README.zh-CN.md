@@ -1,4 +1,4 @@
-# <img src="docs/logo.png" alt="" width="44" height="44" align="center"> ZBS Mouse
+# <img src="docs/logo.png" alt="" width="40" height="40" align="top"> ZBS Mouse
 
 [English](README.md) · [Русский](README.ru.md) · 简体中文
 
