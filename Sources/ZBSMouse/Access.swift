@@ -41,10 +41,13 @@ enum Access {
     }
 
     @MainActor static func openSettings() {
-        if let url = URL(
-            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-        {
-            NSWorkspace.shared.open(url)
+        let destination: String
+        if #available(macOS 27.3, *) {
+            // App control is separate from Accessibility in newer System Settings.
+            destination = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
+        } else {
+            destination = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         }
+        if let url = URL(string: destination) { NSWorkspace.shared.open(url) }
     }
 }

@@ -48,7 +48,7 @@ For a manual debug build, run these commands in the project directory.
 Scripts/build.sh debug && open ".build/ZBS Mouse Debug.app"
 ```
 
-The debug app has separate permissions and language preferences. The standalone Swift executable lacks the app’s translations and bundle identifier. In the Safari profile, use **Request access** if available. If no dialog appears, use **Show in Finder** to locate the exact copy for System Settings. Choose Safari only. The following command checks both permissions without requesting access or sending input.
+The debug app has separate permissions and language preferences. The standalone Swift executable lacks the app’s translations and bundle identifier. In the Safari profile, use **Request access** if available. If no dialog appears on macOS 27.3 or later, use **Show in Finder** to locate this copy. In **Privacy & Security → System & App Protection Override**, click **+** and add the debug app. Select **Choose Apps** and allow only Safari. Press ⇧⌘G in the file picker to enter the hidden `.build` directory. [Apple’s guide](https://support.apple.com/en-us/149699) explains how to limit access. The following command checks both permissions without requesting access or sending input.
 
 ```sh
 ".build/ZBS Mouse Debug.app/Contents/MacOS/ZBSMouse" --check-access com.apple.Safari

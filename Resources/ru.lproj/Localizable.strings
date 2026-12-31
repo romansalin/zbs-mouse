@@ -90,3 +90,4 @@
 "MIT License" = "Лицензия MIT";
 "Check Accessibility permission for this copy of ZBS Mouse." = "Проверьте разрешение «Универсальный доступ» для этой копии ZBS Mouse.";
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS не разрешила отправку сочетаний клавиш. Кнопки мыши работают как обычно.";
+"If no dialog appears, open Privacy & Security → System & App Protection Override. Add this copy with +, then use Choose Apps to allow only the selected app." = "Если диалог не появился, откройте «Конфиденциальность и безопасность» → «Обход защиты системы и приложений». Добавьте эту копию через «+», затем в «Выбрать приложения» разрешите доступ только к выбранному приложению.";

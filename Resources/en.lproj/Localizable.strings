@@ -90,3 +90,4 @@
 "MIT License" = "MIT License";
 "Check Accessibility permission for this copy of ZBS Mouse." = "Check Accessibility permission for this copy of ZBS Mouse.";
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS has not granted permission to send shortcuts. Mouse input passes through.";
+"If no dialog appears, open Privacy & Security → System & App Protection Override. Add this copy with +, then use Choose Apps to allow only the selected app." = "If no dialog appears, open Privacy & Security → System & App Protection Override. Add this copy with +, then use Choose Apps to allow only the selected app.";

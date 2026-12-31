@@ -4,6 +4,7 @@ import SwiftUI
 struct ProfileEditor: View {
     @Bindable var model: Model
     @ViewState private var removing = false
+    @ViewState private var showAccessHelp = false
 
     var body: some View {
         NavigationSplitView {
@@ -148,7 +149,8 @@ struct ProfileEditor: View {
                     HStack {
                         if issue == .target && Access.supportsTargetRequest {
                             Button(tr("Request access")) {
-                                _ = Access.allowed(for: model.profile, prompt: true)
+                                // AX can return false without displaying a system dialog.
+                                showAccessHelp = !Access.allowed(for: model.profile, prompt: true)
                                 model.refresh()
                             }
                         }
@@ -156,8 +158,22 @@ struct ProfileEditor: View {
                         Button(tr("Show in Finder")) {
                             NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
                         }
-                    }.controlSize(.small)
-                }.padding(.vertical, 3)
+                    }.buttonStyle(.bordered).controlSize(.small)
+                    if showAccessHelp && issue == .target {
+                        Text(
+                            tr(
+                                "If no dialog appears, open Privacy & Security → System & App Protection Override. Add this copy with +, then use Choose Apps to allow only the selected app."
+                            )
+                        )
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: Bundle.main.bundleURL.path)
+                            .font(.caption.monospaced()).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 3)
+                .onChange(of: model.profile) { showAccessHelp = false }
+                .onDisappear { showAccessHelp = false }
             }
         }
     }

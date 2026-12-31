@@ -48,7 +48,7 @@
 Scripts/build.sh debug && open ".build/ZBS Mouse Debug.app"
 ```
 
-调试版有独立的权限和语言偏好。直接运行 Swift 生成的独立可执行文件会缺少翻译资源和应用标识。在 Safari 配置中，如果有“请求访问权限”按钮，请点按它。如果未出现对话框，请用“在访达中显示”找到当前副本，将其添加到系统设置中，只选择 Safari。以下命令仅检查权限，不请求授权，也不发送输入事件。
+调试版有独立的权限和语言偏好。直接运行 Swift 生成的独立可执行文件会缺少翻译资源和应用标识。在 Safari 配置中，如果有“请求访问权限”按钮，请点按它。在 macOS 27.3 及更高版本中，如果未出现对话框，请用“在访达中显示”找到当前副本。在“隐私与安全性”→“系统与 App 保护覆盖”中点按“+”，添加调试版。点按“选取 App”，仅选择 Safari。在文件选择窗口按 ⇧⌘G 可以输入隐藏目录 `.build` 的路径。详情请参阅 [Apple 指南](https://support.apple.com/zh-cn/149699)。以下命令仅检查权限，不请求授权，也不发送输入事件。
 
 ```sh
 ".build/ZBS Mouse Debug.app/Contents/MacOS/ZBSMouse" --check-access com.apple.Safari

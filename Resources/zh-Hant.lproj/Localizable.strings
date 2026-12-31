@@ -90,3 +90,4 @@
 "MIT License" = "MIT 授權條款";
 "Check Accessibility permission for this copy of ZBS Mouse." = "請檢查目前 ZBS Mouse 的輔助使用權限。";
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS 未授權傳送快速鍵。滑鼠輸入保持原樣。";
+"If no dialog appears, open Privacy & Security → System & App Protection Override. Add this copy with +, then use Choose Apps to allow only the selected app." = "如果沒有出現對話框，請打開「隱私權與安全性」中的 「覆蓋系統與 App 防護」。按一下「+」加入目前的副本，再透過 「選擇 App」 僅授權控制所選 App。";
