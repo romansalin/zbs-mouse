@@ -82,10 +82,11 @@
 "General" = "Основные";
 "Configuration" = "Конфигурация";
 "Permissions" = "Разрешения";
-"System Settings\u2026" = "Системные настройки…";
+"System Settings…" = "Системные настройки…";
 "About ZBS Mouse" = "О ZBS Mouse";
-"Report an issue\u2026" = "Сообщить о проблеме…";
-"Mouse profiles\u2026" = "Профили мыши…";
+"Report an issue…" = "Сообщить о проблеме…";
+"Mouse profiles…" = "Профили мыши…";
+"OK" = "ОК";
 "MIT License" = "Лицензия MIT";
 "Check Accessibility permission for this copy of ZBS Mouse." = "Проверьте разрешение «Универсальный доступ» для этой копии ZBS Mouse.";
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS не разрешила отправку сочетаний клавиш. Кнопки мыши работают как обычно.";

@@ -82,10 +82,11 @@
 "General" = "一般";
 "Configuration" = "設定檔";
 "Permissions" = "權限";
-"System Settings\u2026" = "系統設定…";
+"System Settings…" = "系統設定…";
 "About ZBS Mouse" = "關於 ZBS Mouse";
-"Report an issue\u2026" = "回報問題…";
-"Mouse profiles\u2026" = "滑鼠設定檔…";
+"Report an issue…" = "回報問題…";
+"Mouse profiles…" = "滑鼠設定檔…";
+"OK" = "確定";
 "MIT License" = "MIT 授權條款";
 "Check Accessibility permission for this copy of ZBS Mouse." = "請檢查目前 ZBS Mouse 的輔助使用權限。";
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS 未授權傳送快速鍵。滑鼠輸入保持原樣。";

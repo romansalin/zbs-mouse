@@ -81,7 +81,7 @@ struct ProfileEditor: View {
             "ZBS Mouse",
             isPresented: SwiftUI.Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })
         ) {
-            Button("OK") { model.notice = nil }
+            Button(tr("OK")) { model.notice = nil }
         } message: {
             Text(model.notice ?? "")
         }

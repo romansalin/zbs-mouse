@@ -82,10 +82,11 @@
 "General" = "General";
 "Configuration" = "Configuration";
 "Permissions" = "Permissions";
-"System Settings\u2026" = "System Settings…";
+"System Settings…" = "System Settings…";
 "About ZBS Mouse" = "About ZBS Mouse";
-"Report an issue\u2026" = "Report an issue…";
-"Mouse profiles\u2026" = "Mouse profiles…";
+"Report an issue…" = "Report an issue…";
+"Mouse profiles…" = "Mouse profiles…";
+"OK" = "OK";
 "MIT License" = "MIT License";
 "Check Accessibility permission for this copy of ZBS Mouse." = "Check Accessibility permission for this copy of ZBS Mouse.";
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS has not granted permission to send shortcuts. Mouse input passes through.";
