@@ -2,7 +2,7 @@
 
 [使用指南](README.zh-CN.md) · [English](publishing.md) · [Русский](publishing.ru.md) · 简体中文
 
-[签名](#签名) · [在 GitHub 发布版本](#在-github-发布版本) · [准备更新列表](#准备更新列表) · [验证并发布](#验证并发布)
+[签名](#签名) · [在 GitHub 发布版本](#在-github-发布版本) · [准备更新列表](#准备更新列表) · [验证并发布](#验证并发布) · [Homebrew](#homebrew)
 
 在 GitHub 发布版本后，用户即可下载 ZIP。只有当版本加入 `main` 分支的[签名更新列表](../updates/appcast.xml)后，应用才会提示更新。列表只收录标签格式为 `vMAJOR.MINOR.PATCH` 的稳定版本。每次发布都要递增版本号。
 
@@ -51,3 +51,9 @@ swift package resolve && Scripts/prepare-update.sh "$TAG" "$ABSOLUTE_PATH_TO_ZIP
 6. 再次检查并确认更新。验证应用重新启动后，**关于 ZBS Mouse** 显示新的版本和构建号。
 
 没有集成 Sparkle 的旧版本以及 Debug、Test 构建请参阅[手动安装](README.zh-CN.md#安装)。
+
+## Homebrew
+
+测试已发布的稳定版 ZIP 后，在[单独的 Homebrew 仓库中更新 cask](https://github.com/romansalin/homebrew-tap#publish-a-cask-update)。发布 GitHub 版本或 Sparkle 更新列表不会自动更新 tap。
+
+公布 Homebrew 安装方式前，请在启用了 Gatekeeper 的 Mac 上测试首次启动。在**关于 ZBS Mouse** 中核对安装的版本。

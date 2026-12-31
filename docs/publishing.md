@@ -2,7 +2,7 @@
 
 [Guide](README.md) · English · [Русский](publishing.ru.md) · [简体中文](publishing.zh-CN.md)
 
-[Signing](#signing-identity) · [GitHub release](#publish-the-release) · [Prepare the feed](#prepare-the-feed) · [Verify and publish](#verify-and-publish)
+[Signing](#signing-identity) · [GitHub release](#publish-the-release) · [Prepare the feed](#prepare-the-feed) · [Verify and publish](#verify-and-publish) · [Homebrew](#homebrew)
 
 A GitHub release makes the ZIP available for download. The app offers an update only after the signed [stable feed](../updates/appcast.xml) on `main` includes it. Only increasing versions tagged `vMAJOR.MINOR.PATCH` belong in this feed.
 
@@ -51,3 +51,9 @@ Look for the printed path to `.build/update.XXXXXXXX/appcast.xml`. Nothing has b
 6. Check again and approve the update. Confirm the app relaunches and **About ZBS Mouse** shows the new version and build.
 
 For earlier builds without Sparkle and for Debug or Test builds, see [manual installation](README.md#setup).
+
+## Homebrew
+
+After testing the published stable ZIP, [update the Homebrew cask](https://github.com/romansalin/homebrew-tap#publish-a-cask-update) in the separate tap. Publishing a GitHub release or a Sparkle feed leaves the tap unchanged.
+
+Before announcing Homebrew support, check the first launch on a Mac with Gatekeeper enabled. Verify the installed version under **About ZBS Mouse**.
