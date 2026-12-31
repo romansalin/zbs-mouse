@@ -10,7 +10,7 @@ ZBS Mouse lives in your Mac’s menu bar. Use the same buttons to switch tabs in
 
 **Your profiles stay on your Mac.** No account, tracking or cloud sync.
 
-![ZBS Mouse showing tab controls and navigation buttons for Safari](docs/images/profiles-en.png)
+![Safari selected in the profile sidebar, with wheel and side button actions on the right](docs/images/profile-sidebar-en.png)
 
 *Example Safari profile. A middle click opens a tab and horizontal scrolling switches tabs.*
 

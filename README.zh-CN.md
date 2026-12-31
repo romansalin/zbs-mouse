@@ -10,7 +10,7 @@ ZBS Mouse 是一款 macOS 菜单栏工具。同一组鼠标按键可以在 Safar
 
 **配置只保存在你的 Mac 上。** 无需账号，无跟踪，无云同步。
 
-![ZBS Mouse 中为 Safari 设置的滚轮和侧键操作](docs/images/profiles-zh-Hans.png)
+![左侧配置列表中选中了 Safari，右侧显示滚轮和侧键操作](docs/images/profile-sidebar-zh-Hans.png)
 
 *Safari 配置示例。按下滚轮打开新标签页，横向滚动切换标签页。*
 
