@@ -94,10 +94,18 @@ public enum Action: String, CaseIterable, Codable, Sendable {
 public struct Binding: Codable, Equatable, Sendable {
     public let action: Action
     public let shortcut: Shortcut?
+    public let shortcutName: String?
 
     public init(_ action: Action, shortcut: Shortcut? = nil) {
         self.action = action
         self.shortcut = shortcut
+        shortcutName = nil
+    }
+
+    public init(named name: String) {
+        action = .custom
+        shortcut = nil
+        shortcutName = name
     }
 
     public func resolved(in bundle: String) -> Shortcut? {
@@ -122,6 +130,7 @@ public struct Mouse: Codable, Equatable, Sendable {
     public var enabled: Bool
     public var reverseTilt = false
     public var profiles: [String: [String: Binding]]
+    public private(set) var namedShortcuts: [String: [String: Shortcut]]?
     public private(set) var learnedControls: [Control]?
 
     public mutating func learn(_ control: Control) {
@@ -149,6 +158,47 @@ public struct Mouse: Codable, Equatable, Sendable {
             ? ["tiltLeft": Binding(.previousTab), "tiltRight": Binding(.nextTab)] : [:]
     }
 
+    public mutating func removeProfile(_ id: String) {
+        guard id != Profile.common else { return }
+        profiles[id] = nil
+        namedShortcuts?[id] = nil
+        if namedShortcuts?.isEmpty == true { namedShortcuts = nil }
+    }
+
+    public static func validName(_ name: String) -> Bool {
+        !name.isEmpty && name == name.trimmingCharacters(in: .whitespacesAndNewlines)
+            && name.rangeOfCharacter(from: .controlCharacters) == nil
+    }
+
+    @discardableResult
+    public mutating func saveShortcut(
+        _ shortcut: Shortcut, named name: String, in profile: String, replacing original: String? = nil
+    ) -> Bool {
+        guard profiles[profile] != nil, Self.validName(name) else { return false }
+        var actions = namedShortcuts?[profile] ?? [:]
+        guard original == name || actions[name] == nil else { return false }
+        if let original {
+            guard actions.removeValue(forKey: original) != nil else { return false }
+            if name != original { replaceReferences(to: original, in: profile, with: Binding(named: name)) }
+        }
+        actions[name] = shortcut
+        if namedShortcuts == nil { namedShortcuts = [:] }
+        namedShortcuts?[profile] = actions
+        return true
+    }
+
+    public mutating func removeShortcut(named name: String, in profile: String) {
+        guard let shortcut = namedShortcuts?[profile]?.removeValue(forKey: name) else { return }
+        // Preserve the button behavior when its reusable action is removed.
+        replaceReferences(to: name, in: profile, with: Binding(.custom, shortcut: shortcut))
+        if namedShortcuts?[profile]?.isEmpty == true { namedShortcuts?[profile] = nil }
+        if namedShortcuts?.isEmpty == true { namedShortcuts = nil }
+    }
+
+    private mutating func replaceReferences(to name: String, in profile: String, with replacement: Binding) {
+        profiles[profile] = profiles[profile]?.mapValues { $0.shortcutName == name ? replacement : $0 }
+    }
+
     public static func slot(_ control: Control, modifier: Modifier?) -> String {
         if let modifier { return modifier.rawValue + "+" + control.rawValue }
         return control.rawValue
@@ -156,7 +206,12 @@ public struct Mouse: Codable, Equatable, Sendable {
 
     public func binding(_ control: Control, in bundle: String, modifier: Modifier? = nil) -> Binding {
         let key = Self.slot(control, modifier: modifier)
-        return profiles[bundle]?[key] ?? profiles[Profile.common]?[key] ?? Binding(.passthrough)
+        // Resolve inherited names in the profile that owns the binding.
+        let owner = profiles[bundle]?[key] == nil ? Profile.common : bundle
+        guard let binding = profiles[owner]?[key] else { return Binding(.passthrough) }
+        guard let name = binding.shortcutName else { return binding }
+        guard let shortcut = namedShortcuts?[owner]?[name] else { return Binding(.passthrough) }
+        return Binding(.custom, shortcut: shortcut)
     }
 
     public func hasRules(for bundle: String, available: Set<Control>? = nil) -> Bool {

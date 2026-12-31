@@ -147,3 +147,14 @@
 "Move ZBS Mouse to a writable Applications folder and try again." = "Move ZBS Mouse to a writable Applications folder and try again.";
 "Installation failed. Reopen ZBS Mouse and try again." = "Installation failed. Reopen ZBS Mouse and try again.";
 "Could not complete the update. Try again later." = "Could not complete the update. Try again later.";
+"My actions" = "My actions";
+"Edit action" = "Edit action";
+"Action name (optional)" = "Action name (optional)";
+"Action name" = "Action name";
+"This profile already has an action with this name." = "This profile already has an action with this name.";
+"Changes apply to all buttons using this action." = "Changes apply to all buttons using this action.";
+"Name this shortcut to reuse it in this profile." = "Name this shortcut to reuse it in this profile.";
+"Delete action…" = "Delete action…";
+"Delete this action?" = "Delete this action?";
+"Buttons will keep their shortcuts without the action name." = "Buttons will keep their shortcuts without the action name.";
+"Enter a name without control characters." = "Enter a name without control characters.";

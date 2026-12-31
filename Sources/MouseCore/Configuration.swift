@@ -35,24 +35,36 @@ public struct Configuration: Codable, Equatable, Sendable {
 
     public func validate() throws {
         guard version == 1 else { throw Problem.versionMismatch }
+        func validateShortcut(_ shortcut: Shortcut) throws {
+            guard Shortcut.codes[shortcut.key] != nil,
+                Set(shortcut.modifiers).count == shortcut.modifiers.count
+            else { throw Problem.invalidShortcut }
+        }
         let layers: [Modifier?] = [nil] + Modifier.allCases.map(Optional.some)
         let valid = Set(layers.flatMap { m in Control.allCases.map { Mouse.slot($0, modifier: m) } })
         for (id, mouse) in mice {
             guard id.wholeMatch(of: /[0-9a-f]{4}:[0-9a-f]{4}/) != nil,
                 !mouse.name.isEmpty, mouse.profiles[Profile.common] != nil
             else { throw Problem.invalidMouse }
+            for (profile, actions) in mouse.namedShortcuts ?? [:] {
+                guard mouse.profiles[profile] != nil else { throw Problem.invalidMouse }
+                for (name, shortcut) in actions {
+                    guard Mouse.validName(name) else { throw Problem.invalidBinding }
+                    try validateShortcut(shortcut)
+                }
+            }
             for (app, bindings) in mouse.profiles {
                 guard !app.isEmpty else { throw Problem.invalidMouse }
                 for (slot, binding) in bindings {
                     guard valid.contains(slot) else { throw Problem.invalidBinding }
-                    guard (binding.action == .custom) == (binding.shortcut != nil) else {
+                    if let name = binding.shortcutName {
+                        guard binding.action == .custom, binding.shortcut == nil,
+                            mouse.namedShortcuts?[app]?[name] != nil
+                        else { throw Problem.invalidBinding }
+                    } else if (binding.action == .custom) != (binding.shortcut != nil) {
                         throw Problem.invalidShortcut
                     }
-                    if let shortcut = binding.shortcut {
-                        guard Shortcut.codes[shortcut.key] != nil,
-                            Set(shortcut.modifiers).count == shortcut.modifiers.count
-                        else { throw Problem.invalidShortcut }
-                    }
+                    if let shortcut = binding.shortcut { try validateShortcut(shortcut) }
                 }
             }
         }

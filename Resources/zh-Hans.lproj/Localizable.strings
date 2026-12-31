@@ -147,3 +147,14 @@
 "Move ZBS Mouse to a writable Applications folder and try again." = "请将 ZBS Mouse 移到可写入的“应用程序”文件夹后重试。";
 "Installation failed. Reopen ZBS Mouse and try again." = "安装失败。请重新打开 ZBS Mouse 后重试。";
 "Could not complete the update. Try again later." = "无法完成更新。请稍后重试。";
+"My actions" = "我的操作";
+"Edit action" = "编辑操作";
+"Action name (optional)" = "操作名称（可选）";
+"Action name" = "操作名称";
+"This profile already has an action with this name." = "此配置中已有同名操作。";
+"Changes apply to all buttons using this action." = "更改将应用到使用此操作的所有按键。";
+"Name this shortcut to reuse it in this profile." = "输入名称后，即可在此配置中为其他按键选择该快捷键。";
+"Delete action…" = "删除操作…";
+"Delete this action?" = "删除此操作？";
+"Buttons will keep their shortcuts without the action name." = "按键将保留原有快捷键，仅移除操作名称。";
+"Enter a name without control characters." = "请输入不含控制字符的名称。";

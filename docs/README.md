@@ -90,6 +90,10 @@ Each control has five independent mappings. Choose **None** or one modifier unde
 
 To send a shortcut, choose **Custom shortcut…** in the button's row. Select a key and any combination of modifiers, then click **Apply**. Keys use physical ANSI positions. Test the shortcut with your keyboard layout in the target app.
 
+To reuse a shortcut, give it an **Action name** such as **Show terminal** before you click **Apply**. Choose it under **My actions** on another button or modifier in the same mouse and app profile. Leave the name blank for a one-off shortcut.
+
+Select **Edit** under **My actions** to change the name or keys for every button using it. Deleting the action keeps the shortcuts on those buttons. Deleting the profile also removes its saved actions.
+
 [All controls, actions and shortcuts](actions.md)
 
 ### Add or remove a profile

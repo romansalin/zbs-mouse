@@ -11,11 +11,13 @@ final class Model {
         let profile: String
         let layer: Modifier?
         let connected: Bool
+        let revision: UUID
         var id: Self { self }
     }
 
     let updates = Updates()
     private(set) var config = Configuration(mice: [:])
+    private var revision = UUID()
     private(set) var hardware = Hardware()
     private(set) var state: MouseEngine.State = .idle
     private(set) var login = SMAppService.mainApp.status == .enabled
@@ -41,7 +43,9 @@ final class Model {
     }
     var layer: Modifier?
     var editTarget: EditTarget {
-        EditTarget(device: device, profile: profile, layer: layer, connected: hardware.names[device] != nil)
+        EditTarget(
+            device: device, profile: profile, layer: layer, connected: hardware.names[device] != nil,
+            revision: revision)
     }
     var detected: String?
     var available: Set<Control> {
@@ -208,6 +212,7 @@ final class Model {
                 try file.save(Configuration())
             }
             config = try file.load()
+            revision = UUID()
             configError = nil
             discover()
         } catch { configError = error }
@@ -265,15 +270,35 @@ final class Model {
         mouse?.profiles[profile]?[Mouse.slot(key, modifier: layer)]
     }
 
+    var namedShortcuts: [String: Shortcut] { mouse?.namedShortcuts?[profile] ?? [:] }
+    var shortcutNames: [String] {
+        namedShortcuts.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    func saveShortcut(
+        _ shortcut: Shortcut, name: String, for control: Control, at target: EditTarget
+    ) {
+        guard available.contains(control) else { return }
+        let key = Mouse.slot(control, modifier: target.layer)
+        edit(at: target) { mouse in
+            if name.isEmpty {
+                mouse.profiles[target.profile]?[key] = Binding(.custom, shortcut: shortcut)
+            } else if mouse.saveShortcut(shortcut, named: name, in: target.profile) {
+                mouse.profiles[target.profile]?[key] = Binding(named: name)
+            }
+        }
+    }
+
     func bind(_ control: Control, to value: Binding?, at target: EditTarget) {
         guard available.contains(control) else { return }
+        if let name = value?.shortcutName, namedShortcuts[name] == nil { return }
         let key = Mouse.slot(control, modifier: target.layer)
         edit(at: target) { $0.profiles[target.profile]?[key] = value }
     }
 
     func removeProfile(at target: EditTarget) {
         guard target.profile != Profile.common else { return }
-        if edit(at: target, { $0.profiles[target.profile] = nil }) { profile = Profile.common }
+        if edit(at: target, { $0.removeProfile(target.profile) }) { profile = Profile.common }
     }
 
     func addApplication() {

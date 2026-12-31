@@ -147,3 +147,14 @@
 "Move ZBS Mouse to a writable Applications folder and try again." = "請將 ZBS Mouse 移到可寫入的「應用程式」檔案夾後再試一次。";
 "Installation failed. Reopen ZBS Mouse and try again." = "安裝失敗。請重新打開 ZBS Mouse 後再試一次。";
 "Could not complete the update. Try again later." = "無法完成更新。請稍後再試。";
+"My actions" = "我的動作";
+"Edit action" = "編輯動作";
+"Action name (optional)" = "動作名稱（選填）";
+"Action name" = "動作名稱";
+"This profile already has an action with this name." = "此設定檔中已有同名動作。";
+"Changes apply to all buttons using this action." = "變更會套用到使用此動作的所有按鍵。";
+"Name this shortcut to reuse it in this profile." = "輸入名稱後，即可在此設定檔中為其他按鍵選用此快速鍵。";
+"Delete action…" = "刪除動作…";
+"Delete this action?" = "要刪除此動作嗎？";
+"Buttons will keep their shortcuts without the action name." = "按鍵會保留原有快速鍵，只移除動作名稱。";
+"Enter a name without control characters." = "請輸入不含控制字元的名稱。";

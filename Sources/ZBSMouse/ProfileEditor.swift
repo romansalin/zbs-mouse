@@ -231,6 +231,15 @@ struct ProfileEditor: View {
                 }
             }
         }
+        if !model.namedShortcuts.isEmpty {
+            Section(tr("My actions")) {
+                ForEach(model.shortcutNames, id: \.self) { name in
+                    if let shortcut = model.namedShortcuts[name] {
+                        NamedShortcutRow(model: model, name: name, shortcut: shortcut)
+                    }
+                }
+            }
+        }
     }
 }
 

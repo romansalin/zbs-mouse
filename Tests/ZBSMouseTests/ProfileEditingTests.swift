@@ -88,4 +88,31 @@ struct ProfileEditingTests {
             #expect(model.binding(.tiltRight) == nil)
         }
     }
+
+    @Test func namedActionsStayInTheirOriginalProfile() throws {
+        try withMice(Mouse(name: "B")) { model in
+            let target = model.editTarget
+            let shortcut = Shortcut("J", [.command])
+            model.saveShortcut(shortcut, name: "Panel", for: .middle, at: target)
+            #expect(model.binding(.middle) == Binding(named: "Panel"))
+            model.bind(.middle, to: nil, at: target)
+            #expect(model.namedShortcuts["Panel"] == shortcut)
+            model.layer = .option
+            model.bind(.middle, to: Binding(named: "Panel"), at: model.editTarget)
+            #expect(model.mouse?.binding(.middle, in: Profile.safari, modifier: .option).shortcut == shortcut)
+            model.device = b
+            model.saveShortcut(shortcut, name: "Other", for: .middle, at: target)
+            #expect(model.namedShortcuts.isEmpty)
+        }
+    }
+
+    @Test func reloadingInvalidatesOpenEditors() throws {
+        try withMice(Mouse(name: "B")) { model in
+            let initial = model.editTarget
+            model.reload()
+            #expect(initial != model.editTarget)
+            model.saveShortcut(Shortcut("J", [.command]), name: "Old", for: .middle, at: initial)
+            #expect(model.namedShortcuts.isEmpty)
+        }
+    }
 }

@@ -147,3 +147,14 @@
 "Move ZBS Mouse to a writable Applications folder and try again." = "Переместите ZBS Mouse в папку «Программы» с правом записи и повторите попытку.";
 "Installation failed. Reopen ZBS Mouse and try again." = "Не удалось установить обновление. Откройте ZBS Mouse заново и повторите попытку.";
 "Could not complete the update. Try again later." = "Не удалось завершить обновление. Повторите попытку позже.";
+"My actions" = "Мои действия";
+"Edit action" = "Изменить действие";
+"Action name (optional)" = "Название действия (необязательно)";
+"Action name" = "Название действия";
+"This profile already has an action with this name." = "В этом профиле уже есть действие с таким названием.";
+"Changes apply to all buttons using this action." = "Изменения затронут все кнопки с этим действием.";
+"Name this shortcut to reuse it in this profile." = "Укажите название, чтобы выбирать это сочетание для других кнопок в профиле.";
+"Delete action…" = "Удалить действие…";
+"Delete this action?" = "Удалить действие?";
+"Buttons will keep their shortcuts without the action name." = "На кнопках останутся сочетания клавиш без названия.";
+"Enter a name without control characters." = "Введите название без управляющих символов.";
