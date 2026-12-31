@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "mice": {
+    "046d:b03e": {
+      "name": "MX Ergo S",
+      "enabled": true,
+      "reverseTilt": false,
+      "profiles": {
+        "*": {
+          "option+middle": { "action": "copy" }
+        },
+        "com.apple.Safari": {
+          "tiltLeft": { "action": "previousTab" },
+          "tiltRight": { "action": "nextTab" }
+        },
+        "com.google.Chrome": {
+          "tiltLeft": { "action": "previousTab" },
+          "tiltRight": { "action": "nextTab" }
+        },
+        "com.googlecode.iterm2": {
+          "tiltLeft": { "action": "previousTab" },
+          "tiltRight": { "action": "nextTab" },
+          "option+middle": { "action": "passthrough" },
+          "shift+middle": {
+            "action": "custom",
+            "shortcut": { "key": "D", "modifiers": ["command", "shift"] }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+name: checks
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  macOS:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift test -Xswiftc -warnings-as-errors
+      - name: Build and verify macOS Universal
+        run: UNIVERSAL=1 Scripts/build.sh
+      - name: Package the signed bundle
+        run: |
+          cd .build
+          ditto -c -k --keepParent "ZBS Mouse.app" zbs-mouse-universal.zip
+          shasum -a 256 zbs-mouse-universal.zip > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zbs-mouse-universal
+          path: |
+            .build/zbs-mouse-universal.zip
+            .build/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: macOS
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: zbs-mouse-universal
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]]
+          sha256sum --check SHA256SUMS
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --verify-tag --title "ZBS Mouse $TAG" "${flags[@]}" \
+            --notes "Universal macOS 14+ build for Apple silicon and Intel. Ad-hoc signed, without Apple notarization. Gatekeeper may block the download. See the [setup and permissions guide](https://github.com/$GH_REPO/blob/$TAG/docs/README.md) for building locally and checking mouse compatibility." \
+            zbs-mouse-universal.zip SHA256SUMS

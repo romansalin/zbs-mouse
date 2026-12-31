@@ -1,0 +1,37 @@
+{
+    "configurations": [
+        {
+            "name": "ZBS Mouse · Debug app",
+            "type": "lldb-dap",
+            "request": "launch",
+            "program": "${workspaceFolder}/.build/ZBS Mouse Debug.app/Contents/MacOS/ZBSMouse",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "ZBS Mouse: Build Debug app",
+            "debugAdapterExecutable": "/usr/bin/xcrun",
+            "debugAdapterArgs": [
+                "lldb-dap"
+            ]
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:zbs-mouse}",
+            "name": "Debug ZBSMouse",
+            "target": "ZBSMouse",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug ZBSMouse"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:zbs-mouse}",
+            "name": "Release ZBSMouse",
+            "target": "ZBSMouse",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release ZBSMouse"
+        }
+    ],
+    "version": "0.2.0"
+}

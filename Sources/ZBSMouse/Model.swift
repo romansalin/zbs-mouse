@@ -1,0 +1,225 @@
+import AppKit
+import MouseCore
+import Observation
+import ServiceManagement
+
+@Observable @MainActor
+final class Model {
+    private(set) var config = Configuration(mice: [:])
+    private(set) var hardware = Hardware()
+    private(set) var state: MouseEngine.State = .idle
+    private(set) var login = SMAppService.mainApp.status == .enabled
+    private(set) var canPost = false
+    private(set) var loadError: String?
+    var notice: String?
+    var paused = false { didSet { refresh() } }
+    var device = ""
+    var profile = Profile.safari
+    var layer: Modifier?
+    var detected: String?
+    var available: Set<Control> {
+        guard hardware.names[device] != nil else { return [] }
+        return mouse?.available(reported: hardware.controls[device] ?? []) ?? []
+    }
+    @ObservationIgnored private let engine = MouseEngine()
+    @ObservationIgnored private var file = ConfigFile(url: Model.url)
+    @ObservationIgnored private var observers: [Any] = []
+    @ObservationIgnored private var watcher: DeviceWatcher?
+    @ObservationIgnored private var scan: Task<Void, Never>?
+    @ObservationIgnored private var monitor: Any?
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    static var url: URL {
+        #if DEBUG
+            FileManager.default.homeDirectoryForCurrentUser.appending(
+                path: ".config/zbs-mouse-debug/config.json")
+        #else
+            FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config/zbs-mouse/config.json")
+        #endif
+    }
+
+    func start() {
+        guard task == nil else { return }
+        engine.onUserDisable = { [weak self] in self?.paused = true }
+        reload(firstRun: true)
+        let workspace = NSWorkspace.shared.notificationCenter
+        observers = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didWakeNotification].map {
+            name in
+            workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if name == NSWorkspace.didWakeNotification { self?.scanDevices() }
+                    self?.refresh()
+                }
+            }
+        }
+        let watcher = DeviceWatcher { [weak self] in self?.scanDevices() }
+        self.watcher = watcher
+        let watching = watcher.start()
+        scanDevices()
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5), tolerance: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
+                if !watching { scanDevices() }
+                // Recover from invalidated taps or a changed permission.
+                if state != .idle || NSApp.isActive { refresh() }
+            }
+        }
+    }
+
+    private func scanDevices() {
+        scan?.cancel()
+        scan = Task { [weak self] in
+            // Let the event driver attach before collecting its sender IDs.
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            let snapshot = await Task.detached(priority: .utility) { Hardware.scan() }.value
+            guard !Task.isCancelled, let self else { return }
+            hardware = snapshot
+            discover()
+            refresh()
+        }
+    }
+
+    func stop() {
+        task?.cancel()
+        task = nil
+        scan?.cancel()
+        watcher?.stop()
+        watcher = nil
+        for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        observers.removeAll()
+        inspect(false)
+        engine.stop()
+    }
+
+    // Only events in this app's own windows. Useful before granting any permissions.
+    func inspect(_ enabled: Bool) {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        guard enabled else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .otherMouseDown]) {
+            [weak self] incoming in
+            guard let self, let event = incoming.cgEvent,
+                let sender = MouseInput.sender(event), let id = hardware.senders[sender], id == device,
+                let input = MouseInput(event, sender: sender, reversed: mouse?.reverseTilt ?? false)
+            else {
+                return incoming
+            }
+            if !available.contains(input.control) {
+                edit { $0.learn(input.control) }
+            }
+            detected = input.control.title
+            return incoming
+        }
+    }
+
+    func refresh() {
+        let allowed = CGPreflightPostEventAccess()
+        if canPost != allowed { canPost = allowed }
+        let registered = SMAppService.mainApp.status == .enabled
+        if login != registered { login = registered }
+        var active = hardware
+        for id in hardware.names.keys {
+            if let mouse = config.mice[id] {
+                active.controls[id] = mouse.available(reported: hardware.controls[id] ?? [])
+            }
+        }
+        let result = engine.update(config: config, hardware: active, paused: paused || loadError != nil)
+        // Preserve errors while the user is back in the settings window.
+        if result != .idle || paused || state == .running { state = result }
+    }
+
+    func reload(firstRun: Bool = false) {
+        do {
+            if firstRun && !FileManager.default.fileExists(atPath: Self.url.path) {
+                try file.save(Configuration())
+            }
+            config = try file.load()
+            loadError = nil
+            discover()
+        } catch { loadError = tr(error.localizedDescription) }
+        refresh()
+    }
+
+    private func discover() {
+        guard loadError == nil else { return }
+        if hardware.names.keys.contains(where: { config.mice[$0] == nil }) {
+            var next = config
+            next.discover(hardware.names, installed: installedPresets, controls: hardware.controls)
+            do {
+                try file.save(next)
+                config = next
+            } catch {
+                loadError = tr(error.localizedDescription)
+                return
+            }
+        }
+        if hardware.names[device] == nil, let connected = hardware.names.keys.sorted().first {
+            device = connected
+        }
+        if mouse == nil { device = ids.first ?? "" }
+        if let mouse, mouse.profiles[profile] == nil { profile = Profile.common }
+    }
+
+    private var installedPresets: Set<String> {
+        Set(Profile.presets.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil })
+    }
+
+    var mouse: Mouse? { config.mice[device] }
+    var ids: [String] { Set(config.mice.keys).union(hardware.names.keys).sorted() }
+    var profiles: [String] {
+        (mouse?.profiles.keys.map { $0 } ?? []).sorted { lhs, rhs in
+            if lhs == Profile.common || rhs == Profile.common { return lhs == Profile.common && rhs != lhs }
+            return lhs < rhs
+        }
+    }
+
+    func edit(_ body: (inout Mouse) -> Void) {
+        guard loadError == nil, var updated = mouse else { return }
+        var next = config
+        body(&updated)
+        next.mice[device] = updated
+        do {
+            try file.save(next)
+            config = next
+        } catch { loadError = tr(error.localizedDescription) }
+        refresh()
+    }
+
+    func binding(_ key: Control) -> Binding? {
+        mouse?.profiles[profile]?[Mouse.slot(key, modifier: layer)]
+    }
+
+    func bind(_ control: Control, to value: Binding?) {
+        let key = Mouse.slot(control, modifier: layer)
+        edit { $0.profiles[profile, default: [:]][key] = value }
+    }
+
+    func addApplication() {
+        let picker = NSOpenPanel()
+        picker.allowedContentTypes = [.application]
+        picker.directoryURL = URL(filePath: "/Applications")
+        picker.allowsMultipleSelection = false
+        picker.canChooseDirectories = false
+        guard picker.runModal() == .OK else { return }
+        guard let url = picker.url, let id = Bundle(url: url)?.bundleIdentifier,
+            id != Bundle.main.bundleIdentifier
+        else {
+            notice = tr("Choose another application.")
+            return
+        }
+        if mouse?.profiles[id] == nil {
+            edit { $0.addProfile(id, supportsTilt: available.contains(.tiltLeft)) }
+        }
+        if mouse?.profiles[id] != nil { profile = id }
+    }
+
+    func toggleLogin(_ value: Bool) {
+        do {
+            if value { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        } catch { notice = error.localizedDescription }
+        login = SMAppService.mainApp.status == .enabled
+    }
+}

@@ -1,0 +1,54 @@
+import Foundation
+
+public enum Phase: Sendable { case down, up, drag, scroll }
+public enum Decision: Equatable, Sendable {
+    case pass, consume
+    case send(Shortcut)
+}
+
+/// One instance per active process. Times are monotonic, in seconds.
+public struct Router {
+    private struct Press: Hashable {
+        let sender: UInt64
+        let button: Control
+    }
+    private var consumed: Set<Press> = []
+    private var lastTilt: [UInt64: (Control, Modifier?, Decision, Double)] = [:]
+    public init() {}
+
+    public mutating func route(
+        sender: UInt64, control: Control, phase: Phase,
+        binding: Binding, bundle: String, time: Double, modifier: Modifier? = nil
+    ) -> Decision {
+        let press = Press(sender: sender, button: control)
+        switch phase {
+        case .up: return consumed.remove(press) != nil ? .consume : .pass
+        case .drag: return consumed.contains(press) ? .consume : .pass
+        case .down: consumed.remove(press)
+        case .scroll: break
+        }
+        guard binding.action != .passthrough else { return .pass }
+        let command: Decision
+        if binding.action == .disabled {
+            command = .consume
+        } else if let shortcut = binding.resolved(in: bundle) {
+            command = .send(shortcut)
+        } else {
+            return .pass
+        }
+
+        if phase == .scroll {
+            let last = lastTilt[sender]
+            lastTilt[sender] = (control, modifier, command, time)
+            // Consume rapid wheel repeats until release (a quiet gap).
+            if let (previous, layer, action, stamp) = last, previous == control, layer == modifier,
+                action == command, time >= stamp, time - stamp < 0.16
+            {
+                return .consume
+            }
+        } else {
+            consumed.insert(press)
+        }
+        return command
+    }
+}

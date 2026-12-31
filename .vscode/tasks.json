@@ -1,0 +1,13 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "ZBS Mouse: Build Debug app",
+            "type": "process",
+            "command": "${workspaceFolder}/Scripts/build.sh",
+            "args": ["debug"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        }
+    ]
+}

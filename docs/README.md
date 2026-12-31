@@ -1,0 +1,45 @@
+# ZBS Mouse guide
+
+[Home](../README.md) · English · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+
+[Setup](#setup) · [Rules](#rules) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [Development](#development)
+
+## Setup
+
+1. Use macOS 14 or newer. Choose a [release](https://github.com/romansalin/zbs-mouse/releases) or build from source below. The ZIP contains one universal app. Download SHA256SUMS alongside it and run `shasum -a 256 -c SHA256SUMS` in the download folder. A checksum detects corruption. These builds have an ad-hoc signature without Apple notarization. If Gatekeeper blocks a download, build from reviewed source.
+2. Keep a single copy in a stable location such as `~/Applications`. Launch it and open settings from the mouse icon in the menu bar. Select English, Russian, Simplified Chinese, Traditional Chinese or System. Login launch is optional.
+3. Choose the mouse. ZBS Mouse creates a profile for each new HID mouse with a usable vendor and product ID. The name in the example is a label. The app reads the static HID descriptor to show available controls. If it misses a control, try it here to remember it for this model. Assign an action manually for a newly learned control. While the pointer is over this window, tilt or click. The device header should show the control even without accessibility access.
+4. Review access below. Assign Next tab to a detected button in Safari. With three tabs open, click once, then scroll vertically. If horizontal scrolling is supported, test both directions. Repeat in Chrome and iTerm2. Verify trackpad scrolling stays normal. Quit other remappers during this check.
+5. If you installed an app later, use **Add app** and select its .app. Safari, Google Chrome and iTerm2 get tab switching if a horizontal wheel is detected. Other apps inherit common settings. Removing a profile reverts to common rules. Re-adding restores the preset.
+
+## Rules
+
+Choose **All apps** or an app, then a modifier and a button. Each control has five independent inputs, plain or with one of Control, Option, Shift and Command. Multiple held modifiers pass through. A shortcut you send can combine several modifiers. Shortcuts use physical ANSI key positions. Verify custom layouts in the destination app.
+
+- **Use all apps setting** removes the override. **System default** bypasses a common mapping. **Disable button** consumes the input.
+- Try Option + middle click for Copy in All apps. To retain the normal click in iTerm2, override that same combination with System default.
+- Each change saves immediately. **Show config** reveals `~/.config/zbs-mouse/config.json`. Review the [tested sample](config.example.json). Back up your own file before editing it. Use **Reload** after external edits. A malformed file pauses remapping. Unknown fields are rejected. Writes are atomic and preserve a file symlink. Avoid simultaneous edits.
+- In JSON, a device key is a lowercase hexadecimal vendor and product pair. An application key is its bundle ID, or `*` for common rules. Slots are `tiltLeft`, `tiltRight`, `middle`, `back`, `forward`, optionally prefixed by `option+`, `shift+`, `control+` or `command+`.
+
+[All actions and key codes](actions.md) · [Mapping implementation](../Sources/MouseCore/Mapping.swift)
+
+## Privacy
+
+**Remapping requires control of other apps.** In System Settings → Privacy & Security, look for Accessibility or the system and app protection controls on newer releases. Choose ZBS Mouse. Start with the narrowest available access. macOS can require broader control to intercept mouse input and send shortcuts. If that is unacceptable, leave access off. The local button check remains available. Rebuilding or moving an ad-hoc signed app may invalidate its permission.
+
+The app reads model and registry IDs and the foreground process. It uses a process-specific Quartz tap for scroll and auxiliary mouse events. It reads modifier flags on those events. It sends key down and up to the target PID. It does not monitor keyboard events, read clipboard contents, capture screens, open a server, or send telemetry. The OS permission itself is powerful. Inspect [access checks](../Sources/ZBSMouse/Access.swift), [device matching](../Sources/ZBSMouse/Hardware.swift) and [event delivery](../Sources/ZBSMouse/MouseEngine.swift). Check the Network tab in Activity Monitor while testing. The JSON contains app identifiers and mappings. Review it before sharing dotfiles.
+
+## Troubleshooting
+
+- **No button label** — verify the selected mouse. Reconnect it and try again. Quartz field 87 is undocumented. Missing IDs, unsupported firmware buttons, continuous and diagonal scroll events pass through. Identical vendor/product pairs share settings.
+- **Label works but no action** — check Enabled, Pause mappings, the selected modifier, the active app and system permission. Try the keyboard shortcut by hand. Use a custom shortcut if the app uses different bindings. After changing permissions, quit and reopen the same bundle.
+- **Wrong direction or repeated tabs** — toggle Reverse horizontal scroll. Same-direction repeats within 160 ms are grouped. Holding the wheel may generate further bursts. Ensure the debug and release apps are not both remapping.
+- **Remove** — disable Open at login, quit from the menu bar, revoke access and move the app to Trash. Keep or delete the config separately.
+
+## Development
+
+Clone the repository. From its root run `swift test` and `Scripts/build.sh` using Swift 6 with the macOS SDK. Run `UNIVERSAL=1 Scripts/build.sh` for both architectures. Verify with `codesign --verify --strict --verbose ".build/ZBS Mouse.app"`. No developer account is needed for the local build.
+
+For VS Code, install Swift and LLVM's LLDB DAP extension. Open the repository folder, select **ZBS Mouse · Debug app** under Run and Debug, then press F5. This builds a separate bundle with localized resources. Debug uses `~/.config/zbs-mouse-debug/config.json`. Test hardware with one running copy only.
+
+[CI](../.github/workflows/checks.yml) tests pushes and pull requests, verifies the universal bundle and uploads artifacts for 14 days. Version tags publish a ZIP and SHA256SUMS. A suffix such as `-beta.1` marks a prerelease. Before tagging, test both directions, modifiers, focus changes, sleep, reconnect, pause, permission refusal and removal on real hardware.
