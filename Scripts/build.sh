@@ -28,6 +28,7 @@ for loc in Resources/*.lproj; do
     ditto "$loc" "$app/Contents/Resources/$(basename "$loc")"
 done
 cp Resources/Info.plist "$app/Contents/"
+cp Resources/MouseMenuTemplate.svg "$app/Contents/Resources/"
 Scripts/stamp-version.sh "$app/Contents/Info.plist" "$configuration"
 mkdir -p "$app/Contents/Frameworks"
 framework="$app/Contents/Frameworks/Sparkle.framework"

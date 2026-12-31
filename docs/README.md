@@ -38,7 +38,7 @@ Use macOS 14 or later on Apple silicon or Intel. The builds on GitHub use an ad-
    </details>
 
 3. Extract the ZIP and move `ZBS Mouse.app` to a permanent location such as `~/Applications`.
-4. Open the app. Look for the mouse icon in the menu bar.
+4. Open the app. Look for the mouse with a **Z** in the menu bar.
 
 ### Test a button
 

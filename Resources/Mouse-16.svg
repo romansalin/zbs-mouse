@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+  <defs>
+    <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#7054F7"/>
+      <stop offset="1" stop-color="#402ABA"/>
+    </linearGradient>
+  </defs>
+  <rect id="Tile" x="1" y="1" width="14" height="14" rx="3.5" fill="url(#violet)"/>
+  <path id="Mouse" d="
+    M11.5 8.45 V6.8 C11.5 4.7 10.15 3.5 8 3.5 C5.85 3.5 4.5 4.7 4.5 6.8
+    Q4.5 7.5 5.2 7.5 H9.5 L6.5 10.42 H11.12 C10.57 11.8 9.55 12.5 8 12.5
+    C5.85 12.5 4.5 11.3 4.5 9.42"
+    stroke="#FFFFFF" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect id="Wheel" x="7.25" y="4.6" width="1.5" height="1.8" rx="0.75" fill="#7CFFDA"/>
+</svg>

@@ -1,4 +1,4 @@
-# ZBS Mouse
+# <img src="docs/logo.png" alt="" width="44" height="44" align="center"> ZBS Mouse
 
 [English](README.md) · Русский · [简体中文](README.zh-CN.md)
 

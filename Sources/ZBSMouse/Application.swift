@@ -43,11 +43,19 @@ struct ZBSMouseApp: App {
         MenuBarExtra {
             MouseMenu(model: model)
         } label: {
-            Image(systemName: model.paused ? "pause.circle" : "computermouse")
+            menuBarIcon
                 .badge(model.updates.availableVersion == nil ? 0 : 1)
                 .accessibilityLabel("ZBS Mouse")
                 .onAppear { model.start() }
         }
+    }
+
+    private var menuBarIcon: Image {
+        if model.paused { return Image(systemName: "pause.circle") }
+        guard let mark = NSImage(named: "MouseMenuTemplate") else {
+            return Image(systemName: "computermouse")
+        }
+        return Image(nsImage: mark).renderingMode(.template)
     }
 }
 
