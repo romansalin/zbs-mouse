@@ -337,6 +337,60 @@ fn canonical_shortcut_names_resolve_without_changing_the_users_spelling() {
 }
 
 #[test]
+fn equivalent_profile_spellings_preserve_exceptions_and_delete_owned_names() {
+    let mut mouse = Mouse::new("Test");
+    let app = "Café";
+    let alternate = "Cafe\u{301}";
+    mouse
+        .profiles
+        .get_mut(COMMON)
+        .unwrap()
+        .insert("middle".into(), Binding::new(Action::CloseTab));
+    let mut link = Binding::new(Action::Custom);
+    link.shortcut_name = Some("Edit".into());
+    mouse.profiles.insert(
+        app.into(),
+        Profile::from([
+            ("middle".into(), Binding::new(Action::Passthrough)),
+            ("back".into(), link),
+        ]),
+    );
+    let shortcut = Shortcut::new("E", &[Modifier::Control]);
+    mouse
+        .named_shortcuts
+        .entry(alternate.into())
+        .or_default()
+        .insert("Edit".into(), shortcut.clone());
+    assert_eq!(
+        mouse
+            .binding(alternate, Control::Middle, None)
+            .unwrap()
+            .action,
+        Action::Passthrough
+    );
+    let prepared = mouse.resolved_profile(alternate);
+    assert!(!prepared.contains_key("middle"));
+    assert_eq!(prepared["back"].shortcut.as_ref(), Some(&shortcut));
+    assert!(mouse.has_rules_for(&[Control::Back], Some(alternate), true));
+    assert_eq!(mouse.profile_name(alternate, false), Some(app));
+    assert_eq!(
+        mouse.profile_name(&alternate.to_uppercase(), true),
+        Some(app)
+    );
+    mouse.remove_profile(app);
+    mouse.remove_profile(COMMON);
+    assert!(mouse.named_shortcuts.is_empty());
+    assert_eq!(mouse.profiles.keys().collect::<Vec<_>>(), vec![COMMON]);
+    assert_eq!(
+        mouse
+            .binding(alternate, Control::Middle, None)
+            .unwrap()
+            .action,
+        Action::CloseTab
+    );
+}
+
+#[test]
 fn concurrent_edits_survive() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("sub/config.json");

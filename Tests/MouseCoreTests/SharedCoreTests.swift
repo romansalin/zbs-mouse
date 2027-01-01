@@ -66,6 +66,9 @@ struct SharedCoreTests {
         let name = "Café"
         let other = "Cafe\u{301}"
         var mouse = Mouse(name: "Test")
+        mouse.profiles[Profile.common]?["middle"] = Binding(.closeTab)
+        mouse.profiles[name] = ["middle": Binding(.passthrough)]
+        #expect(mouse.resolvedProfile(for: other).binding(.middle).action == .passthrough)
         let key = Shortcut("K", [.command])
         mouse.saveShortcut(key, named: name, in: Profile.common)
         mouse.profiles[Profile.common]?["back"] = Binding(named: name)

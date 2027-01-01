@@ -242,7 +242,7 @@ impl Handler {
         let selected = s
             .profile
             .as_deref()
-            .unwrap_or_else(|| profile_name(&s.mouse, &app, true).unwrap_or(COMMON));
+            .unwrap_or_else(|| s.mouse.profile_name(&app, true).unwrap_or(COMMON));
         let binding = s.mouse.binding(selected, control, layer);
         if unsafe { GetForegroundWindow() } != window {
             return false;

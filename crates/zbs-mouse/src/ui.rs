@@ -451,7 +451,11 @@ pub fn open(path: PathBuf) -> Result<()> {
             w.set_status("Enter an application name".into());
             return;
         }
-        if let Some(existing) = profile_name(e.mouse(), name, cfg!(windows)).map(str::to_owned) {
+        if let Some(existing) = e
+            .mouse()
+            .profile_name(name, cfg!(windows))
+            .map(str::to_owned)
+        {
             e.profile = existing;
             e.render(&w);
             return;
@@ -468,8 +472,7 @@ pub fn open(path: PathBuf) -> Result<()> {
     callback!(on_remove_profile, |e, w| {
         if e.profile != COMMON && !e.devices.is_empty() {
             let name = std::mem::replace(&mut e.profile, COMMON.into());
-            e.mouse().profiles.remove(&name);
-            e.mouse().named_shortcuts.remove(&name);
+            e.mouse().remove_profile(&name);
             e.changed(&w);
         }
     });

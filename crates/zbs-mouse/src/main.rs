@@ -50,24 +50,11 @@ fn automatic_focus() -> bool {
             && env::var("XDG_SESSION_TYPE").as_deref() != Ok("wayland"))
 }
 
-fn profile_name<'a>(mouse: &'a Mouse, name: &str, windows: bool) -> Option<&'a str> {
-    if windows {
-        let name = name.to_lowercase();
-        mouse
-            .profiles
-            .keys()
-            .find(|id| id.to_lowercase() == name)
-            .map(String::as_str)
-    } else {
-        mouse.profiles.get_key_value(name).map(|(k, _)| k.as_str())
-    }
-}
-
 fn validate_windows_profiles(mouse: &Mouse) -> Result<()> {
     let mut names = std::collections::HashSet::new();
     for name in mouse.profiles.keys() {
         ensure!(
-            names.insert(name.to_lowercase()),
+            names.insert(zbs_core::folded_name(name)),
             "Duplicate Windows profile {name}. Use a single spelling."
         );
     }
@@ -101,7 +88,8 @@ impl Session {
         let auto = automatic_focus();
         let profile = match profile {
             Some(name) => Some(
-                profile_name(mouse, &name, cfg!(windows))
+                mouse
+                    .profile_name(&name, cfg!(windows))
                     .with_context(|| format!("Unknown profile {name}"))?
                     .to_owned(),
             ),
@@ -351,15 +339,19 @@ mod tests {
         mouse
             .profiles
             .insert("Firefox.exe".into(), Default::default());
-        assert_eq!(
-            profile_name(&mouse, "firefox.EXE", true),
-            Some("Firefox.exe")
-        );
-        assert_eq!(profile_name(&mouse, "firefox.EXE", false), None);
+        assert_eq!(mouse.profile_name("firefox.EXE", true), Some("Firefox.exe"));
+        assert_eq!(mouse.profile_name("firefox.EXE", false), None);
         assert!(validate_windows_profiles(&mouse).is_ok());
         mouse
             .profiles
             .insert("firefox.exe".into(), Default::default());
+        assert!(validate_windows_profiles(&mouse).is_err());
+
+        let mut mouse = Mouse::new("All Windows mice");
+        mouse.profiles.insert("Café.exe".into(), Default::default());
+        let alternate = "CAFE\u{301}.EXE";
+        assert_eq!(mouse.profile_name(alternate, true), Some("Café.exe"));
+        mouse.profiles.insert(alternate.into(), Default::default());
         assert!(validate_windows_profiles(&mouse).is_err());
     }
 }

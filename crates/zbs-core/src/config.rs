@@ -15,11 +15,21 @@ pub type Profile = BTreeMap<String, Binding>;
 
 // Swift dictionaries compare Unicode strings by canonical equivalence.
 // Keep the spelling in the file while recognizing both forms of a name.
+fn equivalent(a: &str, b: &str) -> bool {
+    a == b || ((!a.is_ascii() || !b.is_ascii()) && a.nfc().eq(b.nfc()))
+}
+
 fn lookup<'a, V>(map: &'a BTreeMap<String, V>, key: &str) -> Option<&'a V> {
     map.get(key).or_else(|| {
         map.iter()
-            .find_map(|(name, value)| name.nfc().eq(key.nfc()).then_some(value))
+            .find_map(|(name, value)| equivalent(name, key).then_some(value))
     })
+}
+
+/// Windows compares executable names without regard to case. Normalize after
+/// lowercasing as well, since case conversion can introduce combining marks.
+pub fn folded_name(name: &str) -> String {
+    name.to_lowercase().nfc().collect()
 }
 
 fn distinct_names<V>(map: &BTreeMap<String, V>) -> bool {
@@ -96,6 +106,29 @@ pub struct Mouse {
 }
 
 impl Mouse {
+    /// Return the stored spelling for edits so a user never gets a second,
+    /// canonically equivalent application entry.
+    pub fn profile_name(&self, app: &str, ignore_case: bool) -> Option<&str> {
+        if let Some((name, _)) = self.profiles.get_key_value(app) {
+            return Some(name);
+        }
+        let found = if ignore_case {
+            let key = folded_name(app);
+            self.profiles.keys().find(|name| folded_name(name) == key)
+        } else {
+            self.profiles.keys().find(|name| equivalent(name, app))
+        };
+        found.map(String::as_str)
+    }
+
+    pub fn remove_profile(&mut self, app: &str) {
+        if app != COMMON {
+            self.profiles.retain(|name, _| !equivalent(name, app));
+            self.named_shortcuts
+                .retain(|name, _| !equivalent(name, app));
+        }
+    }
+
     pub fn new(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
@@ -118,6 +151,7 @@ impl Mouse {
         if !self.enabled {
             return None;
         }
+        let app = self.profile_name(app, false).unwrap_or(COMMON);
         self.resolve(app, &control.slot(modifier))
     }
 
@@ -136,6 +170,7 @@ impl Mouse {
     /// Build the effective rules once when a native editor or the foreground
     /// application changes. Disabled mice can still preview their saved rules.
     pub fn resolved_profile(&self, app: &str) -> Profile {
+        let app = self.profile_name(app, false).unwrap_or(COMMON);
         let mut result = Profile::new();
         for owner in [COMMON, app] {
             if let Some(entries) = self.profiles.get(owner) {
@@ -164,7 +199,7 @@ impl Mouse {
     ) -> bool {
         self.enabled
             && self.profiles.keys().any(|app| {
-                fixed.is_none_or(|selected| selected == app)
+                fixed.is_none_or(|selected| equivalent(selected, app))
                     && controls.iter().any(|&control| {
                         let layers = Modifier::ALL.into_iter().filter(|_| modifiers).map(Some);
                         std::iter::once(None).chain(layers).any(|layer| {
