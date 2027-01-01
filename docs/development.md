@@ -6,7 +6,7 @@ The workspace has two crates. [zbs-core](../crates/zbs-core/src) validates and s
 
 | Platform | Input source | Profile selection and delivery |
 | --- | --- | --- |
-| [macOS](../crates/zbs-mouse/src/macos) | IOKit device metadata and a Quartz event tap scoped to the foreground process | AppKit identifies the app. Quartz sends the shortcut to the authorized process. Device matching uses an undocumented event field. |
+| [macOS](../crates/zbs-mouse/src/macos) | IOKit device metadata and a Quartz event tap scoped to the foreground process | AppKit identifies the app. Quartz sends app shortcuts to that process. Only [Control + Left/Right Arrow](README.md#switch-desktops-on-macos) use the system event stream, subject to posting permission. Device matching uses an undocumented event field. |
 | [Windows](../crates/zbs-mouse/src/windows) | Raw Input capabilities and a [low-level mouse hook](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-msllhookstruct) shared by all mice | The foreground executable identifies the profile. [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput) sends the shortcut. |
 | [Linux](../crates/zbs-mouse/src/linux) | An evdev event node for the selected device | X11 uses the active window or input focus. Wayland uses a fixed profile. [uinput](https://docs.kernel.org/input/uinput.html) forwards pointer events and emits shortcuts. |
 

@@ -1,8 +1,42 @@
 //! Quartz virtual key codes use physical ANSI positions, independent of the layout.
+use objc2_core_foundation::CFRetained;
+use objc2_core_graphics::{CGEvent, CGEventFlags as Flags, CGEventSource, CGEventSourceStateID};
 use zbs_core::{Action, Binding, Decision, Modifier, Shortcut};
 
 pub const CHROME: &str = "com.google.Chrome";
 pub const ITERM: &str = "com.googlecode.iterm2";
+
+pub fn switches_spaces(shortcut: &Shortcut) -> bool {
+    matches!(shortcut.key.as_str(), "←" | "→") && shortcut.modifiers == [Modifier::Control]
+}
+
+fn space_chord(arrow: u16, held: Option<Modifier>) -> impl Iterator<Item = (u16, bool, Flags)> {
+    const LEFT_CONTROL: u16 = 59;
+    // Hardware arrows carry both flags. Mission Control can ignore a Control flag alone.
+    let flags = Flags::MaskControl | Flags::MaskSecondaryFn | Flags::MaskNumericPad;
+    let press_control = held != Some(Modifier::Control);
+    let restore = held.map(super::input::flag).unwrap_or_else(Flags::empty);
+    [
+        press_control.then_some((LEFT_CONTROL, true, Flags::MaskControl)),
+        Some((arrow, true, flags)),
+        Some((arrow, false, flags)),
+        press_control.then_some((LEFT_CONTROL, false, restore)),
+    ]
+    .into_iter()
+    .flatten()
+}
+
+/// Allocate the entire chord before posting so failure cannot leave Control down.
+pub fn space_events(arrow: u16, held: Option<Modifier>) -> Option<Vec<CFRetained<CGEvent>>> {
+    let source = CGEventSource::new(CGEventSourceStateID::HIDSystemState)?;
+    space_chord(arrow, held)
+        .map(|(key, down, flags)| {
+            let event = CGEvent::new_keyboard_event(Some(&source), key, down)?;
+            CGEvent::set_flags(Some(&event), flags);
+            Some(event)
+        })
+        .collect()
+}
 
 pub fn resolve(rule: &Binding, app: &str) -> Decision {
     use Action::*;
@@ -122,6 +156,36 @@ pub fn code(key: &str) -> Option<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn space_switch_uses_complete_control_and_arrow_events_without_posting() {
+        let ctrl = Flags::MaskControl;
+        let arrow = ctrl | Flags::MaskSecondaryFn | Flags::MaskNumericPad;
+        for (name, key) in [("←", 123), ("→", 124)] {
+            assert!(switches_spaces(&Shortcut::new(name, &[Modifier::Control])));
+            let sequence = space_chord(code(name).unwrap(), None).collect::<Vec<_>>();
+            assert_eq!(
+                sequence,
+                [
+                    (59, true, ctrl),
+                    (key, true, arrow),
+                    (key, false, arrow),
+                    (59, false, Flags::empty()),
+                ]
+            );
+            let held = space_chord(code(name).unwrap(), Some(Modifier::Control));
+            assert_eq!(held.collect::<Vec<_>>(), &sequence[1..3]);
+            let shifted = space_chord(code(name).unwrap(), Some(Modifier::Shift));
+            assert_eq!(shifted.last(), Some((59, false, Flags::MaskShift)));
+        }
+        for other in [
+            Shortcut::new("←", &[Modifier::Command, Modifier::Option]),
+            Shortcut::new("→", &[Modifier::Control, Modifier::Shift]),
+            Shortcut::new("Tab", &[Modifier::Control]),
+        ] {
+            assert!(!switches_spaces(&other));
+        }
+    }
 
     #[test]
     fn tabs_follow_the_actual_target_even_for_inherited_bindings() {

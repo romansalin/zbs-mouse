@@ -229,6 +229,14 @@ def test_profiles(binary, opts, mouse):
             expect(pointer, [])
         assert process.poll() is None
         print("PASS X11 focus switches Middle between Ctrl+T, Ctrl+C and Ctrl+T")
+        activate("ZbsTestEditor")
+        for button, arrow in [(c.BTN_SIDE, c.KEY_LEFT), (c.BTN_EXTRA, c.KEY_RIGHT)]:
+            for value in (1, 0):
+                mouse.write(c.EV_KEY, button, value)
+                mouse.syn()
+            expect(keys, shortcut(c.KEY_LEFTCTRL, c.KEY_LEFTALT, arrow))
+            expect(pointer, [])
+        print("PASS side buttons send Ctrl+Alt+Left and Ctrl+Alt+Right")
         subprocess.run(["xdotool", "keydown", "Shift_L"], check=True)
         try:
             for code in [c.BTN_MIDDLE, c.BTN_SIDE]:
@@ -269,6 +277,11 @@ def main(binary, directory, x11):
         profiles["*"]["shift+middle"] = {"action": "newTab"}
         profiles["*"]["shift+back"] = {"action": "reopenTab"}
         profiles["ZbsTestEditor"] = {"middle": {"action": "copy"}}
+        for slot, arrow in [("back", "←"), ("forward", "→")]:
+            profiles["ZbsTestEditor"][slot] = {
+                "action": "custom",
+                "shortcut": {"key": arrow, "modifiers": ["control", "option"]},
+            }
         profiles["editor"] = {
             "back": {"action": "disabled"},
             "tiltLeft": {"action": "previousTab"},

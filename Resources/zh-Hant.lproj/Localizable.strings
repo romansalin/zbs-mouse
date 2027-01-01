@@ -88,6 +88,7 @@
 "macOS has not granted permission to send shortcuts. Mouse input passes through." = "macOS 未授權傳送快速鍵。滑鼠輸入保持原樣。";
 "If no dialog appears, open Privacy & Security → System & App Protection Override. Add this copy with +, then use Choose Apps to allow only the selected app." = "如果沒有出現對話框，請打開「隱私權與安全性」中的 「覆蓋系統與 App 防護」。按一下「+」加入目前的副本，再透過 「選擇 App」 僅授權控制所選 App。";
 "Common mappings work only in apps you allow. Select a profile to check its access." = "通用對應只會在已授權的 App 中生效。選擇 App 設定檔可檢查權限。";
+"Switching desktops with ⌃← or ⌃→ requires permission to control the whole Mac. With access to selected apps only, these buttons keep their usual behavior." = "使用 ⌃← 或 ⌃→ 切換桌面需要控制整台 Mac 的權限。如果僅允許控制指定 App，這些按鍵會保留原有功能。";
 "Updates" = "更新";
 "Check for updates automatically" = "自動檢查更新";
 "Check for Updates…" = "檢查更新…";

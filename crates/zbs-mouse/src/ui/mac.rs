@@ -222,14 +222,18 @@ impl Editor {
         v.set_requestable(false);
         v.set_permission("".into());
         let requested = self.runtime.requested.take();
-        if !present
-            || v.get_blocked()
-            || v.get_paused()
-            || !engine::has_rules(mouse, &device.controls, Some(&self.profile))
-        {
+        if !present || v.get_blocked() || v.get_paused() {
             return;
         }
-        let text = if self.profile == COMMON {
+        let Some(rules) =
+            engine::Rules::for_app(mouse, &device.controls, &self.profile, &self.profile)
+        else {
+            return;
+        };
+        let needs_system = rules.switches_spaces() && !access::can_post();
+        let text = if self.profile == COMMON && needs_system {
+            ""
+        } else if self.profile == COMMON {
             "Common mappings work only in apps you allow. Select a profile to check its access."
         } else {
             match access::route(&self.profile) {
@@ -255,7 +259,16 @@ impl Editor {
                 Ok(_) => "",
             }
         };
-        v.set_permission(labels::text(v.get_locale(), text).into());
+        let text = labels::text(v.get_locale(), text);
+        if needs_system {
+            let notice = labels::text(
+                v.get_locale(),
+                "Switching desktops with ⌃← or ⌃→ requires permission to control the whole Mac. With access to selected apps only, these buttons keep their usual behavior.",
+            );
+            v.set_permission(format!("{text}\n{notice}").trim_start().into());
+        } else {
+            v.set_permission(text.into());
+        }
     }
 
     fn detect(&mut self, v: &View, sender: u64, input: Input) -> Result<()> {

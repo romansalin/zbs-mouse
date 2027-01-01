@@ -46,7 +46,9 @@
 
 配置保存在本机。无需注册账号。应用不做云同步，也不收集使用统计数据。选择“拷贝”时，ZBS Mouse 会发送 ⌘C 或 Ctrl+C，不读取剪贴板。
 
-ZBS Mouse 不录制屏幕，也不监听你输入的内容。在 macOS 27.3 及更高版本中，可以只授权指定的应用。Windows 的鼠标钩子会处理所有鼠标，Linux 只处理你选定的设备。[了解各系统如何处理输入](docs/README.zh-CN.md#隐私)。
+**在 macOS 27.3 及更高版本中，你可以只允许 ZBS Mouse 控制指定的应用。** 如果只需在 Safari 中打开新标签页，授权 Safari 即可。如果还想用 ⌃← 和 ⌃→ 切换桌面，则需要[控制整台 Mac 的权限](docs/README.zh-CN.md#在-macos-中切换桌面)。
+
+ZBS Mouse 不录制屏幕，也不监听你输入的内容。Windows 的鼠标钩子会处理所有鼠标，Linux 只处理你选定的设备。[了解各系统如何处理输入](docs/README.zh-CN.md#隐私)。
 
 [自动检查更新](docs/README.zh-CN.md#更新)默认关闭。
 
