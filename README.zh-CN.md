@@ -6,7 +6,7 @@
 
 在浏览器里按下滚轮，新建一个标签页。切换到编辑器，同一个按键就能用来查找文字。你还可以为侧键和横向滚动指定操作。左右键和上下滚动照常工作。
 
-**[下载 ZBS Mouse](https://github.com/romansalin/zbs-mouse/releases)** · [从源码构建](docs/README.zh-CN.md#开发) · [MIT 许可证](LICENSE)
+**[下载 ZBS Mouse v0.4.0](https://github.com/romansalin/zbs-mouse/releases/tag/v0.4.0)** · [从源码构建](docs/README.zh-CN.md#开发) · [MIT 许可证](LICENSE)
 
 | 安装 | 规则适用范围 | 如何选择配置 |
 | --- | --- | --- |
