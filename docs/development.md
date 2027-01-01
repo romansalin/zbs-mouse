@@ -44,7 +44,7 @@ bash Scripts/build-desktop.sh windows
 (cd .build/desktop && shasum -a 256 -c ./*.sha256)
 ```
 
-The VS Code task **ZBS Mouse: Cross-build all from Mac** runs both builds. In `.build/desktop`, expect unsigned ARM64 and x64 binaries for both platforms. Linux binaries target glibc. On Alpine, build with its native toolchain.
+The VS Code task **ZBS Mouse: Cross-build all from Mac** runs both builds. In `.build/desktop`, expect unsigned ARM64 and x64 binaries for both platforms. Linux binaries built by this script target glibc 2.28. The Linux packages on GitHub Releases require glibc 2.39 or later. On Alpine, build with its native toolchain.
 
 ## Linux device access
 

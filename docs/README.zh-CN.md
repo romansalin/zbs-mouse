@@ -43,7 +43,7 @@ sha256sum -c zbs-mouse-linux-x64.tar.gz.sha256 &&
     ./zbs-mouse-app/zbs-mouse
 ```
 
-发布包使用 glibc。如果系统使用其他 C 库，请[在本机构建](development.md#build-and-test)。先检查 [Linux 鼠标权限](#linux-鼠标权限)，再[设置按键](#在-windows-和-linux-上设置按键)。
+发布包需要 glibc 2.39 或更高版本。如果 glibc 版本较旧或系统使用其他 C 库，请[在本机构建](development.md#build-and-test)。先检查 [Linux 鼠标权限](#linux-鼠标权限)，再[设置按键](#在-windows-和-linux-上设置按键)。
 
 ### macOS
 

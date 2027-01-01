@@ -43,7 +43,7 @@ sha256sum -c zbs-mouse-linux-x64.tar.gz.sha256 &&
     ./zbs-mouse-app/zbs-mouse
 ```
 
-The package uses glibc. For other systems, [build locally](development.md#build-and-test). Check [mouse access](#linux-device-access) before you start remapping. Follow [the mapping steps](#try-a-mapping).
+The download requires glibc 2.39 or later. For older versions or a different C library, [build locally](development.md#build-and-test). Check [mouse access](#linux-device-access) before you start remapping. Follow [the mapping steps](#try-a-mapping).
 
 ### macOS
 

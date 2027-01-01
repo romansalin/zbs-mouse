@@ -57,9 +57,11 @@ jobs:
       - name: Build desktop app
         env:
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-        run: cargo +stable-${{ matrix.target }} build --locked --release -p zbs-mouse
+          # The standalone Windows ZIP must run without a separate VC++ redistributable.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+        run: cargo +stable-${{ matrix.target }} build --locked --release --target ${{ matrix.target }} -p zbs-mouse
       - name: Check the shared example
-        run: ./target/release/${{ matrix.binary }} check --config docs/config.example.json
+        run: ./target/${{ matrix.target }}/release/${{ matrix.binary }} check --config docs/config.example.json
       - name: Package the tested binary and notices
         shell: bash
         env:
@@ -68,9 +70,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp "target/release/$BINARY" LICENSE docs/Lucide-LICENSE.txt dist/
+          cp "target/${{ matrix.target }}/release/$BINARY" LICENSE docs/Lucide-LICENSE.txt dist/
           cd dist
           if [[ "$PACKAGE" == *.zip ]]; then
+            if LC_ALL=C grep -aiEq '(vcruntime|msvcp)[0-9][a-z0-9_]*\.dll' "$BINARY"; then
+              echo "::error::The Windows executable requires a separate Visual C++ runtime"
+              exit 1
+            fi
             python -m zipfile -c "$PACKAGE" "$BINARY" LICENSE Lucide-LICENSE.txt
           else
             tar -czf "$PACKAGE" "$BINARY" LICENSE Lucide-LICENSE.txt
