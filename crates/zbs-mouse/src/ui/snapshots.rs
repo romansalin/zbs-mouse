@@ -10,7 +10,7 @@ use slint::{
 };
 use std::{cell::Cell, io::BufWriter, path::Path, time::Duration};
 
-fn save(ui: &Settings, file: &Path) -> Result<()> {
+fn save_frame(ui: &Settings, file: &Path) -> Result<()> {
     let pixels = ui.window().take_snapshot()?;
     let mut encoder = png::Encoder::new(
         BufWriter::new(fs::File::create(file)?),
@@ -53,6 +53,13 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     fs::create_dir_all(&dir)?;
     let clock = Rc::new(Cell::new(Duration::ZERO));
     slint::platform::set_platform(Box::new(Offscreen(clock.clone())))?;
+    let save = |ui: &Settings, file: &Path| {
+        // Render once to start transitions, then capture the settled state.
+        ui.window().take_snapshot()?;
+        clock.set(clock.get() + Duration::from_secs(1));
+        slint::platform::update_timers_and_animations();
+        save_frame(ui, file)
+    };
     let temp = tempfile::tempdir()?;
     let mut editor = Editor::new(temp.path().join("fixture.json"))?;
     let ui = &Settings::new()?;
@@ -216,7 +223,10 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     v.invoke_open_held(middle as i32, 2);
     v.invoke_filter("New tab".into());
     let found = v.get_choices().row_data(0).context("Missing New tab")?;
-    ensure!(found.reason.is_empty() == cfg!(target_os = "macos"));
+    ensure!(
+        found.reason.is_empty() == cfg!(target_os = "macos")
+            && found.enabled == found.reason.is_empty()
+    );
     save(ui, &dir.join("held-search.png"))?;
     if !cfg!(target_os = "macos") {
         v.invoke_choose(found.index, false);
@@ -234,10 +244,6 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     v.set_settings(false);
     ui.invoke_set_dark(false);
     state.borrow_mut().set_language(&v, 1);
-    // Let Fluent controls finish their palette transition in simulated time.
-    ui.window().take_snapshot()?;
-    clock.set(Duration::from_secs(1));
-    slint::platform::update_timers_and_animations();
     if cfg!(target_os = "macos") {
         v.set_device_hint(labels::text(1, "Try a button here").into());
     }

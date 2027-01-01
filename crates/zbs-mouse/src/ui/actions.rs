@@ -344,18 +344,26 @@ impl Editor {
             add(
                 Choice {
                     title: labels::text(locale, "Remove extra action").into(),
+                    enabled: true,
                     ..Default::default()
                 },
                 "Remove extra action",
             );
         } else if self.profile != COMMON && (layer.is_none() || inherits) {
             let common = mouse.resolved_profile(COMMON);
+            let rule = common.get(&slot);
+            let reason = rule
+                .and_then(Binding::resolved)
+                .map(|s| conflict(&s, layer, locale))
+                .unwrap_or_default();
             add(
                 Choice {
                     title: labels::text(locale, "Use all apps setting").into(),
-                    shortcut: preview(common.get(&slot), &self.profile, layer)
+                    shortcut: preview(rule, &self.profile, layer)
                         .unwrap_or_else(|| labels::text(locale, "Unavailable").into())
                         .into(),
+                    reason: reason.into(),
+                    enabled: true,
                     selected: own.is_none(),
                     ..Default::default()
                 },
@@ -395,7 +403,7 @@ impl Editor {
                     title: labels::text(locale, title).into(),
                     group: labels::text(locale, group).into(),
                     shortcut: key.into(),
-                    custom: action == Action::Custom,
+                    enabled: action == Action::Custom || reason.is_empty(),
                     reason: reason.into(),
                     selected,
                     ..Default::default()
@@ -406,16 +414,17 @@ impl Editor {
                 && let Some(named) = mouse.shortcuts(&self.profile)
             {
                 for (n, (name, shortcut)) in named.iter().enumerate() {
+                    let reason = conflict(shortcut, layer, locale);
                     add(
                         Choice {
                             index: (ACTIONS.len() + 1 + n) as i32,
                             title: name.as_str().into(),
                             group: labels::text(locale, "My actions").into(),
                             shortcut: labels::shortcut(shortcut).into(),
-                            reason: conflict(shortcut, layer, locale).into(),
+                            enabled: reason.is_empty(),
+                            reason: reason.into(),
                             selected: own.and_then(|b| b.shortcut_name.as_ref()) == Some(name),
                             named: true,
-                            custom: false,
                         },
                         "My actions",
                     );
@@ -441,7 +450,7 @@ impl Editor {
         v.set_choices(model(target.choices.iter().filter_map(
             |(entry, search)| {
                 // Hide incompatible presets until the user explicitly looks for one.
-                if query.is_empty() && !entry.selected && !entry.named && !entry.reason.is_empty() {
+                if query.is_empty() && !entry.selected && !entry.named && !entry.enabled {
                     return None;
                 }
                 let found = match &chord {
