@@ -231,15 +231,19 @@ ZBS Mouse 只提供[稳定版更新](../updates/appcast.xml)。每日自动检�
 
 ## 开发
 
-需要 Swift 6 和 macOS SDK。本机构建无需 Apple 开发者账号。首次构建时，Swift Package Manager 会下载[项目指定版本的 Sparkle](../Package.swift)。
+Mac 版使用 Swift 实现界面、权限管理和针对单个进程的鼠标事件处理。三个平台共用 [Rust 核心库](../crates/zbs-core)来验证配置和处理按键。核心库已静态链接到 Mac 应用。其他平台请参阅 [Linux 和 Windows 预览版指南（英文）](desktop-preview.md)。
+
+构建需要 Swift 6、macOS SDK 和包含 Cargo 的稳定版 Rust。本机构建无需 Apple 开发者账号。首次构建时，Swift Package Manager 会下载[项目指定版本的 Sparkle](../Package.swift)。
 
 在仓库根目录逐条运行以下命令。每条命令成功后再继续。
 
 ```sh
-swift test
+Scripts/test.sh
 Scripts/build.sh
 open ".build/ZBS Mouse.app"
 ```
+
+两个脚本都会先编译 Rust 核心库。要构建通用版本，请先执行一次 `rustup target add aarch64-apple-darwin x86_64-apple-darwin`，然后运行 `UNIVERSAL=1 Scripts/build.sh`。
 
 脚本会验证签名，并输出 `Built` 和应用路径。请打开 `.app` 包，以便加载翻译资源和应用标识。接下来可以[测试按键](#测试按键)。
 

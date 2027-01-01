@@ -7,6 +7,7 @@ case "$configuration" in
     *) echo "Usage: Scripts/build.sh [debug|release]" >&2; exit 2 ;;
 esac
 args=(-c "$configuration")
+Scripts/build-core.sh
 if [[ "${UNIVERSAL:-0}" == 1 ]]; then
     args+=(--arch arm64 --arch x86_64)
 fi

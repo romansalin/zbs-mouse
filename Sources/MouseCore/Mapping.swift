@@ -248,28 +248,14 @@ public struct Mouse: Codable, Equatable, Sendable {
     }
 
     public func binding(_ control: Control, in bundle: String, modifier: Modifier? = nil) -> Binding {
-        let key = Self.slot(control, modifier: modifier)
-        // Resolve inherited names in the profile that owns the binding.
-        let owner = profiles[bundle]?[key] == nil ? Profile.common : bundle
-        guard let binding = profiles[owner]?[key] else { return Binding(.passthrough) }
-        guard let name = binding.shortcutName else { return binding }
-        guard let shortcut = namedShortcuts?[owner]?[name] else { return Binding(.passthrough) }
-        return Binding(.custom, shortcut: shortcut)
+        resolvedProfile(for: bundle).binding(control, modifier: modifier)
     }
 
     public func hasRules(for bundle: String, available: Set<Control>? = nil) -> Bool {
-        if let available {
-            return available.contains { key in
-                binding(key, in: bundle).action != .passthrough
-                    || Modifier.allCases.contains {
-                        binding(key, in: bundle, modifier: $0).action != .passthrough
-                    }
-            }
-        }
-        let overrides = profiles[bundle] ?? [:]
-        if overrides.values.contains(where: { $0.action != .passthrough }) { return true }
-        return profiles[Profile.common]?.contains { key, binding in
-            overrides[key] == nil && binding.action != .passthrough
-        } == true
+        resolvedProfile(for: bundle).hasRules(available: available)
+    }
+
+    public func resolvedProfile(for bundle: String) -> ResolvedProfile {
+        ResolvedProfile(mouse: self, bundle: bundle)
     }
 }

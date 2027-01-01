@@ -1,31 +1,52 @@
-import Foundation
+import CZBSCore
 
-public enum Phase: Sendable { case down, up, drag, scroll }
+public enum Phase: Sendable {
+    case down, up, drag, scroll
+
+    fileprivate var value: ZbsPhase {
+        switch self {
+        case .down: ZBS_DOWN
+        case .up: ZBS_UP
+        case .drag: ZBS_DRAG
+        case .scroll: ZBS_SCROLL
+        }
+    }
+}
+
 public enum Decision: Equatable, Sendable {
     case pass, consume
     case send(Shortcut)
 }
 
-/// One instance per active process. Times are monotonic, in seconds.
-public struct Router {
-    public static let scrollRepeatInterval: TimeInterval = 0.16
-    private struct Press: Hashable {
-        let sender: UInt64
-        let button: Control
+extension Modifier {
+    fileprivate var layer: ZbsLayer {
+        switch self {
+        case .control: ZBS_CTRL
+        case .shift: ZBS_SHIFT
+        case .option: ZBS_ALT
+        case .command: ZBS_CMD
+        }
     }
-    private var consumed: Set<Press> = []
-    private var lastTilt: [UInt64: (Control, Modifier?, Decision, Double)] = [:]
+}
+
+/// One process tap can receive events from several independent mouse senders.
+public struct Router {
+    public static let scrollRepeatInterval = Double(zbs_repeat_interval_ns()) / 1e9
+
+    private final class Stream {
+        let handle: OpaquePointer?
+        init(copying source: Stream? = nil) { handle = zbs_stream_new(source?.handle) }
+        deinit { zbs_stream_free(handle) }
+    }
+    private var streams: [UInt64: Stream] = [:]
     public init() {}
 
-    /// A process tap may survive a disconnect while another mouse is still in use.
     public mutating func reconcileSenders(from previous: [UInt64: String], to current: [UInt64: String]) {
         guard previous != current else { return }
-        func unchanged(_ sender: UInt64) -> Bool {
-            guard let id = current[sender] else { return false }
-            return previous[sender] == id
+        streams = streams.filter { sender, _ in
+            guard let old = previous[sender] else { return false }
+            return current[sender] == old
         }
-        consumed = consumed.filter { unchanged($0.sender) }
-        lastTilt = lastTilt.filter { unchanged($0.key) }
     }
 
     public mutating func route(
@@ -33,39 +54,39 @@ public struct Router {
         binding: Binding, bundle: String, time: Double, modifier: Modifier? = nil,
         deliver: (Shortcut) -> Bool = { _ in true }
     ) -> Decision {
-        let press = Press(sender: sender, button: control)
-        switch phase {
-        case .up: return consumed.remove(press) != nil ? .consume : .pass
-        case .drag: return consumed.contains(press) ? .consume : .pass
-        case .down: consumed.remove(press)
-        case .scroll: break
+        guard let nanos = UInt64(exactly: (time * 1e9).rounded()) else { return .pass }
+        var event = ZbsEvent()
+        event.control = UInt8(control.buttonNumber ?? (control == .tiltLeft ? 1 : 2))
+        event.phase = phase.value
+        event.layer = modifier?.layer ?? ZBS_NONE
+        event.time_ns = nanos
+        event.action = binding.action == .disabled ? ZBS_CONSUME : ZBS_PASS
+        let shortcut = binding.resolved(in: bundle)
+        if let shortcut, let key = Shortcut.codes[shortcut.key] {
+            // Quartz key codes fit in 16 bits. Four ordered modifiers fit in 12.
+            let flags = shortcut.modifiers.reduce(UInt32.zero) { ($0 << 3) | UInt32($1.layer.rawValue) }
+            event.shortcut = UInt32(key) << 16 | flags
+            event.action = ZBS_SEND
         }
-        // A passthrough or failed tilt also ends the previous burst for this mouse.
-        let last = phase == .scroll ? lastTilt.removeValue(forKey: sender) : nil
-        guard binding.action != .passthrough else { return .pass }
-        let command: Decision
-        if binding.action == .disabled {
-            command = .consume
-        } else if let shortcut = binding.resolved(in: bundle) {
-            command = .send(shortcut)
-        } else {
-            return .pass
+        // Keep the value semantics of Router when a caller copies its state.
+        if !isKnownUniquelyReferenced(&streams[sender, default: Stream()]) {
+            streams[sender] = Stream(copying: streams[sender])
         }
-
-        // Consume rapid wheel repeats until release (a quiet gap).
-        if let (previous, layer, action, stamp) = last, previous == control, layer == modifier,
-            action == command, time >= stamp, time - stamp < Self.scrollRepeatInterval
-        {
-            lastTilt[sender] = (control, modifier, command, time)
-            return .consume
+        let result = withoutActuallyEscaping(deliver) { send in
+            // Rust invokes this callback synchronously, only for an accepted
+            // shortcut, and records the press only if delivery succeeds.
+            var callback = { shortcut.map(send) ?? false }
+            return withUnsafeMutablePointer(to: &callback) { context in
+                zbs_route(streams[sender]?.handle, event, context) { opaque in
+                    guard let opaque else { return false }
+                    return opaque.assumingMemoryBound(to: (() -> Bool).self).pointee()
+                }
+            }
         }
-        // Only suppress subsequent mouse events if the initial action was handled.
-        if case .send(let shortcut) = command, !deliver(shortcut) { return .pass }
-        if phase == .scroll {
-            lastTilt[sender] = (control, modifier, command, time)
-        } else {
-            consumed.insert(press)
+        switch result {
+        case ZBS_CONSUME: return .consume
+        case ZBS_SEND: return shortcut.map(Decision.send) ?? .pass
+        default: return .pass
         }
-        return command
     }
 }

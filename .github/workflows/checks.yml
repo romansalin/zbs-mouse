@@ -15,7 +15,9 @@ jobs:
         with:
           persist-credentials: false
       - run: swift --version
-      - run: swift test -Xswiftc -warnings-as-errors
+      - name: Prepare Rust for both Mac architectures
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: Scripts/test.sh -Xswiftc -warnings-as-errors
       - name: Verify release metadata and update policy offline
         run: Tests/Scripts/ReleaseTests.sh
       - name: Build and verify macOS Universal

@@ -15,7 +15,10 @@ final class Model {
     }
 
     let updates = Updates()
-    private(set) var config = Configuration(mice: [:])
+    private(set) var config = Configuration(mice: [:]) {
+        didSet { updateSelectedRules() }
+    }
+    private(set) var selectedRules: ResolvedProfile?
     private var revision = UUID()
     private(set) var hardware = Hardware()
     private(set) var state: MouseEngine.State = .idle
@@ -38,12 +41,18 @@ final class Model {
         didSet {
             if device != oldValue {
                 detected = nil
+                updateSelectedRules()
                 checkProfile()
             }
         }
     }
     var profile = Profile.safari {
-        didSet { if profile != oldValue { checkProfile() } }
+        didSet {
+            if profile != oldValue {
+                updateSelectedRules()
+                checkProfile()
+            }
+        }
     }
     var layer: Modifier?
     var editTarget: EditTarget {
@@ -214,9 +223,13 @@ final class Model {
         if NSApp?.isActive == true || profilesVisible { checkProfile() }
     }
 
+    private func updateSelectedRules() {
+        selectedRules = mouse?.resolvedProfile(for: profile)
+    }
+
     private func checkProfile() {
-        guard !paused, loadError == nil, let mouse, mouse.enabled,
-            mouse.hasRules(for: profile, available: available)
+        guard !paused, loadError == nil, mouse?.enabled == true,
+            selectedRules?.hasRules(available: available) == true
         else {
             accessIssue = nil
             return

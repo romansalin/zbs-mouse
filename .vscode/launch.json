@@ -11,6 +11,26 @@
             "debugAdapterArgs": [
                 "lldb-dap"
             ]
+        },
+        {
+            "name": "ZBS Mouse · Debug desktop (Linux / Windows)",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/target/debug/zbs-mouse",
+            "windows": { "program": "${workspaceFolder}/target/debug/zbs-mouse.exe" },
+            "cwd": "${workspaceFolder}",
+            "args": ["ui", "--config", "${workspaceFolder}/.build/desktop-debug.json"],
+            "preLaunchTask": "ZBS Mouse: Build Rust desktop"
+        },
+        {
+            "name": "ZBS Mouse · Debug Rust config check",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/target/debug/zbs-mouse",
+            "windows": { "program": "${workspaceFolder}/target/debug/zbs-mouse.exe" },
+            "cwd": "${workspaceFolder}",
+            "args": ["check", "--config", "${workspaceFolder}/docs/config.example.json"],
+            "preLaunchTask": "ZBS Mouse: Build Rust desktop"
         }
     ],
     "version": "0.2.0"

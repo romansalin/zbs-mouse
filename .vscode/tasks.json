@@ -8,6 +8,69 @@
             "args": ["debug"],
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": []
+        },
+        {
+            "label": "ZBS Mouse: Test macOS with Rust core",
+            "type": "process",
+            "command": "${workspaceFolder}/Scripts/test.sh",
+            "args": ["-Xswiftc", "-warnings-as-errors"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "ZBS Mouse: Build Rust desktop",
+            "type": "process",
+            "command": "cargo",
+            "args": ["build", "--locked", "-p", "zbs-mouse", "--target-dir", "target"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": ["$rustc"]
+        },
+        {
+            "label": "ZBS Mouse: Test Rust workspace",
+            "type": "process",
+            "command": "cargo",
+            "args": ["test", "--locked", "--workspace"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "test",
+            "problemMatcher": ["$rustc", "$rust-panic"]
+        },
+        {
+            "label": "ZBS Mouse: Lint Rust workspace",
+            "type": "process",
+            "command": "cargo",
+            "args": ["clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$rustc"]
+        },
+        {
+            "label": "ZBS Mouse: Cross-build Linux from Mac",
+            "type": "process",
+            "command": "bash",
+            "args": ["Scripts/build-desktop.sh", "linux"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": ["$rustc"]
+        },
+        {
+            "label": "ZBS Mouse: Cross-build Windows from Mac",
+            "type": "process",
+            "command": "bash",
+            "args": ["Scripts/build-desktop.sh", "windows"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": ["$rustc"]
+        },
+        {
+            "label": "ZBS Mouse: Cross-build all from Mac",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "ZBS Mouse: Cross-build Linux from Mac",
+                "ZBS Mouse: Cross-build Windows from Mac"
+            ],
+            "group": "build",
+            "problemMatcher": []
         }
     ]
 }

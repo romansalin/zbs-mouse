@@ -1,3 +1,4 @@
+import CZBSCore
 import Foundation
 
 public struct Configuration: Codable, Equatable, Sendable {
@@ -35,48 +36,24 @@ public struct Configuration: Codable, Equatable, Sendable {
         }
     }
 
-    private static let validSlots: Set<String> = {
-        let layers: [Modifier?] = [nil] + Modifier.allCases.map(Optional.some)
-        return Set(layers.flatMap { m in Control.allCases.map { Mouse.slot($0, modifier: m) } })
-    }()
-
     public func validate() throws {
-        guard version == 1 else { throw Problem.versionMismatch }
-        func validateShortcut(_ shortcut: Shortcut) throws {
-            guard Shortcut.codes[shortcut.key] != nil,
-                Set(shortcut.modifiers).count == shortcut.modifiers.count
-            else { throw Problem.invalidShortcut }
+        try Self.validate(JSONEncoder().encode(self))
+    }
+
+    /// Validate the original bytes as well as in-memory edits. Decoding into
+    /// Swift dictionaries first would conceal duplicate JSON keys.
+    static func validate(_ data: Data) throws {
+        let status = data.withUnsafeBytes { bytes in
+            zbs_validate(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count)
         }
-        for (id, mouse) in mice {
-            guard id.wholeMatch(of: /[0-9a-f]{4}:[0-9a-f]{4}/) != nil,
-                !mouse.name.isEmpty, mouse.profiles[Profile.common] != nil
-            else { throw Problem.invalidMouse }
-            for (key, name) in mouse.controlNames ?? [:] {
-                guard Control(rawValue: key) != nil, Mouse.validName(name) else {
-                    throw Problem.invalidControlName
-                }
-            }
-            for (profile, actions) in mouse.namedShortcuts ?? [:] {
-                guard mouse.profiles[profile] != nil else { throw Problem.invalidMouse }
-                for (name, shortcut) in actions {
-                    guard Mouse.validName(name) else { throw Problem.invalidBinding }
-                    try validateShortcut(shortcut)
-                }
-            }
-            for (app, bindings) in mouse.profiles {
-                guard !app.isEmpty else { throw Problem.invalidMouse }
-                for (slot, binding) in bindings {
-                    guard Self.validSlots.contains(slot) else { throw Problem.invalidBinding }
-                    if let name = binding.shortcutName {
-                        guard binding.action == .custom, binding.shortcut == nil,
-                            mouse.namedShortcuts?[app]?[name] != nil
-                        else { throw Problem.invalidBinding }
-                    } else if (binding.action == .custom) != (binding.shortcut != nil) {
-                        throw Problem.invalidShortcut
-                    }
-                    if let shortcut = binding.shortcut { try validateShortcut(shortcut) }
-                }
-            }
+        switch status {
+        case ZBS_VALID: return
+        case ZBS_VERSION: throw Problem.versionMismatch
+        case ZBS_MOUSE: throw Problem.invalidMouse
+        case ZBS_CONTROL: throw Problem.invalidControlName
+        case ZBS_BINDING: throw Problem.invalidBinding
+        case ZBS_SHORTCUT: throw Problem.invalidShortcut
+        default: throw Problem.unsupportedField
         }
     }
 }
@@ -90,9 +67,9 @@ public struct ConfigFile {
     public mutating func load() throws -> Configuration {
         let data = try Data(contentsOf: url)
         let config = try JSONDecoder().decode(Configuration.self, from: data)
-        try config.validate()
-        // Codable normally discards unknown fields. Refuse to rewrite a config
-        // containing extensions from another version or misspelled keys.
+        try Configuration.validate(data)
+        // Swift may merge canonically equivalent Unicode dictionary keys.
+        // Keep the additional round-trip check against the native editor.
         let encoded = try JSONEncoder().encode(config)
         guard let raw = try JSONSerialization.jsonObject(with: data) as? NSDictionary,
             raw.isEqual(try JSONSerialization.jsonObject(with: encoded))
@@ -104,7 +81,6 @@ public struct ConfigFile {
     }
 
     public mutating func save(_ config: Configuration) throws {
-        try config.validate()
         let manager = FileManager.default
         let dest = url.resolvingSymlinksInPath()
         if manager.fileExists(atPath: url.path) {
@@ -115,6 +91,7 @@ public struct ConfigFile {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         let data = try encoder.encode(config) + Data([10])
+        try Configuration.validate(data)
         try manager.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: dest, options: .atomic)
         original = data
