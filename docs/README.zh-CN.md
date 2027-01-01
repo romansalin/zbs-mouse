@@ -26,7 +26,7 @@
 ```powershell
 $actual = (Get-FileHash .\zbs-mouse-windows-x64.zip -Algorithm SHA256).Hash
 $expected = (Get-Content .\zbs-mouse-windows-x64.zip.sha256 -Raw).Trim().Split(' ')[0]
-$actual -eq $expected
+$actual -match '^[0-9a-f]{64}$' -and $actual -eq $expected
 ```
 
 3. 解压 ZIP，用普通用户身份运行 `zbs-mouse.exe`。使用[按键映射](#在-windows-和-linux-上设置按键)时，请保持窗口打开。

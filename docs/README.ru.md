@@ -26,7 +26,7 @@
 ```powershell
 $actual = (Get-FileHash .\zbs-mouse-windows-x64.zip -Algorithm SHA256).Hash
 $expected = (Get-Content .\zbs-mouse-windows-x64.zip.sha256 -Raw).Trim().Split(' ')[0]
-$actual -eq $expected
+$actual -match '^[0-9a-f]{64}$' -and $actual -eq $expected
 ```
 
 3. Распакуй ZIP и открой `zbs-mouse.exe` от имени обычного пользователя. Чтобы [назначения](#первая-настройка-в-windows-и-linux) работали, оставь окно открытым.

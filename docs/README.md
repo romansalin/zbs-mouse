@@ -26,7 +26,7 @@ On Windows and Linux, use `arm64` for a 64-bit ARM processor or `x64` for a 64-b
 ```powershell
 $actual = (Get-FileHash .\zbs-mouse-windows-x64.zip -Algorithm SHA256).Hash
 $expected = (Get-Content .\zbs-mouse-windows-x64.zip.sha256 -Raw).Trim().Split(' ')[0]
-$actual -eq $expected
+$actual -match '^[0-9a-f]{64}$' -and $actual -eq $expected
 ```
 
 3. Extract the ZIP. Run `zbs-mouse.exe` as your usual user. Leave the window open while using [your mappings](#try-a-mapping).
