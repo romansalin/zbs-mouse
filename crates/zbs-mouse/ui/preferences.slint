@@ -111,7 +111,9 @@ export component Preferences inherits Rectangle {
                         HorizontalLayout { cross-axis-alignment: center;
                             padding: 12px; spacing: 8px;
                             Label {
-                                text: View.updates ? View.update-status : View.t("Use a tagged release build to check for updates.");
+                                text: !View.updates ? View.t("Use a tagged release build to check for updates.") :
+                                    View.update-available ? View.t("Update available") + " · " + View.update-status :
+                                    View.t(View.update-status);
                                 wrap: word-wrap; color: Theme.secondary; font-size: 12px;
                             }
                             if View.updates: Button {

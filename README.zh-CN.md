@@ -40,13 +40,15 @@
 
 你可以从[操作列表](docs/actions.md)中选择，也可以[保存自定义快捷键](docs/README.zh-CN.md#自定义快捷键)。例如，打开 VS Code 命令面板在 macOS 上用 ⇧⌘P，在 Windows 和 Linux 上用 Ctrl+Shift+P。
 
+在 macOS、Windows 或 X11 上，可以[为同一按键添加第二个操作](docs/README.zh-CN.md#为同一按键添加第二个操作)，按住指定的键时触发。
+
 **哪个是按键 5？** 在 macOS 上，把指针移到配置窗口内，按下侧键，对应的行就会高亮显示。在 Windows 和 Linux 上，可以用 [`probe`](docs/development.md#configuration-and-cli) 确认按键。单击铅笔图标，给按键[起个名字](docs/README.zh-CN.md#重命名按键)，比如“拇指下方”。这只鼠标的所有配置都会显示这个名称。
 
 ## 数据存放在哪里？
 
 配置保存在本机。无需注册账号。应用不做云同步，也不收集使用统计数据。选择“拷贝”时，ZBS Mouse 会发送 ⌘C 或 Ctrl+C，不读取剪贴板。
 
-**在 macOS 27.3 及更高版本中，你可以只允许 ZBS Mouse 控制指定的应用。** 如果只需在 Safari 中打开新标签页，授权 Safari 即可。如果还想用 ⌃← 和 ⌃→ 切换桌面，则需要[控制整台 Mac 的权限](docs/README.zh-CN.md#在-macos-中切换桌面)。
+**在 macOS 27.3 及更高版本中，你可以只允许 ZBS Mouse 控制指定的应用。** 某些系统操作需要[控制整台 Mac 的权限](docs/README.zh-CN.md#macos-权限)。
 
 ZBS Mouse 不录制屏幕，也不监听你输入的内容。Windows 的鼠标钩子会处理所有鼠标，Linux 只处理你选定的设备。[了解各系统如何处理输入](docs/README.zh-CN.md#隐私)。
 

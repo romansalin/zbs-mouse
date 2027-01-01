@@ -59,6 +59,14 @@ fn needs_system_post(decision: &Decision) -> bool {
     matches!(decision, Decision::Send(shortcut) if keys::switches_spaces(shortcut))
 }
 
+fn permitted(decision: Decision, route: Option<Route>) -> Decision {
+    match route {
+        None => Decision::Pass,
+        Some(Route::ProcessTap) if needs_system_post(&decision) => Decision::Pass,
+        Some(_) => decision,
+    }
+}
+
 pub(crate) struct Rules {
     reverse: bool,
     slots: HashMap<String, Decision>,
@@ -95,10 +103,8 @@ impl Rules {
         self.slots.values().any(needs_system_post)
     }
 
-    fn retain_app_actions(&mut self) -> bool {
-        self.slots
-            .retain(|_, decision| !needs_system_post(decision));
-        !self.slots.is_empty()
+    pub(crate) fn has_app_actions(&self) -> bool {
+        self.slots.values().any(|d| !needs_system_post(d))
     }
 }
 
@@ -116,7 +122,6 @@ pub struct Probe {
 
 struct Stream {
     target: Target,
-    route: Route,
     senders: HashMap<u64, String>,
     rules: HashMap<String, Rules>,
     routers: HashMap<u64, Router>,
@@ -141,24 +146,27 @@ impl Stream {
         let rules = self.rules.get(id)?;
         let input = Input::decode(event, rules.reverse)?;
         let slot = input.control.slot(input.layer);
-        let mut decision = rules.slots.get(&slot).cloned().unwrap_or(Decision::Pass);
+        let decision = rules.slots.get(&slot).cloned().unwrap_or(Decision::Pass);
         if foreground().as_ref() != Some(&self.target) {
             return None;
         }
-        // Permission can be revoked between focus changes, even mid-scroll.
-        if matches!(input.phase, Phase::Down | Phase::Scroll)
-            && needs_system_post(&decision)
-            && !access::can_post()
-        {
-            decision = Decision::Pass;
-        }
+        // Recheck the active app before consuming a mapped press, including
+        // repeats. The router pairs drags and releases with the original down.
+        let route =
+            if matches!(input.phase, Phase::Down | Phase::Scroll) && decision != Decision::Pass {
+                access::route(&self.target.bundle).ok()
+            } else {
+                None
+            };
         let result = self.routers.entry(sender).or_default().route_resolved(
             input.control,
             input.phase,
             input.layer,
-            decision,
+            permitted(decision, route),
             Duration::from_nanos(CGEvent::timestamp(Some(event))),
-            |shortcut| deliver(self.route, self.target.pid, proxy, shortcut, input.layer),
+            |shortcut| {
+                route.is_some_and(|r| deliver(r, self.target.pid, proxy, shortcut, input.layer))
+            },
         );
         Some(result != Decision::Pass)
     }
@@ -433,12 +441,12 @@ impl Engine {
                 return State::Blocked(app.clone(), issue);
             }
         };
-        if route == Route::ProcessTap && probe.is_none() {
-            rules.retain(|_, rules| rules.retain_app_actions());
-            if rules.is_empty() {
-                self.tap = None;
-                return State::Blocked(app.clone(), Issue::Shortcuts);
-            }
+        if route == Route::ProcessTap
+            && probe.is_none()
+            && !rules.values().any(Rules::has_app_actions)
+        {
+            self.tap = None;
+            return State::Blocked(app.clone(), Issue::Shortcuts);
         }
         if let Some(tap) = &self.tap
             && tap.port.is_valid()
@@ -446,7 +454,6 @@ impl Engine {
         {
             let mut stream = tap.stream.borrow_mut();
             if stream.target == target
-                && stream.route == route
                 && stream.probe.as_ref().map(|p| &p.id) == probe.map(|p| &p.id)
             {
                 let old = std::mem::replace(&mut stream.senders, hardware.senders.clone());
@@ -460,7 +467,6 @@ impl Engine {
         self.tap = None;
         self.tap = Tap::start(Stream {
             target: target.clone(),
-            route,
             senders: hardware.senders.clone(),
             rules,
             routers: HashMap::new(),
@@ -500,9 +506,9 @@ mod tests {
             let profile = mouse.profiles.entry(app.into()).or_default();
             profile.insert("back".into(), Binding::new(back));
             profile.insert("forward".into(), Binding::new(forward));
-            let mut rules = Rules::for_app(&mouse, &controls, app, app).unwrap();
+            let rules = Rules::for_app(&mouse, &controls, app, app).unwrap();
             assert!(!rules.switches_spaces());
-            assert!(rules.retain_app_actions());
+            assert!(rules.has_app_actions());
             assert_eq!(rules.slots["back"], keys::resolve(&Binding::new(back), app));
             assert_eq!(
                 rules.slots["forward"],
@@ -510,16 +516,23 @@ mod tests {
             );
         }
         for app in [COMMON, "com.apple.finder"] {
-            let mut rules = Rules::for_app(&mouse, &controls, app, app).unwrap();
+            let rules = Rules::for_app(&mouse, &controls, app, app).unwrap();
             assert!(rules.switches_spaces());
-            assert!(!rules.retain_app_actions());
+            assert!(!rules.has_app_actions());
         }
         mouse.profiles.get_mut(keys::CHROME).unwrap().remove("back");
-        let mut mixed = Rules::for_app(&mouse, &controls, keys::CHROME, keys::CHROME).unwrap();
+        let mixed = Rules::for_app(&mouse, &controls, keys::CHROME, keys::CHROME).unwrap();
         assert!(mixed.switches_spaces());
-        assert!(mixed.retain_app_actions());
-        assert!(!mixed.slots.contains_key("back"));
-        assert!(mixed.slots.contains_key("forward"));
+        assert!(mixed.has_app_actions());
+        let app = Some(Route::ProcessTap);
+        let system = Some(Route::PostEvents);
+        let desktop = mixed.slots["back"].clone();
+        let forward = mixed.slots["forward"].clone();
+        assert_eq!(permitted(desktop.clone(), system), desktop);
+        assert_eq!(permitted(desktop, app), Decision::Pass);
+        assert_eq!(permitted(forward.clone(), app), forward);
+        assert_eq!(permitted(forward, None), Decision::Pass);
+        assert_eq!(permitted(Decision::Consume, None), Decision::Pass);
     }
 
     #[test]

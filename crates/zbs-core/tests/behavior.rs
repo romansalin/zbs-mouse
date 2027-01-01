@@ -4,6 +4,24 @@ use zbs_core::*;
 const EXAMPLE: &[u8] = include_bytes!("../../../docs/config.example.json");
 
 #[test]
+fn zoom_presets_keep_stable_ids_and_desktop_shortcuts() {
+    use Modifier::{Control, Shift};
+    for (name, action, key) in [
+        ("zoomIn", Action::ZoomIn, "="),
+        ("zoomOut", Action::ZoomOut, "-"),
+        ("resetZoom", Action::ResetZoom, "0"),
+    ] {
+        let rule = Binding::new(action);
+        let json = serde_json::json!({"action": name});
+        assert_eq!(serde_json::to_value(&rule).unwrap(), json);
+        assert_eq!(serde_json::from_value::<Binding>(json).unwrap(), rule);
+        assert_eq!(rule.resolved(), Some(Shortcut::new(key, &[Control])));
+        assert!(rule.supports_layer(Some(Control)));
+        assert!(!rule.supports_layer(Some(Shift)));
+    }
+}
+
+#[test]
 fn documented_configuration_preserves_physical_modifiers() {
     let config = Configuration::parse(EXAMPLE).unwrap();
     let mouse = &config.mice["046d:b03e"];

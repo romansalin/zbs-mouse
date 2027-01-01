@@ -40,6 +40,12 @@ The horizontal axis may be a separate wheel. Button positions vary. On macOS, th
 
 > **iTerm2** — `closeTab` sends ⌘W and closes the current session. В iTerm2 действие **Закрыть сеанс** отправляет ⌘W и закрывает текущий сеанс. 在 iTerm2 中，**关闭会话** 会发送 ⌘W 并关闭当前会话。
 
+The iTerm2 menu hides browser navigation and zoom presets. Inherited rules still run. In iTerm2, `back` and `forward` switch panes.
+
+В меню iTerm2 скрыты команды навигации в браузере и изменения масштаба. Унаследованные правила продолжают работать. В iTerm2 `back` и `forward` переключают панели.
+
+iTerm2 菜单会隐藏浏览器导航和缩放预设。继承的规则仍然有效。在 iTerm2 中，`back` 和 `forward` 用于切换窗格。
+
 **macOS · Tab shortcuts by app · Переключение вкладок · 切换标签页**
 
 | JSON | Safari / Default · По умолчанию · 默认 | Google Chrome | iTerm2 |
@@ -63,6 +69,9 @@ The horizontal axis may be a separate wheel. Button positions vary. On macOS, th
 | `forward` | Go forward | Вперёд | 前进 | ⌘] | Alt+→ |
 | `reload` | Reload page | Обновить страницу | 重新载入页面 | ⌘R | Ctrl+R |
 | `address` | Focus address bar | Адресная строка | 聚焦地址栏 | ⌘L | Ctrl+L |
+| `zoomIn` | Zoom in | Увеличить масштаб | 放大 | ⌘= | Ctrl+= |
+| `zoomOut` | Zoom out | Уменьшить масштаб | 缩小 | ⌘- | Ctrl+- |
+| `resetZoom` | Reset zoom | Сбросить масштаб | 重置缩放 | ⌘0 | Ctrl+0 |
 | `previousPane` | Previous pane | Предыдущая панель | 上一个窗格 | ⌘[ | — |
 | `nextPane` | Next pane | Следующая панель | 下一个窗格 | ⌘] | — |
 | `splitVertical` | Split vertically | Разделить вертикально | 垂直分割 | ⌘D | — |

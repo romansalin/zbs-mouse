@@ -119,42 +119,16 @@ component MouseBar inherits Rectangle {
     }
 }
 
-component ModifierBar inherits Card {
-    height: 42px;
-    HorizontalLayout { cross-axis-alignment: center;
-        padding-left: 11px; padding-right: 9px; spacing: 8px;
-        Label { text: View.t("While holding"); }
-        Rectangle {
-            height: 26px; border-radius: 7px;
-            width: min(root.width - 110px, View.mac ? 240px : 285px);
-            background: Theme.field;
-            HorizontalLayout { cross-axis-alignment: center;
-                for mod[i] in View.modifiers : Clickable {
-                    height: 25px; label: View.modifier-name(i); selected: i == View.layer-index; enabled: View.editable;
-                    accessible-checkable: true; accessible-checked: self.selected;
-                    border-radius: 6px;
-                    clicked => { View.pick-layer(i); }
-                    Label {
-                        text: mod; horizontal-alignment: center;
-                        font-weight: i == View.layer-index ? 600 : 400;
-                        color: i == View.layer-index ? #fff : Theme.text;
-                        font-size: View.mac && i > 0 ? 16px : 12px;
-                    }
-                }
-            }
-        }
-    }
-}
-
 component Mapping inherits Rectangle {
     in property <RuleRow> rule;
     in property <int> index;
-    height: (rule.first ? 55px : 0px) + 49px;
+    private property <bool> compact: root.width < 540px;
+    height: (rule.first ? 48px : 0px) + 49px + rule.extra.length * 51px;
     if root.rule.first: SectionTitle {
         x: 10px; y: 19px; width: parent.width - 20px; text: root.rule.section;
     }
     Rectangle {
-        y: parent.height - self.height; height: 49px;
+        y: parent.height - self.height; height: 49px + root.rule.extra.length * 51px;
         background: root.index == View.detected ? Theme.accent.transparentize(68%) : Theme.panel;
         border-top-left-radius: root.rule.first ? 12px : 0px;
         border-top-right-radius: root.rule.first ? 12px : 0px;
@@ -166,6 +140,7 @@ component Mapping inherits Rectangle {
             background: Theme.separator;
         }
         HorizontalLayout { cross-axis-alignment: center;
+            x: 0px; y: 0px; width: parent.width; height: 49px;
             padding-left: 5px; padding-right: 7px; spacing: 6px;
             rename := Clickable {
                 label: View.t("Rename…") + " " + root.rule.label;
@@ -181,28 +156,70 @@ component Mapping inherits Rectangle {
                         Label { text: root.rule.label; }
                         if root.rule.original != "" : Label { text: root.rule.original; color: Theme.secondary; font-size: 11px; }
                     }
-                    Symbol { source: View.icons.pencil; size: 12px; tint: rename.hovered ? Theme.link : Theme.secondary; }
+                    Symbol { source: View.icons.pencil; size: 16px; tint: rename.hovered ? Theme.link : Theme.secondary; }
                     Rectangle {}
                 }
             }
-            Label {
+            if !root.compact: Label {
                 text: root.rule.shortcut; horizontal-alignment: right; color: Theme.secondary;
                 font-size: 12px; horizontal-stretch: 0; max-width: root.width * 0.31;
             }
             select := Clickable {
-                height: 36px; width: min(220px, root.width * 0.39); enabled: View.editable;
-                label: root.rule.label + " · " + root.rule.action;
+                height: root.compact ? 43px : 36px;
+                width: min(220px, root.width * (root.compact ? 0.48 : 0.39)); enabled: View.editable;
+                label: root.rule.label + " · " + root.rule.action + " " + root.rule.shortcut;
                 clicked => { View.open-sheet(Sheet.actions, root.index); }
                 HorizontalLayout { cross-axis-alignment: center;
                     padding-right: 9px; padding-left: 6px; spacing: 10px;
-                    Label {
-                        text: root.rule.action; horizontal-alignment: right;
-                        color: root.rule.inherited ? Theme.secondary : Theme.text;
+                    VerticalLayout {
+                        alignment: center; spacing: 2px;
+                        Label {
+                            text: root.rule.action; horizontal-alignment: right;
+                            color: root.rule.inherited ? Theme.secondary : Theme.text;
+                        }
+                        if root.compact && root.rule.shortcut != "": Label {
+                            text: root.rule.shortcut; horizontal-alignment: right;
+                            color: Theme.secondary; font-size: 11px;
+                        }
                     }
                     Rectangle {
                         height: 20px; width: 20px; border-radius: 10px;
                         background: select.hovered ? Theme.accent : Theme.field;
                         Symbol { source: View.icons.down; size: 13px; tint: select.hovered ? #fff : Theme.text; }
+                    }
+                }
+            }
+        }
+        for held[i] in root.rule.extra: Rectangle {
+            x: 11px; y: 49px + i * 51px; width: parent.width - 22px; height: 51px;
+            Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: Theme.separator; }
+            extra := Clickable {
+                x: 0px; y: 3px; width: parent.width; height: 45px;
+                enabled: View.editable && View.auto-focus;
+                label: held.input + " · " + held.action + " · "
+                    + (!View.auto-focus ? View.t("Held keys are unavailable on Wayland.") :
+                        held.unavailable ? View.t("Unavailable") : held.shortcut);
+                clicked => { View.open-held(root.index, held.key); }
+                HorizontalLayout { cross-axis-alignment: center;
+                    padding-left: 8px; padding-right: 12px; spacing: 10px;
+                    VerticalLayout {
+                        alignment: center; spacing: 2px;
+                        Label { text: held.input; font-weight: 500; }
+                        if (held.unavailable || held.shortcut != "") && View.auto-focus: Label {
+                            text: held.unavailable ? View.t("Unavailable") : View.t("Sends") + " " + held.shortcut;
+                            color: Theme.secondary; font-size: 12px;
+                        }
+                        if !View.auto-focus: Label {
+                            text: View.t("Held keys are unavailable on Wayland."); font-size: 11px;
+                        }
+                    }
+                    Label {
+                        text: held.action; horizontal-alignment: right;
+                        color: held.inherited ? Theme.secondary : Theme.text;
+                        max-width: root.width * 0.44;
+                    }
+                    if View.auto-focus: Symbol {
+                        source: View.icons.down; size: 13px; tint: extra.hovered ? Theme.link : Theme.secondary;
                     }
                 }
             }
@@ -241,7 +258,6 @@ export component Profiles inherits Rectangle {
                 width: scroll.visible-width;
                 padding: root.width < 520px ? 12px : 20px;
                 alignment: start;
-                if View.auto-focus && View.devices.length > 0 : ModifierBar {}
                 if !View.auto-focus: Label {
                     text: View.manual-warning; wrap: word-wrap; color: Theme.secondary;
                 }
@@ -256,9 +272,12 @@ export component Profiles inherits Rectangle {
                     height: 70px; wrap: word-wrap;
                     text: View.mac ? (View.disconnected ? View.t("Disconnected") : View.t("Try the middle or side buttons in this window to detect controls.")) : View.t("No supported buttons detected.");
                 }
-                if View.linux && View.devices.length > 0 : Label {
-                    text: View.t("Shortcuts use US key positions. Check your keyboard layout before editing files.");
-                    wrap: word-wrap; font-size: 12px; color: Theme.secondary;
+                if View.linux && View.devices.length > 0 : VerticalLayout {
+                    padding-top: 10px;
+                    Label {
+                        text: View.t("Shortcuts use US key positions. Check your keyboard layout before editing files.");
+                        wrap: word-wrap; font-size: 12px; color: Theme.secondary;
+                    }
                 }
                 if !View.mac && View.auto-focus && View.devices.length > 0 : Rectangle {
                     height: 50px;
