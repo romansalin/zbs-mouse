@@ -6,6 +6,7 @@ component Choices inherits VerticalLayout {
     spacing: 8px;
     LineEdit {
         placeholder-text: View.t("Search actions");
+        accessible-label: self.placeholder-text;
         text <=> View.action-search;
         init => { self.focus(); }
         edited(text) => { list.content-y = 0px; View.filter(text); }
@@ -18,7 +19,10 @@ component Choices inherits VerticalLayout {
     if View.choices.length == 0: VerticalLayout {
         padding-top: 24px; spacing: 6px;
         Label { text: View.t("No actions found"); horizontal-alignment: center; color: Theme.secondary; }
-        HorizontalLayout { alignment: center;
+        if View.draft-conflict != "": Label {
+            text: View.draft-conflict; wrap: word-wrap; horizontal-alignment: center; color: Theme.secondary;
+        }
+        if View.draft-conflict == "": HorizontalLayout { alignment: center;
             Tool {
                 icon: View.icons.plus; text: View.t("Create custom shortcut…"); tint: Theme.link;
                 clicked => { View.create-shortcut(View.action-search); }
@@ -32,7 +36,7 @@ component Choices inherits VerticalLayout {
     list := ListView {
         for choice[i] in View.choices: Rectangle {
             private property <length> header: choice.group == "" ? 0px : 28px;
-            height: self.header + 36px + (choice.reason == "" ? 0px : 22px);
+            height: self.header + 36px + (choice.reason == "" ? 0px : max(22px, explanation.preferred-height + 5px));
             if choice.group != "": Label {
                 y: 3px; x: 7px; height: 22px; text: choice.group;
                 color: Theme.secondary; font-size: 12px; font-weight: 600;
@@ -41,7 +45,7 @@ component Choices inherits VerticalLayout {
                 height: 34px; y: parent.header + 1px;
                 Clickable {
                     height: 34px; label: choice.title + " " + choice.shortcut + " " + choice.reason;
-                    enabled: choice.reason == ""; selected: choice.selected;
+                    enabled: choice.reason == "" || choice.custom; selected: choice.selected;
                     accessible-role: list-item;
                     accessible-item-selectable: true;
                     accessible-item-selected: self.selected;
@@ -61,9 +65,9 @@ component Choices inherits VerticalLayout {
                     clicked => { View.choose(choice.index, true); }
                 }
             }
-            if choice.reason != "": Label {
-                x: 32px; width: parent.width - 48px; y: parent.header + 33px; height: 19px;
-                text: choice.reason; font-size: 12px; color: Theme.secondary;
+            explanation := Label {
+                x: 32px; width: parent.width - 48px; y: parent.header + 33px; height: self.preferred-height;
+                text: choice.reason; wrap: word-wrap; font-size: 12px; color: Theme.secondary;
             }
         }
     }
@@ -89,7 +93,7 @@ component ShortcutEditor inherits VerticalLayout {
       spacing: 12px;
       Label { text: View.t("Sends"); color: Theme.secondary; horizontal-stretch: 0; }
       Label {
-        text: (View.ctrl ? View.modifiers[0] + (View.mac ? "" : "+") : "")
+        text: View.key-index < 0 ? View.t("Choose a key") : (View.ctrl ? View.modifiers[0] + (View.mac ? "" : "+") : "")
             + (View.alt ? View.modifiers[1] + (View.mac ? "" : "+") : "")
             + (View.shift ? View.modifiers[2] + (View.mac ? "" : "+") : "")
             + (View.meta ? View.modifiers[3] + (View.mac ? "" : "+") : "") + View.keys[View.key-index];
@@ -100,7 +104,7 @@ component ShortcutEditor inherits VerticalLayout {
         init => { self.focus(); }
         text <=> View.draft;
         placeholder-text: View.editing-named ? View.t("Action name") : View.t("Action name (optional)");
-        accepted => { View.accept(); }
+        accepted => { if View.key-index >= 0 { View.accept(); } }
     }
     Label {
         text: View.editing-named ? View.t("Changes apply to all buttons using this action.") : View.t("Name this shortcut to reuse it in this profile.");
@@ -117,8 +121,9 @@ component ShortcutEditor inherits VerticalLayout {
         Label { text: View.t("Key"); }
         ComboBox {
             width: 180px; model: View.keys;
+            accessible-label: View.t("Key");
             current-index: View.key-index;
-            selected => { View.key-index = self.current-index; }
+            selected => { View.key-index = self.current-index; View.sheet-error = ""; }
         }
     }
     if View.editing-named : Tool {
@@ -132,9 +137,9 @@ component Body inherits VerticalLayout {
     padding: 3px;
     if View.sheet == Sheet.held-key: VerticalLayout {
         spacing: 7px;
-        Label { text: View.t("Which key will you hold while clicking?"); wrap: word-wrap; }
+        Label { text: View.t("Which key will you hold?"); wrap: word-wrap; }
         Label {
-            text: View.t("The regular click keeps its action.");
+            text: View.t("Without this key, the main action stays the same.");
             wrap: word-wrap; color: Theme.secondary; font-size: 12px;
         }
         for key in View.free-keys: Tool {
@@ -229,6 +234,7 @@ export component Dialogs inherits Rectangle {
                     text: root.removing ? View.t("Remove") :
                         View.sheet == Sheet.discard ? View.t("Discard") :
                         View.sheet == Sheet.reload ? View.t("Reload") : View.t("Apply");
+                    enabled: View.sheet != Sheet.shortcut || View.key-index >= 0;
                     primary: true; clicked => { View.accept(); }
                 }
             }

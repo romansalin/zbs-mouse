@@ -8,7 +8,7 @@ use slint::{
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
     },
 };
-use std::{io::BufWriter, path::Path};
+use std::{cell::Cell, io::BufWriter, path::Path, time::Duration};
 
 fn save(ui: &Settings, file: &Path) -> Result<()> {
     let pixels = ui.window().take_snapshot()?;
@@ -31,9 +31,13 @@ fn save(ui: &Settings, file: &Path) -> Result<()> {
     Ok(())
 }
 
-struct Offscreen;
+struct Offscreen(Rc<Cell<Duration>>);
 
 impl Platform for Offscreen {
+    fn duration_since_start(&self) -> Duration {
+        self.0.get()
+    }
+
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
         Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
     }
@@ -47,7 +51,8 @@ fn resize(ui: &Settings, width: f32, height: f32, scale_factor: f32) {
 
 pub fn capture(dir: PathBuf) -> Result<()> {
     fs::create_dir_all(&dir)?;
-    slint::platform::set_platform(Box::new(Offscreen))?;
+    let clock = Rc::new(Cell::new(Duration::ZERO));
+    slint::platform::set_platform(Box::new(Offscreen(clock.clone())))?;
     let temp = tempfile::tempdir()?;
     let mut editor = Editor::new(temp.path().join("fixture.json"))?;
     let ui = &Settings::new()?;
@@ -62,7 +67,12 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     let v = ui.global::<View>();
     let device = DeviceInfo {
         id: "046d:b03e".into(),
-        path: "046d:b03e".into(),
+        path: if cfg!(target_os = "linux") {
+            "/dev/input/event4"
+        } else {
+            "046d:b03e"
+        }
+        .into(),
         name: "MX Ergo S".into(),
         controls: vec![
             Control::TiltLeft,
@@ -162,6 +172,10 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     save(ui, &dir.join("empty-search.png"))?;
     v.invoke_create_shortcut(v.get_action_search());
     ensure!(v.get_sheet() == Sheet::Shortcut && v.get_draft() == "Палитра команд");
+    ensure!(v.get_key_index() == -1);
+    save(ui, &dir.join("choose-key.png"))?;
+    v.invoke_accept();
+    ensure!(v.get_sheet() == Sheet::Shortcut && !v.get_sheet_error().is_empty());
     v.invoke_cancel();
     v.invoke_open_sheet(Sheet::Actions, middle as i32);
     v.invoke_filter(labels::text(2, "Custom shortcut…").into());
@@ -220,6 +234,10 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     v.set_settings(false);
     ui.invoke_set_dark(false);
     state.borrow_mut().set_language(&v, 1);
+    // Let Fluent controls finish their palette transition in simulated time.
+    ui.window().take_snapshot()?;
+    clock.set(Duration::from_secs(1));
+    slint::platform::update_timers_and_animations();
     if cfg!(target_os = "macos") {
         v.set_device_hint(labels::text(1, "Try a button here").into());
     }
@@ -230,6 +248,27 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     v.invoke_cancel();
 
     // Exercise the same callbacks as the visible editor with an isolated profile.
+    let query = if cfg!(target_os = "macos") {
+        "cmd+p"
+    } else {
+        "ctrl+p"
+    };
+    v.invoke_open_sheet(Sheet::Actions, middle as i32);
+    v.invoke_filter(query.into());
+    ensure!(v.get_choices().row_count() == 0);
+    v.invoke_create_shortcut(v.get_action_search());
+    ensure!(v.get_draft().is_empty() && v.get_sheet() == Sheet::Shortcut);
+    ensure!(Shortcut::KEYS[v.get_key_index() as usize] == "P");
+    v.invoke_accept();
+    ensure!(v.get_sheet() == Sheet::None, "{}", v.get_sheet_error());
+    v.invoke_open_sheet(Sheet::Actions, middle as i32);
+    v.invoke_filter(query.into());
+    let current = v
+        .get_choices()
+        .row_data(0)
+        .context("Missing saved shortcut")?;
+    ensure!(current.selected && current.index == custom.index && !current.named);
+    v.invoke_cancel();
     v.invoke_open_sheet(Sheet::Actions, middle as i32);
     v.invoke_choose(custom.index, false);
     v.set_draft("Test action".into());

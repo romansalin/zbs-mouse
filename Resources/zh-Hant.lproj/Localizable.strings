@@ -121,8 +121,9 @@
 "Mouse input" = "滑鼠操作";
 "Sends" = "傳送";
 "Add action while holding a key…" = "加入按住按鍵時的動作…";
-"Which key will you hold while clicking?" = "按一下時要按住哪個鍵？";
-"The regular click keeps its action." = "一般按一下的動作會保持不變。";
+"Which key will you hold?" = "要按住哪個鍵？";
+"Without this key, the main action stays the same." = "未按住此鍵時，主要動作保持不變。";
+"Choose a key" = "請選擇按鍵";
 "Remove extra action" = "移除額外動作";
 "The shortcut must include the key you hold." = "快速鍵必須包含你按住的鍵。";
 "Held keys are unavailable on Wayland." = "Wayland 不支援按住按鍵的動作。";

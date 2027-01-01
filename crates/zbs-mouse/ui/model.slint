@@ -26,6 +26,7 @@ export struct HeldRule {
     input: string,
     action: string,
     shortcut: string,
+    unavailable: bool,
     inherited: bool,
 }
 
@@ -50,6 +51,7 @@ export struct Choice {
     reason: string,
     selected: bool,
     named: bool,
+    custom: bool,
 }
 
 export enum Sheet { none, mouse, add, remove, rename, actions, held-key, shortcut, delete, discard, reload, about }
@@ -109,6 +111,7 @@ export global View {
     in property <int> detected: -1;
     in property <string> subject;
     in-out property <string> action-search;
+    in property <string> draft-conflict;
     in property <bool> editing-named;
     in-out property <bool> fixed-profile;
     in-out property <bool> settings;

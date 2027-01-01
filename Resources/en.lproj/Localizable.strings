@@ -121,8 +121,9 @@
 "Mouse input" = "Mouse input";
 "Sends" = "Sends";
 "Add action while holding a key…" = "Add action while holding a key…";
-"Which key will you hold while clicking?" = "Which key will you hold while clicking?";
-"The regular click keeps its action." = "The regular click keeps its action.";
+"Which key will you hold?" = "Which key will you hold?";
+"Without this key, the main action stays the same." = "Without this key, the main action stays the same.";
+"Choose a key" = "Choose a key";
 "Remove extra action" = "Remove extra action";
 "The shortcut must include the key you hold." = "The shortcut must include the key you hold.";
 "Held keys are unavailable on Wayland." = "Held keys are unavailable on Wayland.";

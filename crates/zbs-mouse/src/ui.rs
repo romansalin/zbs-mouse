@@ -335,16 +335,15 @@ fn status(v: &View, key: &str) {
         return;
     }
     v.set_error(false);
-    v.set_status(labels::text(v.get_locale(), key).into());
+    v.set_status(key.into());
 }
 
 fn show_error(v: &View, error: anyhow::Error) {
     let message = format!("{error:#}");
-    let text = labels::text(v.get_locale(), &message);
     if v.get_modal() {
-        v.set_sheet_error(text.into());
+        v.set_sheet_error(labels::text(v.get_locale(), &message).into());
     } else {
-        v.set_status(text.into());
+        v.set_status(message.into());
         v.set_error(true);
     }
 }

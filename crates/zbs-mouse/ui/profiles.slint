@@ -156,7 +156,7 @@ component Mapping inherits Rectangle {
                         Label { text: root.rule.label; }
                         if root.rule.original != "" : Label { text: root.rule.original; color: Theme.secondary; font-size: 11px; }
                     }
-                    Symbol { source: View.icons.pencil; size: 12px; tint: rename.hovered ? Theme.link : Theme.secondary; }
+                    Symbol { source: View.icons.pencil; size: 16px; tint: rename.hovered ? Theme.link : Theme.secondary; }
                     Rectangle {}
                 }
             }
@@ -197,15 +197,16 @@ component Mapping inherits Rectangle {
                 x: 0px; y: 3px; width: parent.width; height: 45px;
                 enabled: View.editable && View.auto-focus;
                 label: held.input + " · " + held.action + " · "
-                    + (View.auto-focus ? held.shortcut : View.t("Held keys are unavailable on Wayland."));
+                    + (!View.auto-focus ? View.t("Held keys are unavailable on Wayland.") :
+                        held.unavailable ? View.t("Unavailable") : held.shortcut);
                 clicked => { View.open-held(root.index, held.key); }
                 HorizontalLayout { cross-axis-alignment: center;
                     padding-left: 8px; padding-right: 12px; spacing: 10px;
                     VerticalLayout {
                         alignment: center; spacing: 2px;
                         Label { text: held.input; font-weight: 500; }
-                        if held.shortcut != "" && View.auto-focus: Label {
-                            text: View.t("Sends") + " " + held.shortcut;
+                        if (held.unavailable || held.shortcut != "") && View.auto-focus: Label {
+                            text: held.unavailable ? View.t("Unavailable") : View.t("Sends") + " " + held.shortcut;
                             color: Theme.secondary; font-size: 12px;
                         }
                         if !View.auto-focus: Label {

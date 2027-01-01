@@ -236,16 +236,10 @@ impl Editor {
                         {
                             self.runtime.release = Some(next);
                             v.set_update_available(true);
-                            format!(
-                                "{} · {}.{}.{}",
-                                labels::text(v.get_locale(), "Update available"),
-                                next[0],
-                                next[1],
-                                next[2]
-                            )
+                            format!("{}.{}.{}", next[0], next[1], next[2])
                         }
-                        Ok(Ok(_)) => labels::text(v.get_locale(), "No updates available").into(),
-                        _ => labels::text(v.get_locale(), "Update failed").into(),
+                        Ok(Ok(_)) => "No updates available".into(),
+                        _ => "Update failed".into(),
                     };
                     v.set_update_status(message.into());
                 }
@@ -304,7 +298,7 @@ impl Editor {
         let (tx, rx) = mpsc::channel();
         self.runtime.update = Some(rx);
         v.set_checking(true);
-        v.set_update_status(labels::text(v.get_locale(), "Checking for updates…").into());
+        v.set_update_status("Checking for updates…".into());
         thread::spawn(move || {
             let _ = tx.send(latest());
         });

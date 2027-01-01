@@ -231,7 +231,7 @@ impl Editor {
             return;
         };
         let needs_system = rules.switches_spaces() && !access::can_post();
-        let text = if self.profile == COMMON && needs_system {
+        let text = if needs_system && (self.profile == COMMON || !rules.has_app_actions()) {
             ""
         } else if self.profile == COMMON {
             "Common mappings work only in apps you allow. Select a profile to check its access."

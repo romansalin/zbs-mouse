@@ -45,6 +45,8 @@ sha256sum -c zbs-mouse-linux-x64.tar.gz.sha256 &&
 
 The download requires glibc 2.39 or later. For older versions or a different C library, [build locally](development.md#build-and-test). Check [mouse access](#linux-device-access) before you start remapping. Follow [the mapping steps](#try-a-mapping).
 
+If Chinese characters are missing, install a system font such as Noto Sans CJK and reopen the app.
+
 ### macOS
 
 ZBS Mouse runs on macOS 14 or later on Apple silicon and Intel Macs. GitHub releases use an ad-hoc signature and lack Apple notarization. If Gatekeeper blocks the app, you can [review the source and build it yourself](#development).
@@ -193,21 +195,25 @@ A label like **Inherit · Copy** means the action comes from **All apps**. If th
 
 ### Find an action
 
-Search by name, group or keyboard shortcut. You can also use English names in any interface language. For example, **Restore tab** finds **Reopen closed tab**. Type `cmd+t` on macOS or `ctrl+t` on Windows and Linux to find **New tab**. If nothing matches, click **Create custom shortcut…**. The search text becomes an editable name.
+Search by name, group or keyboard shortcut. You can also use English names in any interface language. For example, **Restore tab** finds **Reopen closed tab**. Type `cmd+t` on macOS or `ctrl+t` on Windows and Linux to find **New tab**. If you find no match in the main row, click **Create custom shortcut…**. If you typed a shortcut, check the keys in the editor. Otherwise, the text becomes an editable name. Choose a key before applying.
 
 For a browser, try **Zoom in**, **Zoom out** and **Reset zoom**. The keyboard layout and the active app determine how the shortcut works. If a shortcut has a different effect, [set your own](#custom-shortcuts).
 
+Repeated horizontal scroll steps in the same direction trigger the action once. Pause for at least 160 ms before the next step.
+
 ### Give one button a second action
+
+This option is available on macOS, Windows and X11. On Windows and X11, click **Stop** before editing an active profile.
 
 The main row runs when you press the mouse button by itself. ZBS Mouse sends the entire shortcut shown beside the action. You don't have to hold any of its keys.
 
 1. Assign **New tab** to **Middle click** in a browser profile.
 2. Open the same menu and click **Add action while holding a key…**.
-3. Select **Shift** and choose **Reopen closed tab**. On Windows and Linux, click **Save and start**.
+3. Select **Shift** and choose **Reopen closed tab**. On Windows and X11, click **Save and start**.
 
 Middle click opens a new tab. Hold Shift and click the wheel to reopen a closed tab. To change the second action, click its row under **Middle click**. The **Mouse input** and **Sends** fields in the shortcut editor show what you press and what ZBS Mouse sends.
 
-Each button can have one extra action per key. The menu offers only unused keys. With two or more keys held, the click passes through. On Windows and X11, the held key stays down. For example, holding Shift while sending Ctrl+T would produce Ctrl+Shift+T. ZBS Mouse shows compatible presets and explains conflicts in search results. On Wayland, saved combinations stay visible but inactive.
+Each button can have one extra action per key. The menu offers only unused keys. On macOS, Windows and X11, holding two or more modifiers leaves the click unchanged. On Windows and X11, the held key stays down. For example, holding Shift while sending Ctrl+T would produce Ctrl+Shift+T. ZBS Mouse shows compatible presets and explains conflicts in search results. On Wayland, saved combinations stay visible, but only the main action runs. Release all modifiers first.
 
 Choose **Remove extra action** to delete a combination with no common rule. In an app profile, **Use all apps setting** restores the common rule for that combination. **System default** overrides it with the original click. The main row stays unchanged.
 

@@ -120,9 +120,10 @@
 "Update failed" = "Ошибка обновления";
 "Mouse input" = "Нажатие";
 "Sends" = "Отправляется";
-"Add action while holding a key…" = "Добавить действие с клавишей…";
-"Which key will you hold while clicking?" = "Какую клавишу вы будете удерживать при нажатии?";
-"The regular click keeps its action." = "Обычное нажатие сохранит своё действие.";
+"Add action while holding a key…" = "Добавить действие при удержании клавиши…";
+"Which key will you hold?" = "Какую клавишу вы будете удерживать?";
+"Without this key, the main action stays the same." = "Без неё останется основное действие.";
+"Choose a key" = "Выберите клавишу";
 "Remove extra action" = "Удалить дополнительное действие";
 "The shortcut must include the key you hold." = "В сочетании должна быть клавиша, которую вы удерживаете.";
 "Held keys are unavailable on Wayland." = "В Wayland нажатия с клавишей недоступны.";
