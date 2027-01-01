@@ -1,0 +1,78 @@
+name: Linux and Windows preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/**'
+      - 'Cargo.*'
+      - 'docs/config.example.json'
+      - 'Resources/Mouse.svg'
+      - 'Scripts/*desktop*.sh'
+      - 'Tests/Scripts/linux-input.py'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'crates/**'
+      - 'Cargo.*'
+      - 'docs/config.example.json'
+      - 'Resources/Mouse.svg'
+      - 'Scripts/*desktop*.sh'
+      - 'Tests/Scripts/linux-input.py'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            binary: zbs-mouse
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            binary: zbs-mouse
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            binary: zbs-mouse.exe
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            binary: zbs-mouse.exe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Select native Rust toolchain
+        run: rustup toolchain install stable-${{ matrix.target }} --profile minimal --component rustfmt --component clippy
+      - name: Prepare Linux build and check developer scripts
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev shellcheck
+          shellcheck Scripts/build-desktop.sh Scripts/setup-desktop-cross.sh
+          python3 -m py_compile Tests/Scripts/linux-input.py
+      - name: Formatting
+        run: cargo +stable-${{ matrix.target }} fmt --all -- --check
+      - name: Lint
+        run: cargo +stable-${{ matrix.target }} clippy --locked --workspace --all-targets -- -D warnings
+      - name: Unit and configuration tests
+        run: cargo +stable-${{ matrix.target }} test --locked --workspace
+      - name: Check command-line build
+        run: cargo +stable-${{ matrix.target }} check --locked --workspace --no-default-features
+      - name: Build preview
+        run: cargo +stable-${{ matrix.target }} build --locked --release -p zbs-mouse
+      - name: Check the shared example
+        run: ./target/release/${{ matrix.binary }} check --config docs/config.example.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zbs-mouse-${{ matrix.target }}
+          path: target/release/${{ matrix.binary }}
+          if-no-files-found: error
+          retention-days: 7

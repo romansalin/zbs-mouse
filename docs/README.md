@@ -231,6 +231,8 @@ Your [config file](#edit-the-config-file) stays on disk. Delete it separately on
 
 ## Development
 
+For the Rust workspace, see the [Linux and Windows preview](desktop-preview.md).
+
 Use Swift 6 and the macOS SDK. A local build needs no Apple developer account. Swift Package Manager downloads the pinned [Sparkle framework](../Package.swift) on first build.
 
 From the repository root, run each command after the previous one succeeds.

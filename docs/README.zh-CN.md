@@ -231,6 +231,8 @@ ZBS Mouse 只提供[稳定版更新](../updates/appcast.xml)。每日自动检�
 
 ## 开发
 
+有关 Rust 工作区，请参阅 [Linux 和 Windows 预览版指南（英文）](desktop-preview.md)。
+
 需要 Swift 6 和 macOS SDK。本机构建无需 Apple 开发者账号。首次构建时，Swift Package Manager 会下载[项目指定版本的 Sparkle](../Package.swift)。
 
 在仓库根目录逐条运行以下命令。每条命令成功后再继续。
