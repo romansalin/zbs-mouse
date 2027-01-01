@@ -159,6 +159,10 @@ pub fn capture(dir: PathBuf) -> Result<()> {
         v.set_device_hint(labels::text(1, "Try a button here").into());
     }
     save(ui, &dir.join("light.png"))?;
+    v.invoke_open_sheet(Sheet::About, -1);
+    ensure!(v.get_sheet() == Sheet::About, "About dialog did not open");
+    save(ui, &dir.join("about.png"))?;
+    v.invoke_cancel();
 
     // Exercise the same callbacks as the visible editor with an isolated profile.
     v.invoke_open_sheet(Sheet::Actions, middle as i32);
