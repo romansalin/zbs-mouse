@@ -195,6 +195,148 @@ fn rejects_unknown_fields_and_broken_references() {
 }
 
 #[test]
+fn duplicate_keys_never_overwrite_another_rule_or_device() {
+    let mouse = r#"{"name":"Test","enabled":true,"reverseTilt":false,"profiles":{"*":{}}}"#;
+    let device = format!(r#""1234:abcd":{mouse}"#);
+    let raw = format!(r#"{{"version":1,"mice":{{{device}}}}}"#);
+    assert!(Configuration::parse(raw.as_bytes()).is_ok());
+    for duplicate in [
+        raw.replace(&device, &format!("{device},{device}")),
+        raw.replace(r#""*":{}"#, r#""*":{},"*":{}"#),
+        raw.replace(
+            r#""*":{}"#,
+            r#""*":{"middle":{"action":"copy"},"middl\u0065":{"action":"paste"}}"#,
+        ),
+        raw.replace(
+            r#""profiles""#,
+            r#""controlNames":{"back":"X","back":"Y"},"profiles""#,
+        ),
+        raw.replace(
+            r#""profiles""#,
+            r#""namedShortcuts":{"*":{"Copy":{"key":"C","modifiers":[]},"Copy":{"key":"V","modifiers":[]}}},"profiles""#,
+        ),
+    ] {
+        assert!(Configuration::parse(duplicate.as_bytes()).is_err(), "{duplicate}");
+    }
+}
+
+#[test]
+fn a_missing_optional_field_is_distinct_from_explicit_null() {
+    let config = std::str::from_utf8(EXAMPLE).unwrap();
+    for name in ["shortcut", "shortcutName"] {
+        let raw = config.replace(
+            r#""action": "copy""#,
+            &format!(r#""action":"copy","{name}":null"#),
+        );
+        assert!(Configuration::parse(raw.as_bytes()).is_err(), "{name}");
+    }
+}
+
+#[test]
+fn only_the_named_version_one_json_structure_is_accepted() {
+    let config = std::str::from_utf8(EXAMPLE).unwrap();
+    for raw in [
+        r#"[1,{}]"#.to_string(),
+        r#"{"version":1,"mice":{"abcd:0000":["A",true,false,{"*":{}}]}}"#.to_string(),
+        config.replace(r#"{ "action": "copy" }"#, r#"["copy"]"#),
+        config.replace(r#""copy""#, r#"{"copy":null}"#),
+        config.replace(
+            r#"{ "key": "D", "modifiers": ["command", "shift"] }"#,
+            r#"["D", ["command","shift"]]"#,
+        ),
+    ] {
+        assert!(Configuration::parse(raw.as_bytes()).is_err(), "{raw}");
+    }
+    let raw = config.replace(
+        r#""profiles":"#,
+        r#""namedShortcuts":{},"controlNames":{},"learnedControls":[],"profiles":"#,
+    );
+    assert!(Configuration::parse(raw.as_bytes()).is_ok());
+}
+
+#[test]
+fn a_compiled_profile_is_identical_to_per_event_lookup() {
+    let mut mouse = Configuration::parse(EXAMPLE)
+        .unwrap()
+        .mice
+        .remove("046d:b03e")
+        .unwrap();
+    mouse
+        .named_shortcuts
+        .entry(COMMON.into())
+        .or_default()
+        .insert("home".into(), Shortcut::new("Home", &[]));
+    let mut named = Binding::new(Action::Custom);
+    named.shortcut_name = Some("home".into());
+    mouse
+        .profiles
+        .get_mut(COMMON)
+        .unwrap()
+        .insert("back".into(), named);
+    for app in [
+        COMMON,
+        "com.apple.Safari",
+        "com.googlecode.iterm2",
+        "unknown",
+    ] {
+        let profile = mouse.resolved_profile(app);
+        for c in [
+            Control::Middle,
+            Control::TiltLeft,
+            Control::TiltRight,
+            Control::Back,
+        ] {
+            for m in std::iter::once(None).chain(Modifier::ALL.map(Some)) {
+                let expected = mouse
+                    .binding(app, c, m)
+                    .filter(|b| b.action != Action::Passthrough);
+                assert_eq!(profile.get(&c.slot(m)), expected.as_ref());
+            }
+        }
+    }
+}
+
+#[test]
+fn canonical_shortcut_names_resolve_without_changing_the_users_spelling() {
+    let mut mouse = Mouse::new("Test");
+    let decomposed = "Cafe\u{301}";
+    let mut named = Binding::new(Action::Custom);
+    named.shortcut_name = Some("Café".into());
+    mouse
+        .profiles
+        .get_mut(COMMON)
+        .unwrap()
+        .insert("middle".into(), named);
+    let shortcut = Shortcut::new("C", &[Modifier::Command]);
+    mouse
+        .named_shortcuts
+        .entry(COMMON.into())
+        .or_default()
+        .insert(decomposed.into(), shortcut.clone());
+    let mut config = Configuration::default();
+    config.mice.insert("1234:abcd".into(), mouse);
+    let raw = serde_json::to_vec(&config).unwrap();
+    let loaded = Configuration::parse(&raw).unwrap();
+    assert_eq!(loaded, config);
+    let mouse = config.mice.get_mut("1234:abcd").unwrap();
+    assert_eq!(
+        mouse.resolved_profile("app")["middle"].shortcut.as_ref(),
+        Some(&shortcut)
+    );
+    mouse
+        .named_shortcuts
+        .get_mut(COMMON)
+        .unwrap()
+        .insert("Café".into(), shortcut);
+    assert!(config.validate().is_err());
+    assert!(!valid_name("a\u{200B}b"));
+    assert!(matches!(
+        Configuration::parse(br#"{"version":2,"mice":{},"future":1}"#),
+        Err(ConfigError::Version(2))
+    ));
+}
+
+#[test]
 fn concurrent_edits_survive() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("sub/config.json");

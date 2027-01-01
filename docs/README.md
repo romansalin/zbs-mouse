@@ -231,19 +231,21 @@ Your [config file](#edit-the-config-file) stays on disk. Delete it separately on
 
 ## Development
 
-For the Rust workspace, see the [Linux and Windows preview](desktop-preview.md).
+The Mac app uses Swift for its interface, permissions and per-process mouse input. The [Rust core](../crates/zbs-core) validates profiles and routes button events on all three platforms. It links directly into the Mac executable. See the [Linux and Windows preview](desktop-preview.md) for the other platforms.
 
-Use Swift 6 and the macOS SDK. A local build needs no Apple developer account. Swift Package Manager downloads the pinned [Sparkle framework](../Package.swift) on first build.
+Use Swift 6, the macOS SDK and stable Rust with Cargo. A local build needs no Apple developer account. Swift Package Manager downloads the pinned [Sparkle framework](../Package.swift) on first build.
 
 From the repository root, run each command after the previous one succeeds.
 
 ```sh
-swift test
+Scripts/test.sh
 Scripts/build.sh
 open ".build/ZBS Mouse.app"
 ```
 
-The script verifies the signature and prints `Built` followed by the app path. Open the bundle to load the translations and app identity. Continue with the [button test](#test-a-button).
+Both scripts build the Rust library first. The build script verifies the signature and prints `Built` followed by the app path. Open the bundle to load the translations and app identity. Continue with the [button test](#test-a-button).
+
+For a universal build, run `rustup target add aarch64-apple-darwin x86_64-apple-darwin` once, then run `UNIVERSAL=1 Scripts/build.sh`.
 
 For in-app updates, build from a clean checkout of a release tag. Update builds from source archives, untagged commits or modified checkouts manually.
 

@@ -9,10 +9,10 @@ Identify the requested stage, version and tested commit. A local build, a GitHub
 
 ## Test the candidate
 
-Use a Mac with Swift 6 and the macOS SDK. Packaging the DMG also requires Python 3.11 or later. From the repository root, run each command after the previous one succeeds. Replace the example tag with the candidate version.
+Use a Mac with Swift 6, the macOS SDK and stable Rust. For universal builds, install both Rust targets with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Packaging the DMG also requires Python 3.11 or later. From the repository root, run each command after the previous one succeeds. Replace the example tag with the candidate version.
 
 ```sh
-swift test -Xswiftc -warnings-as-errors
+Scripts/test.sh -Xswiftc -warnings-as-errors
 Tests/Scripts/ReleaseTests.sh
 RELEASE_TAG=v1.2.3 UNIVERSAL=1 Scripts/build.sh
 Scripts/dmg.sh
@@ -72,7 +72,7 @@ swift package resolve && Scripts/prepare-update.sh "$TAG" "$ZIP"
 
 1. Review the generated `appcast.xml`. Check the version, ZIP byte length and URL against the published asset. The URL must end in `/releases/download/$TAG/zbs-mouse-universal.zip` with the actual tag.
 2. Copy the reviewed file to `updates/appcast.xml` byte for byte. Editing or reformatting invalidates the signature.
-3. Run `swift test` from the repository root. The [feed test](../../../Tests/ZBSMouseTests/UpdateTests.swift) verifies the signature and bundle ID. Stop on failure.
+3. Run `Scripts/test.sh` from the repository root. The [feed test](../../../Tests/ZBSMouseTests/UpdateTests.swift) verifies the signature and bundle ID. Stop on failure.
 4. Recheck the live version at `SUFeedURL`. If it changed, stop and compare versions again. When authorized, publish the verified feed to `main`.
 5. In an earlier installed release with Sparkle, check for updates. Postpone once and verify that the current app keeps running.
 6. Check again and approve installation. After relaunch, verify the version and build under **About ZBS Mouse**.

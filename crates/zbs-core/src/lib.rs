@@ -3,6 +3,6 @@ mod config;
 mod mapping;
 mod router;
 
-pub use config::{COMMON, ConfigFile, Configuration, Mouse, Profile};
+pub use config::{COMMON, ConfigError, ConfigFile, Configuration, Mouse, Profile, valid_name};
 pub use mapping::{Action, Binding, Control, Modifier, Shortcut};
 pub use router::{Decision, Phase, Router};

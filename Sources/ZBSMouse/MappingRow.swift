@@ -15,7 +15,7 @@ struct MappingRow: View {
     }
     private var current: MouseCore.Binding? { model.binding(key) }
     private var effective: MouseCore.Binding {
-        model.mouse?.binding(key, in: model.profile, modifier: model.layer) ?? MouseCore.Binding(.passthrough)
+        model.selectedRules?.binding(key, modifier: model.layer) ?? MouseCore.Binding(.passthrough)
     }
 
     var actionTitle: String {

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/zbs-core", "crates/zbs-mouse"]
+members = ["crates/zbs-core", "crates/zbs-core-ffi", "crates/zbs-mouse"]
 resolver = "3"
 
 [workspace.package]

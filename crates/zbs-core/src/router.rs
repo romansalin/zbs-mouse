@@ -10,31 +10,38 @@ pub enum Phase {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Decision {
+pub enum Decision<T = Shortcut> {
     Pass,
     Consume,
-    Send(Shortcut),
+    Send(T),
 }
 
-#[derive(Debug)]
-struct Tilt {
+#[derive(Clone, Debug)]
+struct Tilt<T> {
     control: Control,
     layer: Option<Modifier>,
-    decision: Decision,
+    decision: Decision<T>,
     at: Duration,
 }
 
 /// Owned by one input stream. Drop on disconnect. A release belongs to
 /// the original press even if focus or the mapping changed in between.
-#[derive(Default)]
-pub struct Router {
+#[derive(Clone)]
+pub struct Router<T = Shortcut> {
     consumed: HashSet<Control>,
-    last_tilt: Option<Tilt>,
+    last_tilt: Option<Tilt<T>>,
+}
+
+impl<T> Default for Router<T> {
+    fn default() -> Self {
+        Self {
+            consumed: HashSet::new(),
+            last_tilt: None,
+        }
+    }
 }
 
 impl Router {
-    pub const REPEAT_INTERVAL: Duration = Duration::from_millis(160);
-
     pub fn route(
         &mut self,
         control: Control,
@@ -44,6 +51,32 @@ impl Router {
         now: Duration,
         deliver: impl FnOnce(&Shortcut) -> bool,
     ) -> Decision {
+        let decision = match binding {
+            None => Decision::Pass,
+            Some(b) if b.action == Action::Disabled => Decision::Consume,
+            Some(b) => b
+                .resolved()
+                .filter(|s| layer.is_none_or(|m| s.modifiers.contains(&m)))
+                .map_or(Decision::Pass, Decision::Send),
+        };
+        self.route_resolved(control, phase, layer, decision, now, deliver)
+    }
+}
+
+impl<T: Clone + Eq> Router<T> {
+    pub const REPEAT_INTERVAL: Duration = Duration::from_millis(160);
+
+    /// The platform resolves its key combination first. Quartz can supply
+    /// an exact set of flags, while evdev and SendInput retain held modifiers.
+    pub fn route_resolved(
+        &mut self,
+        control: Control,
+        phase: Phase,
+        layer: Option<Modifier>,
+        decision: Decision<T>,
+        now: Duration,
+        deliver: impl FnOnce(&T) -> bool,
+    ) -> Decision<T> {
         match phase {
             Phase::Up => {
                 return if self.consumed.remove(&control) {
@@ -72,22 +105,9 @@ impl Router {
         } else {
             None
         };
-        let Some(binding) = binding else {
+        if decision == Decision::Pass {
             return Decision::Pass;
-        };
-        let decision = match binding.action {
-            Action::Passthrough => return Decision::Pass,
-            Action::Disabled => Decision::Consume,
-            _ => {
-                let Some(shortcut) = binding.resolved() else {
-                    return Decision::Pass;
-                };
-                if layer.is_some_and(|m| !shortcut.modifiers.contains(&m)) {
-                    return Decision::Pass;
-                }
-                Decision::Send(shortcut)
-            }
-        };
+        }
 
         if let Some(tilt) = previous
             && tilt.control == control

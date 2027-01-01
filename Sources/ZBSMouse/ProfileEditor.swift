@@ -216,7 +216,7 @@ struct ProfileEditor: View {
 
     @ViewBuilder private var access: some View {
         if model.profile == Profile.common, model.mouse?.enabled == true,
-            model.mouse?.hasRules(for: Profile.common, available: model.available) == true
+            model.selectedRules?.hasRules(available: model.available) == true
         {
             Section {
                 Label(

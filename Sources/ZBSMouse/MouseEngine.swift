@@ -28,7 +28,8 @@ final class MouseEngine {
     private var port: CFMachPort?
     private var target: Target?
     private var hardware = Hardware()
-    private var config = Configuration(mice: [:])
+    private var profileSource: Configuration?
+    private var profiles: [String: ResolvedProfile] = [:]
     private var router = Router()
     private static let mask = [CGEventType.scrollWheel, .otherMouseDown, .otherMouseUp, .otherMouseDragged]
         .reduce(UInt64.zero) { $0 | (UInt64(1) << $1.rawValue) }
@@ -37,21 +38,32 @@ final class MouseEngine {
         if let port { CFMachPortInvalidate(port) }
         port = nil
         target = nil
+        profileSource = nil
+        profiles.removeAll()
         router = Router()
     }
 
     func update(config: Configuration, hardware: Hardware, paused: Bool) -> State {
         router.reconcileSenders(from: self.hardware.senders, to: hardware.senders)
-        self.config = config
+        let sameDevices = self.hardware.names.keys == hardware.names.keys
         self.hardware = hardware
         guard !paused,
             let app = NSWorkspace.shared.frontmostApplication,
-            let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier,
-            hardware.names.keys.contains(where: { key in
-                guard let mouse = config.mice[key] else { return false }
-                return mouse.enabled && mouse.hasRules(for: id, available: hardware.controls[key] ?? [])
-            })
+            let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier
         else {
+            stop()
+            return .idle
+        }
+        // The periodic permission check must not re-encode all profiles on
+        // the main thread. Always recheck capabilities and permissions below.
+        var active = profiles
+        if target?.bundle != id || profileSource != config || !sameDevices {
+            active = hardware.names.keys.reduce(into: [:]) { result, key in
+                guard let mouse = config.mice[key], mouse.enabled else { return }
+                result[key] = mouse.resolvedProfile(for: id)
+            }
+        }
+        guard active.contains(where: { $0.value.hasRules(available: hardware.controls[$0.key] ?? []) }) else {
             stop()
             return .idle
         }
@@ -62,9 +74,13 @@ final class MouseEngine {
         }
         let next = Target(pid: app.processIdentifier, bundle: id, route: route)
         if target == next, let port, CFMachPortIsValid(port), CGEvent.tapIsEnabled(tap: port) {
+            profileSource = config
+            profiles = active
             return .running(id)
         }
         stop()
+        profileSource = config
+        profiles = active
 
         // Bind to one process. No session-wide tap or keyboard subscription.
         let callback: CGEventTapCallBack = { proxy, type, event, info in
@@ -123,11 +139,11 @@ final class MouseEngine {
             return false
         }
         guard let target, let sender = MouseInput.sender(event), let key = hardware.senders[sender],
-            let mouse = config.mice[key], mouse.enabled,
-            let input = MouseInput(event, sender: sender, reversed: mouse.reverseTilt),
+            let profile = profiles[key],
+            let input = MouseInput(event, sender: sender, reversed: profile.reverseTilt),
             hardware.controls[key]?.contains(input.control) == true
         else { return false }
-        let binding = mouse.binding(input.control, in: target.bundle, modifier: input.modifier)
+        let binding = profile.binding(input.control, modifier: input.modifier)
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == target.pid else { return false }
         let decision = router.route(
             sender: sender, control: input.control, phase: input.phase,

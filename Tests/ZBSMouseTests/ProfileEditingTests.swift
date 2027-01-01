@@ -30,6 +30,24 @@ struct ProfileEditingTests {
         #expect(try file.load() == model.config)
     }
 
+    @Test func editorSnapshotFollowsChangesToDeviceProfileAndRules() throws {
+        var second = Mouse(name: "B")
+        second.profiles[Profile.common] = ["middle": Binding(.paste)]
+        try withMice(second) { model in
+            model.profile = Profile.common
+            model.bind(.middle, to: Binding(.copy), at: model.editTarget)
+            model.profile = Profile.safari
+            #expect(model.selectedRules?.binding(.middle).action == .copy)
+            model.bind(.middle, to: Binding(.passthrough), at: model.editTarget)
+            #expect(model.selectedRules?.hasRules() == false)
+            model.device = b
+            #expect(model.selectedRules?.binding(.middle).action == .paste)
+            model.device = a
+            model.profile = Profile.common
+            #expect(model.selectedRules?.binding(.middle).action == .copy)
+        }
+    }
+
     @Test func disconnectedMouseCannotWriteIntoAllApps() throws {
         try withMice(Mouse(name: "B")) { model in
             let before = model.config
