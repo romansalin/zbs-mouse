@@ -1,10 +1,10 @@
 #!/bin/bash
 # Prepare a feed locally from a reviewed, already published stable ZIP.
-# This script cannot tag, upload, commit or publish anything.
+# This script only writes local files. It creates no tags or releases.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-tag="${1:-}"
-if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || $# != 2 || ! -f "$2" ]]; then
+release_tag="${1:-}"
+if [[ ! "$release_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || $# != 2 || ! -f "$2" ]]; then
     echo "Usage: Scripts/prepare-update.sh vMAJOR.MINOR.PATCH /path/to/tested.zip" >&2
     exit 2
 fi
@@ -14,7 +14,7 @@ tools=$(sparkle_tools)
 work=$(mktemp -d "$PWD/.build/update.XXXXXXXX")
 zip="$work/zbs-mouse-universal.zip"
 cp "$2" "$zip"
-base="https://github.com/romansalin/zbs-mouse/releases/download/$tag/"
+base="https://github.com/romansalin/zbs-mouse/releases/download/$release_tag/"
 curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
     "${base}SHA256SUMS" -o "$work/SHA256SUMS"
 expected=$(awk '$2 == "zbs-mouse-universal.zip" {print $1}' "$work/SHA256SUMS")
@@ -23,7 +23,7 @@ if [[ "$actual" != "$expected" ]]; then
     echo "Refusing to sign a ZIP different from the published release." >&2
     exit 1
 fi
-verify_update_archive "$zip" "$tag"
+verify_update_archive "$zip" "$release_tag"
 account=dev.romansalin.zbs-mouse
 "$tools/generate_appcast" --account "$account" --maximum-deltas 0 \
     --download-url-prefix "$base" -o "$work/appcast.xml" "$work"

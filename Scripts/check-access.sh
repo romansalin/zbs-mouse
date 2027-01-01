@@ -5,10 +5,6 @@ cd "$(dirname "$0")/.."
 # LaunchServices checks the app's own identity. Starting the executable
 # directly can instead report the calling terminal's permissions.
 app=".build/ZBS Mouse Debug.app"
-if [[ "${1:-}" == "--test" ]]; then
-    app=".build/ZBS Mouse Test.app"
-    shift
-fi
 if [[ ! -d "$app" ]]; then
     echo "Build $app before checking its permissions." >&2
     exit 1

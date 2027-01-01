@@ -1,10 +1,10 @@
 #!/bin/bash
-# Cross-build the Rust preview from a Mac. See docs/desktop-preview.md for setup.
+# Build Linux and Windows binaries from a Mac. See docs/development.md for setup.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 cross=$PWD/.build/cross
-out=$PWD/.build/preview
+out=$PWD/.build/desktop
 mkdir -p "$out"
 export PATH="$cross/tools/bin:$cross/zig-python/ziglang:$PATH"
 export CARGO_TARGET_DIR="$PWD/target"
@@ -14,7 +14,7 @@ fi
 
 require_tool() {
     if ! command -v "$1" >/dev/null; then
-        echo "Missing $1. See docs/desktop-preview.md for cross-build setup." >&2
+        echo "Missing $1. See docs/development.md for cross-build setup." >&2
         exit 1
     fi
 }
@@ -38,7 +38,7 @@ case "${1:-}" in
         export PKG_CONFIG_LIBDIR_x86_64_unknown_linux_gnu="$cross/sysroot/amd64"
         for arch in arm64 amd64; do
             if [[ ! -f "$cross/sysroot/$arch/fontconfig.pc" ]]; then
-                echo "Missing Linux $arch fontconfig. See docs/desktop-preview.md." >&2
+                echo "Missing Linux $arch fontconfig. See docs/development.md." >&2
                 exit 1
             fi
         done

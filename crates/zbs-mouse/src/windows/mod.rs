@@ -388,11 +388,10 @@ pub fn run(session: Session, ready: impl FnOnce()) -> Result<()> {
 }
 
 pub fn probe(info: DeviceInfo, stop: Arc<AtomicBool>) -> Result<()> {
-    let (tx, rx) = mpsc::sync_channel::<(u32, u32)>(256);
-    let (done, drained) = mpsc::channel();
-    let output_stop = stop.clone();
-    std::thread::spawn(move || {
-        let print_events = || -> io::Result<()> {
+    probe_output(
+        stop,
+        |tx, stop| pump(Mode::Probe(tx), stop, || {}),
+        move |rx| {
             let mut out = io::stdout().lock();
             writeln!(out, "{} (read only)", info.name)?;
             for (msg, data) in rx {
@@ -403,18 +402,8 @@ pub fn probe(info: DeviceInfo, stop: Arc<AtomicBool>) -> Result<()> {
                 }
             }
             Ok(())
-        };
-        let result = print_events();
-        output_stop.store(true, Ordering::Relaxed);
-        let _ = done.send(result);
-    });
-    pump(Mode::Probe(tx), stop, || {})?;
-    // After unhooking, allow a normal diagnostic stream to drain. A blocked
-    // reader cannot keep the process running past its requested time limit.
-    if let Ok(result) = drained.recv_timeout(Duration::from_millis(100)) {
-        result?;
-    }
-    Ok(())
+        },
+    )
 }
 
 #[cfg(test)]

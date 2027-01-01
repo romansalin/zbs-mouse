@@ -1,4 +1,4 @@
-//! The CLI and GUI use the same engine. Only an explicit start enables input remapping.
+//! The CLI and the settings window use the same platform input engine.
 use anyhow::{Context, Result, bail, ensure};
 use std::{
     env, fs,
@@ -17,14 +17,20 @@ mod platform;
 #[cfg(windows)]
 #[path = "windows/mod.rs"]
 mod platform;
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(target_os = "macos")]
+#[path = "macos/mod.rs"]
+mod platform;
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 #[path = "unsupported.rs"]
 mod platform;
 
 #[cfg(feature = "ui")]
 mod ui;
 
-#[derive(Debug, Clone, PartialEq)]
+#[cfg(any(test, all(feature = "ui", not(target_os = "macos"))))]
+mod feed;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct DeviceInfo {
     path: String,
     id: String,
@@ -39,11 +45,35 @@ struct Session {
     stop: Arc<AtomicBool>,
 }
 
+// Quartz and the Windows mouse hook must never wait on a terminal or pipe.
+// A full queue only drops diagnostics, never the original input event.
+#[cfg(any(target_os = "macos", windows))]
+fn probe_output<T: Send + 'static>(
+    stop: Arc<AtomicBool>,
+    capture: impl FnOnce(std::sync::mpsc::SyncSender<T>, Arc<AtomicBool>) -> Result<()>,
+    write: impl FnOnce(std::sync::mpsc::Receiver<T>) -> std::io::Result<()> + Send + 'static,
+) -> Result<()> {
+    use std::sync::mpsc;
+    let (tx, rx) = mpsc::sync_channel(256);
+    let (done, drained) = mpsc::channel();
+    let output_stop = stop.clone();
+    std::thread::spawn(move || {
+        let result = write(rx);
+        output_stop.store(true, Ordering::Relaxed);
+        let _ = done.send(result);
+    });
+    capture(tx, stop)?;
+    if let Ok(result) = drained.recv_timeout(Duration::from_millis(100)) {
+        result?;
+    }
+    Ok(())
+}
+
 const MANUAL_WARNING: &str =
     "Held keys can change a shortcut. Release Ctrl, Alt, Shift and Super before clicking.";
 
 fn automatic_focus() -> bool {
-    cfg!(windows)
+    cfg!(any(windows, target_os = "macos"))
         || (cfg!(target_os = "linux")
             && env::var_os("DISPLAY").is_some()
             && env::var_os("WAYLAND_DISPLAY").is_none()
@@ -97,8 +127,12 @@ impl Session {
             None if !auto || mouse.profiles.len() == 1 => Some(COMMON.into()),
             None => None,
         };
+        #[cfg(target_os = "macos")]
+        let supported = platform::engine::has_rules(mouse, &device.controls, profile.as_deref());
+        #[cfg(not(target_os = "macos"))]
+        let supported = mouse.has_rules_for(&device.controls, profile.as_deref(), auto);
         ensure!(
-            mouse.has_rules_for(&device.controls, profile.as_deref(), auto),
+            supported,
             "Choose a supported action for this mouse and profile before starting."
         );
         Ok(Self {
@@ -136,12 +170,15 @@ Options:
 fn default_config() -> Result<PathBuf> {
     #[cfg(windows)]
     let dir = PathBuf::from(env::var_os("APPDATA").context("APPDATA is unset")?);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    return platform::config_path();
+    #[cfg(not(any(windows, target_os = "macos")))]
     let dir = env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| env::var_os("HOME").map(|p| PathBuf::from(p).join(".config")))
         .context("Set HOME or pass --config")?;
+    #[cfg(not(target_os = "macos"))]
     Ok(dir.join("zbs-mouse").join("config.json"))
 }
 
@@ -168,6 +205,19 @@ fn main() -> Result<()> {
         None | Some("--config") => "ui".to_owned(),
         _ => args.next().unwrap(),
     };
+    #[cfg(target_os = "macos")]
+    if command == "--check-access" {
+        let bundle = args.next().context("Provide a bundle identifier")?;
+        ensure!(args.next().is_none(), "Specify one application");
+        platform::check_access(&bundle);
+        return Ok(());
+    }
+    #[cfg(all(feature = "ui", debug_assertions))]
+    if command == "--snapshots" {
+        let dir = args.next().context("Provide an output directory")?;
+        ensure!(args.next().is_none(), "Specify a single directory");
+        return ui::snapshots::capture(PathBuf::from(dir));
+    }
     ensure!(
         cfg!(feature = "ui") || command != "ui",
         "Settings are unavailable in the command-line build. Use --help to list commands."
@@ -207,9 +257,13 @@ fn main() -> Result<()> {
             let all = platform::devices()?;
             for d in &all {
                 println!(
-                    "{}  {}  {}  {}",
+                    "{}{}  {}  {}",
                     d.path,
-                    d.id,
+                    if d.id == d.path {
+                        String::new()
+                    } else {
+                        format!("  {}", d.id)
+                    },
                     d.name,
                     d.controls
                         .iter()
@@ -228,7 +282,7 @@ fn main() -> Result<()> {
         _ => bail!("Unknown command {command}\n{}", help()),
     }
     let stop = Arc::new(AtomicBool::new(false));
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     if matches!(command.as_str(), "probe" | "run") {
         platform::handle_signals(&stop)?;
     }

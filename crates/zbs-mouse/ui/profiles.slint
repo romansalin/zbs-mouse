@@ -1,0 +1,273 @@
+import { ComboBox, ListView, ScrollView, CheckBox } from "std-widgets.slint";
+import { View, Sheet, RuleRow } from "model.slint";
+import { Theme, Label, Symbol, Clickable, Tool, Toggle, SectionTitle, Card, Separator } from "controls.slint";
+
+export component Sidebar inherits Rectangle {
+    background: Theme.sidebar;
+    VerticalLayout {
+        padding-top: 8px; padding-bottom: 6px;
+        HorizontalLayout { cross-axis-alignment: center;
+            padding-left: 14px; padding-right: 10px; height: 32px;
+            Label { text: View.t("Profiles"); font-size: 12px; font-weight: 600; color: Theme.secondary; }
+            Tool {
+                width: 32px; icon: View.icons.panel; label: View.t("Hide sidebar");
+                enabled: !View.modal;
+                clicked => { View.sidebar = false; }
+            }
+        }
+        ListView {
+            for profile[i] in View.profiles : Rectangle {
+                height: 40px;
+                item := Clickable {
+                    x: 9px; height: 38px; width: parent.width - 18px;
+                    label: profile.name;
+                    accessible-role: list-item;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: self.selected;
+                    selected: !View.settings && i == View.profile-index;
+                    enabled: !View.modal && !View.active;
+                    clicked => { View.pick-profile(i); }
+                    HorizontalLayout { cross-axis-alignment: center;
+                        padding-left: 9px; padding-right: 8px; spacing: 10px;
+                        if profile.icon.width > 0 : Image {
+                            source: profile.icon; width: 21px; height: 21px; image-fit: contain;
+                        }
+                        if profile.icon.width == 0 : Symbol {
+                            source: i == 0 ? View.icons.sliders : View.icons.app;
+                            size: 19px; tint: item.selected ? #fff : Theme.text;
+                        }
+                        Label {
+                            text: profile.name; color: item.selected ? #fff : Theme.text;
+                            font-weight: item.selected ? 600 : 400;
+                        }
+                    }
+                }
+            }
+        }
+        Separator {}
+        HorizontalLayout { cross-axis-alignment: center;
+            height: 44px; padding-left: 5px; padding-right: 5px;
+            Tool {
+                icon: View.icons.plus; text: View.t("Add app");
+                enabled: View.editable; clicked => { View.add(); }
+            }
+            Tool {
+                width: 34px; label: View.t("Remove profile"); icon: View.icons.minus;
+                enabled: View.editable && View.profile-index > 0 && !View.settings;
+                clicked => { View.open-sheet(Sheet.remove, -1); }
+            }
+        }
+        Separator {}
+        Rectangle {
+            height: 44px;
+            Tool {
+                x: 6px; width: parent.width - 12px; height: 34px;
+                icon: View.icons.gear; text: View.t("Settings…");
+                selected: View.settings; enabled: !View.modal;
+                clicked => { View.settings = !View.settings; }
+            }
+        }
+    }
+    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.separator; }
+}
+
+component MouseBar inherits Rectangle {
+    height: 72px;
+    VerticalLayout {
+        x: 0px; width: root.width; height: root.height;
+        HorizontalLayout { cross-axis-alignment: center;
+            height: 71px; padding-left: 18px; padding-right: 20px; spacing: 10px;
+            if !View.sidebar: Tool {
+                width: 32px; label: View.t("Show sidebar"); icon: View.icons.panel;
+                enabled: !View.modal; clicked => { View.sidebar = true; }
+            }
+            Symbol { size: 38px; source: View.icons.mouse; tint: Theme.accent; }
+            VerticalLayout {
+                horizontal-stretch: 1; alignment: center; spacing: 3px;
+                if View.devices.length == 1 : Label {
+                    text: View.devices[0]; font-size: 15px; font-weight: 600; height: 20px;
+                }
+                if View.devices.length > 1 : ComboBox {
+                    model: View.devices; current-index <=> View.device-index;
+                    enabled: View.editable;
+                    selected => { View.pick-device(self.current-index); }
+                }
+                if View.devices.length == 0 : Label {
+                    text: View.t("Connect a mouse to get started."); wrap: word-wrap;
+                }
+                Label {
+                    text: View.detected >= 0 && View.detected < View.rows.length ? View.rows[View.detected].label
+                        + (View.rows[View.detected].original != "" ? " · " + View.rows[View.detected].original : "") : View.device-hint;
+                    color: View.detected >= 0 ? Theme.link : Theme.secondary; font-size: 12px; height: 17px;
+                }
+            }
+            if View.has-tilt : Tool {
+                width: 34px; icon: View.icons.sliders;
+                label: View.t("Reverse tilt directions"); enabled: View.editable;
+                selected: View.reversed;
+                clicked => { View.open-sheet(Sheet.mouse, -1); }
+            }
+            if View.devices.length > 0 && root.width > 480px : Label {
+                text: View.t("Enabled"); width: self.preferred-width; horizontal-alignment: right;
+            }
+            if View.devices.length > 0 : Toggle {
+                label: View.t("Enabled"); checked: View.mouse-enabled;
+                enabled: View.editable; clicked => { View.enable-mouse(); }
+            }
+        }
+        Separator {}
+    }
+}
+
+component ModifierBar inherits Card {
+    height: 42px;
+    HorizontalLayout { cross-axis-alignment: center;
+        padding-left: 11px; padding-right: 9px; spacing: 8px;
+        Label { text: View.t("While holding"); }
+        Rectangle {
+            height: 26px; border-radius: 7px;
+            width: min(root.width - 110px, View.mac ? 240px : 285px);
+            background: Theme.field;
+            HorizontalLayout { cross-axis-alignment: center;
+                for mod[i] in View.modifiers : Clickable {
+                    height: 25px; label: View.modifier-name(i); selected: i == View.layer-index; enabled: View.editable;
+                    accessible-checkable: true; accessible-checked: self.selected;
+                    border-radius: 6px;
+                    clicked => { View.pick-layer(i); }
+                    Label {
+                        text: mod; horizontal-alignment: center;
+                        font-weight: i == View.layer-index ? 600 : 400;
+                        color: i == View.layer-index ? #fff : Theme.text;
+                        font-size: View.mac && i > 0 ? 16px : 12px;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Mapping inherits Rectangle {
+    in property <RuleRow> rule;
+    in property <int> index;
+    height: (rule.first ? 55px : 0px) + 49px;
+    if root.rule.first: SectionTitle {
+        x: 10px; y: 19px; width: parent.width - 20px; text: root.rule.section;
+    }
+    Rectangle {
+        y: parent.height - self.height; height: 49px;
+        background: root.index == View.detected ? Theme.accent.transparentize(68%) : Theme.panel;
+        border-top-left-radius: root.rule.first ? 12px : 0px;
+        border-top-right-radius: root.rule.first ? 12px : 0px;
+        border-bottom-left-radius: root.rule.last ? 12px : 0px;
+        border-bottom-right-radius: root.rule.last ? 12px : 0px;
+        animate background { duration: 110ms; }
+        if !root.rule.first : Rectangle {
+            x: 11px; width: parent.width - 22px; y: 0px; height: 1px;
+            background: Theme.separator;
+        }
+        HorizontalLayout { cross-axis-alignment: center;
+            padding-left: 5px; padding-right: 7px; spacing: 6px;
+            rename := Clickable {
+                label: View.t("Rename…") + " " + root.rule.label;
+                height: 35px; enabled: View.editable;
+                clicked => { View.open-sheet(Sheet.rename, root.index); }
+                HorizontalLayout { cross-axis-alignment: center;
+                    padding-left: 6px; padding-right: 4px; spacing: 8px;
+                    Symbol { source: root.rule.icon == 0 ? View.icons.left :
+                        root.rule.icon == 1 ? View.icons.right :
+                        root.rule.icon == 2 ? View.icons.wheel : View.icons.button; size: 16px; }
+                    VerticalLayout {
+                        horizontal-stretch: 0; alignment: center;
+                        Label { text: root.rule.label; }
+                        if root.rule.original != "" : Label { text: root.rule.original; color: Theme.secondary; font-size: 11px; }
+                    }
+                    Symbol { source: View.icons.pencil; size: 12px; tint: rename.hovered ? Theme.link : Theme.secondary; }
+                    Rectangle {}
+                }
+            }
+            Label {
+                text: root.rule.shortcut; horizontal-alignment: right; color: Theme.secondary;
+                font-size: 12px; horizontal-stretch: 0; max-width: root.width * 0.31;
+            }
+            select := Clickable {
+                height: 36px; width: min(220px, root.width * 0.39); enabled: View.editable;
+                label: root.rule.label + " · " + root.rule.action;
+                clicked => { View.open-sheet(Sheet.actions, root.index); }
+                HorizontalLayout { cross-axis-alignment: center;
+                    padding-right: 9px; padding-left: 6px; spacing: 10px;
+                    Label {
+                        text: root.rule.action; horizontal-alignment: right;
+                        color: root.rule.inherited ? Theme.secondary : Theme.text;
+                    }
+                    Rectangle {
+                        height: 20px; width: 20px; border-radius: 10px;
+                        background: select.hovered ? Theme.accent : Theme.field;
+                        Symbol { source: View.icons.down; size: 13px; tint: select.hovered ? #fff : Theme.text; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component Profiles inherits Rectangle {
+    VerticalLayout {
+        x: 0px; width: root.width; height: root.height;
+        MouseBar {}
+        if View.permission != "" : Rectangle {
+            background: Theme.panel;
+            VerticalLayout {
+                padding-top: 10px; padding-bottom: 6px; padding-left: 18px; padding-right: 18px; spacing: 4px;
+                Label { text: View.permission; wrap: word-wrap; font-size: 12px; }
+                if View.profile-index > 0 : HorizontalLayout {
+                    alignment: start;
+                    if View.requestable : Tool {
+                        text: View.t("Request access"); tint: Theme.link;
+                        enabled: !View.modal; clicked => { View.request(); }
+                    }
+                    if !View.requestable : Tool {
+                        text: View.t("Show in Finder"); tint: Theme.link;
+                        enabled: !View.modal; clicked => { View.reveal-app(); }
+                    }
+                    Tool {
+                        text: View.t("System Settings…"); tint: Theme.link;
+                        enabled: !View.modal; clicked => { View.permissions(); }
+                    }
+                }
+            }
+        }
+        scroll := ScrollView {
+            VerticalLayout {
+                width: scroll.visible-width;
+                padding: root.width < 520px ? 12px : 20px;
+                alignment: start;
+                if View.auto-focus && View.devices.length > 0 : ModifierBar {}
+                if !View.auto-focus: Label {
+                    text: View.manual-warning; wrap: word-wrap; color: Theme.secondary;
+                }
+                for row[i] in View.rows : Mapping {
+                    rule: row; index: i;
+                    private property <bool> detected: i == View.detected;
+                    changed detected => {
+                        if self.detected { self.ensure-visible(ScrollBehavior.smooth); }
+                    }
+                }
+                if View.rows.length == 0 && View.devices.length > 0: Label {
+                    height: 70px; wrap: word-wrap;
+                    text: View.mac ? (View.disconnected ? View.t("Disconnected") : View.t("Try the middle or side buttons in this window to detect controls.")) : View.t("No supported buttons detected.");
+                }
+                if View.linux && View.devices.length > 0 : Label {
+                    text: View.t("Shortcuts use US key positions. Check your keyboard layout before editing files.");
+                    wrap: word-wrap; font-size: 12px; color: Theme.secondary;
+                }
+                if !View.mac && View.auto-focus && View.devices.length > 0 : Rectangle {
+                    height: 50px;
+                    CheckBox {
+                        enabled: View.editable; checked <=> View.fixed-profile;
+                        text: View.t("Always use this profile");
+                    }
+                }
+            }
+        }
+    }
+}

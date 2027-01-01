@@ -1,9 +1,6 @@
 .build/
 /target/
-.swiftpm/
 .DS_Store
-*.xcuserstate
-xcuserdata/
 .vscode/*
 !/.vscode/launch.json
 !/.vscode/tasks.json

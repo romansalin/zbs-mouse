@@ -4,79 +4,51 @@
 
 **同一只鼠标，每个应用都能有自己的用法。**
 
-在 Safari 里按下滚轮，新建一个标签页。切换到 iTerm2，再按一下就能把窗格一分为二。你切换应用时，ZBS Mouse 会自动切换配置。
+在浏览器里按下滚轮，新建一个标签页。切换到编辑器，同一个按键就能用来查找文字。你还可以为侧键和横向滚动指定操作。左右键和上下滚动照常工作。
 
-- **继续用你喜欢的鼠标。** 不限品牌，只要 macOS 能识别，就可以设置第 3 到第 32 号按键。
-- **保留原来的操作习惯。** 左右键和上下滚动照常工作。
-- **由你决定授权范围。** 在 macOS 27.3 及更高版本中，可以只允许 ZBS Mouse 控制 Safari。
-- **安装后约占 5 MB。** 用 Swift 编写的开源 Mac 原生应用。
+**[下载 ZBS Mouse](https://github.com/romansalin/zbs-mouse/releases)** · [从源码构建](docs/README.zh-CN.md#开发) · [MIT 许可证](LICENSE)
 
-**[下载 macOS 版](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [安装指南](docs/README.zh-CN.md#安装) · [从源码构建](docs/README.zh-CN.md#开发)
+| 安装 | 规则适用范围 | 如何选择配置 |
+| --- | --- | --- |
+| [macOS 14 及更高版本](docs/README.zh-CN.md#macos) · Apple 芯片和 Intel | 每种型号单独设置 | 跟随已授权的前台应用 |
+| [Windows](docs/README.zh-CN.md#windows) · ARM64 和 x64 | 所有鼠标共用规则 | 跟随前台应用或手动选择 |
+| [Linux](docs/README.zh-CN.md#linux) · ARM64 和 x64 | 每次选择一个设备 | X11 可自动或手动切换，Wayland 需手动选择 |
 
-macOS 14 及以上版本 · 支持 Apple 芯片和 Intel · [MIT 许可证](LICENSE)
-
-[配置示例](#两个侧键加一个滚轮能做什么) · [隐私与安全](#隐私与安全) · [设置第一个按键](#从一个按键开始)
-
-![Safari 配置示例。按下滚轮新建标签页，横向滚动切换标签页](docs/images/profile-sidebar-zh-Hans.png)
-
-## 两个侧键加一个滚轮，能做什么？
-
-不妨试试下面这套配置。
-
-| 按键 | Safari | iTerm2 | VS Code |
-| --- | --- | --- | --- |
-| 按键 4 | 后退 | 上一个窗格 | 返回上一个代码位置 |
-| 按键 5 | 前进 | 下一个窗格 | 前进到下一个代码位置 |
-| 按下滚轮 | 新建标签页 | 分割窗格 | 显示终端 |
-| ⌥ + 按下滚轮 | 重新打开关闭的标签页 | 在新标签页中启动会话 | 打开命令面板 |
-
-先为 VS Code 添加配置，再[保存自定义快捷键](docs/README.zh-CN.md#自定义快捷键)。例如，把 [⇧⌘P](https://code.visualstudio.com/shortcuts/keyboard-shortcuts-macos.pdf) 命名为“命令面板”，下次就能直接按名称选择。
-
-也可以先设置通用规则，再[为个别应用设例外](docs/README.zh-CN.md#配置)。例如，在所有已授权的应用中按住 Option 并按下滚轮来拷贝，唯独在 iTerm2 中保留原来的操作。
-
-如果首次设置时 ZBS Mouse 检测到鼠标支持**横向滚动**，它会将左右滚动设为在 Safari、Chrome 和 iTerm2 中切换标签页。ZBS Mouse 只为已安装的应用创建预设。其他按键的用途由你决定。
-
-## 到底哪个是按键 5？
-
-我们也猜不出来。毕竟，鼠标厂商很少把编号印在按键上。🙂
-
-打开**鼠标配置…**，把指针移到窗口内，按一下鼠标上的附加按键。对应的行会高亮显示。点按铅笔图标，给它起个名字，比如“拇指键”。这款鼠标的所有配置都会沿用这个名字。
-
-**测试按键无需授权。**
-
-## 隐私与安全
-
-**我只想用个“后退”键，为什么要把整台 Mac 的控制权交给鼠标？**
-
-ZBS Mouse 就是从这个问题开始的。
-
-在 macOS 27.3 及更高版本中，即使只是滚动页面或后退一页，[罗技也建议](https://support.logi.com/hc/en-001/articles/1500005514962-Logi-Options-permissions-on-macOS)允许 Logi Options+ 绕过系统保护。[Apple 说明](https://support.apple.com/zh-cn/guide/mac-help/mchl211c911f/27/mac/27)，获得这项权限的应用可以看到所有窗口，还能捕获每一次按键输入。
-
-**在相同版本的 macOS 上，你可以指定 ZBS Mouse 能控制哪些应用。** 只想在 Safari 里用侧键？那就[只授权它控制 Safari](docs/README.zh-CN.md#权限)。
-
-在更早的 macOS 版本中，发送快捷键需要系统级的“辅助功能”权限。
-
-## 你的数据去了哪里？
-
-[配置保存在你的 Mac 上](docs/README.zh-CN.md#隐私)。ZBS Mouse 会识别当前使用的应用，并向它发送你设定的快捷键。例如，把某个按键设为“拷贝”后，按下它，当前应用就会收到 ⌘C。ZBS Mouse 本身不会读取剪贴板。
-
-- 无需注册账号。应用不做云同步，也不收集使用统计数据。
-- ZBS Mouse 不监听键盘输入，也不录制屏幕。
-- [自动检查更新](docs/README.zh-CN.md#更新)默认关闭。
-
-可以直接查看源码，了解 ZBS Mouse [如何检查权限](Sources/ZBSMouse/Access.swift)以及[处理哪些输入事件](Sources/ZBSMouse/MouseEngine.swift)。
+![macOS 上的 Safari 配置。按下滚轮新建标签页，横向滚动切换标签页](docs/images/profile-sidebar-zh-Hans.png)
 
 ## 从一个按键开始
 
-1. [安装 ZBS Mouse](docs/README.zh-CN.md#安装) 并打开应用。
-2. 从菜单栏选择**鼠标配置…**。
-3. 在侧栏中[选择 Safari](docs/README.zh-CN.md#在-safari-中新建标签页)。把指针移到配置窗口内，按下滚轮。
-4. 在高亮显示的那一行选择**标签页 → 新建标签页**。
-5. [允许 ZBS Mouse 控制 Safari](docs/README.zh-CN.md#权限)。
+1. 打开 ZBS Mouse，选择鼠标。Windows 上会显示**所有 Windows 鼠标**。
+2. 在**所有应用**中找到**按下滚轮**，选择**新建标签页**。
+3. 在 Windows 和 Linux 上，单击**保存并启动**。在 macOS 上，选择浏览器配置并[检查权限](docs/README.zh-CN.md#权限)。macOS 会立即保存更改。
+4. 在浏览器页面的空白处按下滚轮，应该会打开一个新标签页。
 
-切换到 Safari，按一下滚轮，就会打开一个新标签页。
+在 Windows 和 Linux 上，修改规则或重命名按键前，请先单击**停止**。
 
-剩下的按键，你打算怎么用？
+**只想在浏览器中打开标签页？** 在 macOS、Windows 和 X11 上，[添加浏览器配置](docs/README.zh-CN.md#添加或移除配置方案)，在其中指定**新建标签页**。在**所有应用**中把按下滚轮的操作改回**系统默认**。在 Windows 和 X11 上，保持**始终使用此配置**未选中，然后单击**保存并启动**。
+
+在 Wayland 上，先停止映射，选择所需配置，再启动映射。当前配置会应用于所有前台窗口，直到你停止映射或切换配置。
+
+## 还能怎么设置？
+
+| 按键 | 浏览器 | 代码编辑器 |
+| --- | --- | --- |
+| 按键 4 | 后退 | 撤销 |
+| 按键 5 | 前进 | 重做 |
+| 按下滚轮 | 新建标签页 | 查找 |
+| 向左或向右滚动 | 切换标签页 | 用自定义快捷键切换文件 |
+
+你可以从[操作列表](docs/actions.md)中选择，也可以[保存自定义快捷键](docs/README.zh-CN.md#自定义快捷键)。例如，打开 VS Code 命令面板在 macOS 上用 ⇧⌘P，在 Windows 和 Linux 上用 Ctrl+Shift+P。
+
+**哪个是按键 5？** 在 macOS 上，把指针移到配置窗口内，按下侧键，对应的行就会高亮显示。在 Windows 和 Linux 上，可以用 [`probe`](docs/development.md#configuration-and-cli) 确认按键。单击铅笔图标，给按键[起个名字](docs/README.zh-CN.md#重命名按键)，比如“拇指下方”。这只鼠标的所有配置都会显示这个名称。
+
+## 数据存放在哪里？
+
+配置保存在本机。无需注册账号。应用不做云同步，也不收集使用统计数据。选择“拷贝”时，ZBS Mouse 会发送 ⌘C 或 Ctrl+C，不读取剪贴板。
+
+ZBS Mouse 不录制屏幕，也不监听你输入的内容。在 macOS 27.3 及更高版本中，可以只授权指定的应用。Windows 的鼠标钩子会处理所有鼠标，Linux 只处理你选定的设备。[了解各系统如何处理输入](docs/README.zh-CN.md#隐私)。
+
+[自动检查更新](docs/README.zh-CN.md#更新)默认关闭。
 
 ---
 

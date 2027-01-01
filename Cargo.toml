@@ -1,12 +1,14 @@
 [workspace]
-members = ["crates/zbs-core", "crates/zbs-core-ffi", "crates/zbs-mouse"]
+members = ["crates/zbs-core", "crates/zbs-mouse"]
 resolver = "3"
 
 [workspace.package]
 edition = "2024"
-version = "0.1.0"
+version = "0.4.0-beta.1"
 license = "MIT"
 
 [profile.release]
 strip = true
 lto = "thin"
+opt-level = "s"
+codegen-units = 1

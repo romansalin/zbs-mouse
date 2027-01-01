@@ -6,7 +6,9 @@ license.workspace = true
 
 [features]
 default = ["ui"]
-ui = ["dep:slint", "dep:slint-build"]
+ui = ["dep:slint", "dep:slint-build", "dep:block2", "dep:objc2-service-management",
+    "dep:base64", "dep:ed25519-dalek", "dep:png", "dep:objc2-uniform-type-identifiers", "dep:webbrowser",
+    "dep:serde", "dep:serde_json", "dep:tempfile", "dep:lucide-static-svg"]
 
 [build-dependencies]
 slint-build = { version = "1.19.1", optional = true }
@@ -14,17 +16,63 @@ slint-build = { version = "1.19.1", optional = true }
 [dependencies]
 zbs-core = { path = "../zbs-core" }
 anyhow = "1"
-slint = { version = "1.19.1", optional = true, default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+slint = { version = "1.19.1", optional = true, default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2"] }
+png = { version = "0.18", optional = true }
+webbrowser = { version = "1.2", optional = true }
+tempfile = { version = "3", optional = true }
+
+[target.'cfg(not(target_os="macos"))'.dependencies]
+base64 = { version = "0.23", optional = true }
+ed25519-dalek = { version = "2.2", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+lucide-static-svg = { version = "=1.98.0", optional = true }
+
+[dev-dependencies]
+resvg = { version = "0.49", default-features = false }
+tempfile = "3"
+base64 = "0.23"
+ed25519-dalek = "2.2"
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+libc = "0.2"
+signal-hook = "0.3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = { version = "0.6.2", optional = true }
+objc2-service-management = { version = "0.3.2", optional = true, default-features = false, features = [
+    "std", "objc2", "objc2-foundation", "SMAppService",
+] }
+objc2 = "0.6.5"
+objc2-uniform-type-identifiers = { version = "0.3.2", optional = true }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "std", "block2", "libc", "objc2-core-graphics", "NSApplication", "NSEvent",
+    "NSRunningApplication", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep",
+    "NSOpenPanel", "NSSavePanel", "NSPanel", "NSWindow", "NSResponder",
+    "NSMenu", "NSMenuItem", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton",
+    "NSControl", "NSView", "NSCell", "NSGraphics", "NSGraphicsContext", "NSFontDescriptor", "NSColor", "objc2-uniform-type-identifiers",
+] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = [
+    "std", "CFData", "CFDate", "CFDictionary", "CFMachPort", "CFNumber", "CFRunLoop", "CFString",
+] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = [
+    "std", "libc", "CGEvent", "CGEventSource", "CGEventTypes", "CGRemoteOperation",
+    "CGBitmapContext", "CGContext", "CGColorSpace", "CGImage",
+] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSFileManager", "NSLocale", "NSString", "NSURL",
+    "NSAppleEventDescriptor", "NSAppleEventManager", "NSUserDefaults", "NSValue", "NSError", "NSNotification",
+    "NSOperation", "block2", "NSObject", "NSGeometry", "NSProcessInfo", "objc2-core-services",
+] }
+objc2-io-kit = { version = "0.3.2", default-features = false, features = ["std", "libc"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 evdev = "0.13.2"
-libc = "0.2"
 x11rb = "0.13"
-signal-hook = "0.3"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = [
-    "Win32_Foundation", "Win32_System_Threading", "Win32_System_LibraryLoader",
+    "Win32_Foundation", "Win32_Globalization", "Win32_System_Threading", "Win32_System_LibraryLoader",
     "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Input",
     "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_Console",
 ] }

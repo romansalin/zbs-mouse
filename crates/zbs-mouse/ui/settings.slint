@@ -1,17 +1,10 @@
-import { AboutSlint, Button, CheckBox, ComboBox, LineEdit, ListView, Palette } from "std-widgets.slint";
-
-export struct RuleRow {
-    label: string,
-    shortcut: string,
-    choice: int,
-}
-
-component Caption inherits Text {
-    font-size: 12px;
-    font-weight: 600;
-    color: Palette.foreground.transparentize(32%);
-    vertical-alignment: center;
-}
+import { Button, Palette } from "std-widgets.slint";
+import { View, Sheet, ProfileRow, RuleRow, Choice, Symbols } from "model.slint";
+import { Theme, Label, Tool, Separator } from "controls.slint";
+import { Sidebar, Profiles } from "profiles.slint";
+import { Preferences } from "preferences.slint";
+import { Dialogs } from "dialogs.slint";
+export { View, Sheet, ProfileRow, RuleRow, Choice, Symbols }
 
 export component LoadError inherits Window {
     title: "ZBS Mouse";
@@ -21,275 +14,81 @@ export component LoadError inherits Window {
     in property <string> message;
     VerticalLayout {
         padding: 22px; spacing: 14px;
-        Text { text: "Cannot open settings"; font-weight: 600; font-size: 18px; }
+        Text { text: "ZBS Mouse"; font-weight: 600; font-size: 18px; }
         Text { text: root.message; wrap: word-wrap; overflow: elide; }
-        Text { text: "Check the file and reopen ZBS Mouse. No changes were saved."; wrap: word-wrap; }
-        Button { text: "Close"; primary: true; clicked => { root.hide(); } }
+        Button { text: "OK"; primary: true; clicked => { root.hide(); } }
     }
 }
 
 export component Settings inherits Window {
+    public function set-dark(dark: bool) {
+        Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
+    }
     title: "ZBS Mouse";
     icon: @image-url("../../../Resources/Mouse.svg");
-    min-width: 752px;
-    min-height: 488px;
-    preferred-width: 920px;
-    preferred-height: 622px;
-    background: Palette.background;
-    default-font-size: 14px;
-    in property <[string]> devices;
-    in property <[string]> profiles;
-    in property <[string]> actions;
-    in property <[RuleRow]> rows;
-    in property <string> status;
-    in property <string> manual-warning;
-    in property <string> device-id;
-    in property <string> app-example;
-    in property <int> profile-index;
-    in property <bool> active;
-    in property <bool> dirty;
-    in property <bool> has-tilt;
-    in property <bool> auto-focus;
-    in property <bool> has-modifiers;
-    in property <bool> physical-keys;
-    in-out property <int> device-index: 0;
-    in-out property <int> layer-index: 0;
-    in-out property <bool> reversed;
-    in-out property <bool> mouse-enabled;
-    in-out property <bool> confirm-close;
-    out property <bool> editing-shortcut: root.custom-index >= 0;
-    in-out property <bool> fixed-profile;
-    private property <bool> about;
-    private property <int> custom-index: -1;
-    private property <bool> editable: !root.active && !root.confirm-close && !root.editing-shortcut && root.devices.length > 0;
-    callback refresh();
-    callback pick-device(int);
-    callback pick-profile(int);
-    callback pick-layer(int);
-    callback add-profile(string);
-    callback remove-profile();
-    callback map-button(int, int);
-    callback custom-shortcut(int, string) -> bool;
-    callback reverse-tilt(bool);
-    callback enable-mouse(bool);
-    callback discard-and-close();
-    callback save();
-    callback toggle();
-
-    HorizontalLayout {
-        spacing: 0px;
-        Rectangle {
-            width: 222px;
-            background: Palette.alternate-background;
-            VerticalLayout {
-                padding: 14px;
-                spacing: 10px;
-                HorizontalLayout {
-                    height: 54px; spacing: 7px;
-                    Image { source: root.icon; width: 38px; image-fit: contain; }
-                    Text { text: "ZBS Mouse"; font-weight: 700; font-size: 18px; vertical-alignment: center; }
-                }
-                Caption { text: "Profiles"; height: 22px; }
-                ListView {
-                    for item[idx] in root.profiles: Rectangle {
-                        height: 39px;
-                        Rectangle {
-                            width: 100%; height: 36px;
-                            border-radius: 7px;
-                            background: idx == root.profile-index ? #3866d7 :
-                                hit.has-hover ? Palette.foreground.transparentize(92%) : transparent;
-                            HorizontalLayout {
-                                padding-left: 12px; padding-right: 10px; spacing: 10px;
-                                Text {
-                                    text: idx == 0 ? "All apps" : item;
-                                    color: idx == root.profile-index ? white : Palette.foreground;
-                                    font-weight: idx == root.profile-index ? 600 : 400;
-                                    overflow: elide; vertical-alignment: center;
-                                }
-                            }
-                            hit := TouchArea {
-                                enabled: root.editable;
-                                clicked => { root.custom-index = -1; root.pick-profile(idx); }
-                            }
-                        }
-                    }
-                }
-                Caption { text: "New app profile"; }
-                app := LineEdit {
-                    enabled: root.editable;
-                    placeholder-text: root.app-example;
-                    accepted(value) => { root.custom-index = -1; root.add-profile(value); self.text = ""; }
-                }
-                HorizontalLayout {
-                    spacing: 6px;
-                    Button {
-                        text: "Add"; enabled: root.editable && app.text != "";
-                        clicked => { root.add-profile(app.text); app.text = ""; root.custom-index = -1; }
-                    }
-                    Button {
-                        text: "Remove"; enabled: root.editable && root.profile-index > 0;
-                        clicked => { root.remove-profile(); root.custom-index = -1; }
-                    }
-                }
-                Rectangle { height: 1px; background: Palette.foreground.transparentize(88%); }
-                Button {
-                    text: root.about ? "Back to profiles" : "About ZBS Mouse";
-                    enabled: !root.editing-shortcut && !root.confirm-close;
-                    clicked => { root.about = !root.about; }
-                }
-            }
-        }
-        if root.about: VerticalLayout {
-            alignment: center; spacing: 16px;
-            Image { source: root.icon; height: 72px; image-fit: contain; }
-            Text { text: "ZBS Mouse"; font-size: 24px; font-weight: 700; horizontal-alignment: center; }
-            Text { text: "Windows and Linux preview"; horizontal-alignment: center; }
-            AboutSlint { height: 120px; }
-        }
-        if !root.about: VerticalLayout {
-            padding: 24px; spacing: 14px;
-            HorizontalLayout {
-                height: 36px; spacing: 12px;
-                device := ComboBox {
-                    enabled: root.editable;
-                    model: root.devices; current-index <=> root.device-index;
-                    selected(value) => { root.custom-index = -1; root.pick-device(self.current-index); }
-                }
-                Button {
-                    text: "Refresh"; enabled: !root.active && !root.confirm-close && !root.editing-shortcut;
-                    clicked => { root.refresh(); root.custom-index = -1; }
-                }
-                if root.devices.length > 0: CheckBox {
-                    text: "Enabled"; checked <=> root.mouse-enabled;
-                    enabled: root.editable;
-                    toggled => { root.enable-mouse(self.checked); }
-                }
-            }
-            Caption { text: root.device-id; height: 16px; overflow: elide; }
-            if root.physical-keys && root.devices.length > 0: Caption {
-                text: "Shortcuts use US key positions. Other layouts may trigger different commands.";
-                wrap: word-wrap;
-            }
-            if root.devices.length == 0: VerticalLayout {
-                alignment: center; spacing: 10px;
-                Text { text: "No accessible mouse"; font-size: 22px; font-weight: 600; horizontal-alignment: center; }
-                Text { text: "Connect a mouse, check device permissions and press Refresh."; wrap: word-wrap; horizontal-alignment: center; }
-            }
-            if root.devices.length > 0: VerticalLayout {
-                spacing: 14px;
-                HorizontalLayout {
-                    height: 36px; spacing: 12px;
-                    if !root.has-modifiers: Text {
-                        text: root.manual-warning;
-                        vertical-alignment: center; wrap: word-wrap; font-size: 13px;
-                    }
-                    if root.has-modifiers: Text { text: "While holding"; vertical-alignment: center; horizontal-stretch: 0; }
-                    if root.has-modifiers: ComboBox {
-                        enabled: root.editable && root.has-modifiers;
-                        model: ["None", "Ctrl", "Shift", "Alt", "Super / Win"];
-                        current-index <=> root.layer-index;
-                        selected(value) => { root.custom-index = -1; root.pick-layer(self.current-index); }
-                    }
-                    if root.has-tilt: CheckBox {
-                        text: "Reverse tilt"; enabled: root.editable; checked <=> root.reversed;
-                        toggled => { root.reverse-tilt(self.checked); }
-                    }
-                }
-                Rectangle { height: 1px; background: Palette.foreground.transparentize(88%); }
-                HorizontalLayout {
-                    height: 25px;
-                    Text {
-                        text: root.profile-index == 0 ? "All apps" : root.profiles[root.profile-index];
-                        font-size: 18px; font-weight: 600; overflow: elide; vertical-alignment: center;
-                    }
-                    if root.auto-focus: CheckBox {
-                        text: "Always use this profile"; checked <=> root.fixed-profile; enabled: root.editable;
-                    }
-                    if !root.auto-focus: Caption { text: "Manual profile"; horizontal-alignment: right; }
-                }
-                ListView {
-                    for rule[i] in root.rows: Rectangle {
-                        height: 56px;
-                        Rectangle {
-                            height: 52px; width: 100%; border-radius: 8px;
-                            background: Palette.alternate-background;
-                            HorizontalLayout {
-                                padding-left: 14px; padding-right: 10px; spacing: 14px;
-                                Text { text: rule.label; font-weight: 600; vertical-alignment: center; overflow: elide; }
-                                Text {
-                                    text: rule.shortcut; vertical-alignment: center; horizontal-alignment: right;
-                                    color: Palette.foreground.transparentize(30%); overflow: elide;
-                                }
-                                choices := ComboBox {
-                                    width: 208px;
-                                    enabled: root.editable;
-                                    model: root.actions;
-                                    current-index: rule.choice;
-                                    selected(value) => {
-                                        root.custom-index = -1;
-                                        if self.current-index == 3 {
-                                            root.custom-index = i;
-                                        } else {
-                                            root.map-button(i, self.current-index);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if root.custom-index >= 0: HorizontalLayout {
-                    height: 36px; spacing: 8px;
-                    key := LineEdit {
-                        enabled: !root.confirm-close;
-                        placeholder-text: "Ctrl+Shift+P";
-                        accepted(value) => {
-                            if root.custom-shortcut(root.custom-index, value) { root.custom-index = -1; }
-                        }
-                    }
-                    Button {
-                        text: "Set shortcut"; enabled: !root.confirm-close;
-                        clicked => { if root.custom-shortcut(root.custom-index, key.text) { root.custom-index = -1; } }
-                    }
-                    Button { text: "Cancel"; enabled: !root.confirm-close; clicked => { root.custom-index = -1; root.pick-profile(root.profile-index); } }
-                }
-            }
-            Rectangle { height: 1px; background: Palette.foreground.transparentize(88%); }
-            HorizontalLayout {
-                height: 46px; spacing: 10px;
-                Text {
-                    text: root.status;
-                    font-size: 13px;
-                    color: root.active ? #359765 : Palette.foreground;
-                    wrap: word-wrap; vertical-alignment: center; overflow: elide;
-                }
-                Button { text: "Save"; width: 96px; enabled: root.dirty && !root.active && !root.confirm-close && root.custom-index < 0; clicked => { root.save(); } }
-                Button {
-                    width: 150px;
-                    text: root.active ? "Stop" : root.dirty ? "Save and start" : "Start";
-                    primary: true; enabled: root.active || (root.editable && root.mouse-enabled && root.custom-index < 0);
-                    clicked => { root.toggle(); }
-                }
-            }
-        }
+    min-width: 640px; min-height: 420px;
+    preferred-width: 860px; preferred-height: View.mac ? 586px : 636px;
+    background: Theme.background;
+    default-font-size: 13px;
+    forward-focus: navigation;
+    private property <bool> showing-dialog: View.modal;
+    changed showing-dialog => {
+        if !self.showing-dialog { navigation.focus(); }
     }
-    if root.confirm-close: Rectangle {
-        background: #0007;
-        TouchArea {}
-        Rectangle {
-            x: (parent.width - self.width)/2;
-            y: (parent.height - self.height)/2;
-            width: 408px; height: 128px; border-radius: 12px;
-            background: Palette.background;
+    navigation := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (View.modal) { View.cancel(); return accept; }
+                if (View.settings) { View.settings = false; return accept; }
+            }
+            if (event.modifiers.control && !View.modal) {
+                if (event.text == ",") { View.settings = true; return accept; }
+                if (event.text == "s" && View.dirty) { View.save(); return accept; }
+            }
+            return reject;
+        }
+        HorizontalLayout {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            if View.sidebar: Sidebar { width: root.width < 760px ? 165px : 200px; }
             VerticalLayout {
-                padding: 22px; spacing: 16px;
-                Text { text: "Discard your unsaved changes?"; font-weight: 600; font-size: 17px; }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Button { text: "Discard and close"; clicked => { root.discard-and-close(); } }
-                    Button { text: "Keep editing"; primary: true; clicked => { root.confirm-close = false; } }
+                if !View.settings : Profiles { vertical-stretch: 1; }
+                if View.settings : Preferences { vertical-stretch: 1; }
+                if View.status != "" || !View.mac || View.paused || View.blocked || View.update-available : Rectangle {
+                    background: Theme.panel;
+                    height: max(View.error ? 70px : 48px, status-text.preferred-height + 16px);
+                    Separator { y: 0px; }
+                    HorizontalLayout { cross-axis-alignment: center;
+                        padding-left: 12px; padding-right: 12px; spacing: 8px;
+                        status-text := Label {
+                            text: View.blocked ? View.t("Mappings paused") + " · " + View.status : View.status; wrap: word-wrap; font-size: 12px;
+                            color: View.error ? Theme.danger : Theme.secondary;
+                        }
+                        if View.update-available : Tool {
+                            text: View.t("Update available"); tint: Theme.link;
+                            enabled: !View.modal; clicked => { View.check(); }
+                        }
+                        if View.blocked : Button {
+                            text: View.t("Reload"); enabled: !View.modal;
+                            clicked => { View.open-sheet(Sheet.reload, -1); }
+                        }
+                        if !View.mac: Button {
+                            enabled: !View.active && !View.modal;
+                            text: View.t("Refresh"); clicked => { View.refresh(); }
+                        }
+                        if !View.mac && View.dirty: Button {
+                            enabled: !View.active && !View.modal;
+                            text: View.t("Save"); clicked => { View.save(); }
+                        }
+                        if !View.mac || (View.paused && !View.blocked) : Button {
+                            enabled: !View.modal && ((View.devices.length > 0 && View.mouse-enabled) || View.active || View.paused);
+                            primary: true;
+                            text: View.paused ? View.t("Resume") : View.active ? View.t("Stop") : View.dirty ? View.t("Save and start") : View.t("Start");
+                            clicked => { View.toggle(); }
+                        }
+                    }
                 }
             }
         }
+        if View.modal: Dialogs {}
     }
 }

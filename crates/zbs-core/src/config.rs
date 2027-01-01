@@ -12,8 +12,8 @@ use unicode_normalization::UnicodeNormalization;
 
 pub const COMMON: &str = "*";
 pub type Profile = BTreeMap<String, Binding>;
+mod edit;
 
-// Swift dictionaries compare Unicode strings by canonical equivalence.
 // Keep the spelling in the file while recognizing both forms of a name.
 fn equivalent(a: &str, b: &str) -> bool {
     a == b || ((!a.is_ascii() || !b.is_ascii()) && a.nfc().eq(b.nfc()))

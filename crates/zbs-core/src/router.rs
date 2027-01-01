@@ -10,35 +10,26 @@ pub enum Phase {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Decision<T = Shortcut> {
+pub enum Decision {
     Pass,
     Consume,
-    Send(T),
+    Send(Shortcut),
 }
 
 #[derive(Clone, Debug)]
-struct Tilt<T> {
+struct Tilt {
     control: Control,
     layer: Option<Modifier>,
-    decision: Decision<T>,
+    decision: Decision,
     at: Duration,
 }
 
 /// Owned by one input stream. Drop on disconnect. A release belongs to
 /// the original press even if focus or the mapping changed in between.
-#[derive(Clone)]
-pub struct Router<T = Shortcut> {
+#[derive(Clone, Default)]
+pub struct Router {
     consumed: HashSet<Control>,
-    last_tilt: Option<Tilt<T>>,
-}
-
-impl<T> Default for Router<T> {
-    fn default() -> Self {
-        Self {
-            consumed: HashSet::new(),
-            last_tilt: None,
-        }
-    }
+    last_tilt: Option<Tilt>,
 }
 
 impl Router {
@@ -61,9 +52,7 @@ impl Router {
         };
         self.route_resolved(control, phase, layer, decision, now, deliver)
     }
-}
 
-impl<T: Clone + Eq> Router<T> {
     pub const REPEAT_INTERVAL: Duration = Duration::from_millis(160);
 
     /// The platform resolves its key combination first. Quartz can supply
@@ -73,10 +62,10 @@ impl<T: Clone + Eq> Router<T> {
         control: Control,
         phase: Phase,
         layer: Option<Modifier>,
-        decision: Decision<T>,
+        decision: Decision,
         now: Duration,
-        deliver: impl FnOnce(&T) -> bool,
-    ) -> Decision<T> {
+        deliver: impl FnOnce(&Shortcut) -> bool,
+    ) -> Decision {
         match phase {
             Phase::Up => {
                 return if self.consumed.remove(&control) {

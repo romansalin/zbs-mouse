@@ -1,0 +1,119 @@
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    private property <color> system-bg: Palette.background;
+    out property <bool> dark: system-bg.red < 128;
+    out property <color> background: dark ? #202022 : #f5f5f7;
+    out property <color> sidebar: dark ? #26262a : #eaeaee;
+    out property <color> panel: dark ? #28282a : #ffffff;
+    out property <color> field: dark ? #38383b : #e8e8ed;
+    out property <color> text: dark ? #f1f1f3 : #19191d;
+    out property <color> secondary: dark ? #b6b6ba : #606067;
+    out property <color> separator: dark ? #ffffff19 : #00000018;
+    out property <color> highlight: dark ? #ffffff12 : #0000000c;
+    out property <color> accent: dark ? #0a84ff : #006be6;
+    out property <color> selection: dark ? #0073e5 : accent;
+    out property <color> link: dark ? #66b3ff : #005bc4;
+    out property <color> danger: dark ? #ff8e87 : #b7291a;
+}
+
+export component Label inherits Text {
+    color: Theme.text;
+    overflow: elide;
+    vertical-alignment: center;
+    font-size: 13px;
+}
+
+export component Symbol inherits Image {
+    in property <length> size: 16px;
+    in property <color> tint: Theme.text;
+    width: size; height: size;
+    colorize: tint;
+    image-fit: contain;
+}
+
+export component Clickable inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> selected;
+    out property <bool> hovered: hit.has-hover;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    forward-focus: keys;
+    border-radius: 7px;
+    border-width: keys.has-focus && root.enabled ? 2px : 0px;
+    border-color: Theme.link;
+    background: selected ? Theme.selection : hit.has-hover ? Theme.highlight : transparent;
+    opacity: enabled ? 1 : 0.5;
+    @children
+    hit := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    keys := FocusScope {
+        width: 0; enabled: root.enabled;
+        key-pressed(event) => {
+            if (!root.enabled) { return reject; }
+            if (event.text == Key.Return || event.text == Key.Space) {
+                root.clicked(); return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+export component Tool inherits Clickable {
+    in property <image> icon;
+    in property <string> text;
+    in property <color> tint: root.selected ? #fff : Theme.text;
+    in property <length> icon-size: 16px;
+    label: root.text;
+    height: 32px;
+    private property <string> hint: root.text == "" ? root.label : "";
+    Tooltip { text: @markdown("\{root.hint}"); }
+    HorizontalLayout { cross-axis-alignment: center;
+        padding-left: 8px; padding-right: 8px; spacing: 6px;
+        if root.icon.width > 0: Symbol { source: root.icon; size: root.icon-size; tint: root.tint; }
+        if root.text != "": Label { text: root.text; color: root.tint; }
+    }
+}
+
+export component Toggle inherits Clickable {
+    in property <bool> checked;
+    width: 50px; height: 24px;
+    border-radius: 12px;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    background: checked ? Theme.accent : (Theme.dark ? #555558 : #b6b6bc);
+    Rectangle {
+        x: root.checked ? parent.width - self.width - 2px : 2px;
+        y: 2px;
+        height: 20px; width: 28px;
+        border-radius: 10px;
+        background: #fff;
+        animate x { duration: 100ms; easing: ease-out; }
+    }
+}
+
+export component SectionTitle inherits Label {
+    font-weight: 600;
+    font-size: 13px;
+    height: 30px;
+}
+
+export component Card inherits Rectangle {
+    border-radius: 12px;
+    background: Theme.panel;
+    border-width: Theme.dark ? 0px : 1px;
+    border-color: Theme.separator;
+}
+
+export component Separator inherits Rectangle {
+    background: Theme.separator;
+    height: 1px;
+}

@@ -13,7 +13,7 @@
             ]
         },
         {
-            "name": "ZBS Mouse · Debug desktop (Linux / Windows)",
+            "name": "ZBS Mouse · Debug settings with test profiles",
             "type": "lldb",
             "request": "launch",
             "program": "${workspaceFolder}/target/debug/zbs-mouse",

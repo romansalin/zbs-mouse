@@ -1,5 +1,0 @@
-module CZBSCore {
-    header "zbs_core.h"
-    link "zbs_core_ffi"
-    export *
-}

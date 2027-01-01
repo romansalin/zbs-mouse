@@ -1,0 +1,186 @@
+import { AboutSlint, Button, CheckBox, ComboBox, LineEdit, ListView, ScrollView } from "std-widgets.slint";
+import { View, Sheet } from "model.slint";
+import { Theme, Label, Clickable, Symbol, Tool, Toggle, Card, Separator } from "controls.slint";
+
+component Choices inherits VerticalLayout {
+    spacing: 8px;
+    LineEdit {
+        placeholder-text: View.t("Search actions");
+        init => { self.focus(); }
+        edited(text) => { list.content-y = 0px; View.filter(text); }
+        accepted(text) => {
+            if (text != "" && View.choices.length == 1) { View.choose(View.choices[0].index, false); }
+        }
+    }
+    if View.choices.length == 0: Label {
+        text: View.t("No actions found"); horizontal-alignment: center; color: Theme.secondary;
+    }
+    list := ListView {
+        for choice[i] in View.choices: Rectangle {
+            height: choice.group == "" ? 36px : 64px;
+            if choice.group != "": Label {
+                y: 3px; x: 7px; height: 22px; text: choice.group;
+                color: Theme.secondary; font-size: 12px; font-weight: 600;
+            }
+            HorizontalLayout { cross-axis-alignment: center;
+                height: 34px; y: parent.height - 35px;
+                Clickable {
+                    height: 34px; label: choice.title; selected: choice.selected;
+                    accessible-role: list-item;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: self.selected;
+                    clicked => { View.choose(choice.index, false); }
+                    HorizontalLayout { cross-axis-alignment: center;
+                        padding-left: 8px; padding-right: 11px; spacing: 8px;
+                        Symbol {
+                            source: View.icons.check; tint: #fff; visible: choice.selected;
+                        }
+                        Label { text: choice.title; color: choice.selected ? #fff : Theme.text; }
+                        Label { text: choice.shortcut; horizontal-alignment: right; color: choice.selected ? #fff : Theme.secondary; horizontal-stretch: 0; }
+                    }
+                }
+                if choice.named: Tool {
+                    icon: View.icons.pencil; width: 34px;
+                    label: View.t("Edit action") + " " + choice.title;
+                    clicked => { View.choose(choice.index, true); }
+                }
+            }
+        }
+    }
+}
+
+component ShortcutEditor inherits VerticalLayout {
+    spacing: 11px;
+    Label {
+        text: View.subject + "   ·   " + (View.ctrl ? View.modifiers[1] + (View.mac ? "" : "+") : "")
+            + (View.alt ? View.modifiers[2] + (View.mac ? "" : "+") : "")
+            + (View.shift ? View.modifiers[3] + (View.mac ? "" : "+") : "")
+            + (View.meta ? View.modifiers[4] + (View.mac ? "" : "+") : "") + View.keys[View.key-index];
+        horizontal-alignment: center; font-size: 18px; font-weight: 600;
+    }
+    LineEdit {
+        init => { self.focus(); }
+        text <=> View.draft;
+        placeholder-text: View.editing-named ? View.t("Action name") : View.t("Action name (optional)");
+        accepted => { View.accept(); }
+    }
+    Label {
+        text: View.editing-named ? View.t("Changes apply to all buttons using this action.") : View.t("Name this shortcut to reuse it in this profile.");
+        wrap: word-wrap; color: Theme.secondary; font-size: 12px;
+    }
+    HorizontalLayout { cross-axis-alignment: center;
+        spacing: 10px;
+        CheckBox { text: View.modifiers[1]; accessible-label: View.modifier-name(1); checked <=> View.ctrl; }
+        CheckBox { text: View.modifiers[2]; accessible-label: View.modifier-name(2); checked <=> View.alt; }
+        CheckBox { text: View.modifiers[3]; accessible-label: View.modifier-name(3); checked <=> View.shift; }
+        CheckBox { text: View.modifiers[4]; accessible-label: View.modifier-name(4); checked <=> View.meta; }
+    }
+    HorizontalLayout { cross-axis-alignment: center;
+        Label { text: View.t("Key"); }
+        ComboBox {
+            width: 180px; model: View.keys;
+            current-index: View.key-index;
+            selected => { View.key-index = self.current-index; }
+        }
+    }
+    if View.editing-named : Tool {
+        text: View.t("Delete action…"); tint: Theme.danger;
+        clicked => { View.sheet-error = ""; View.sheet = Sheet.delete; }
+    }
+}
+
+component Body inherits VerticalLayout {
+    spacing: 12px;
+    padding: 3px;
+    if View.sheet == Sheet.shortcut : ShortcutEditor {}
+    if View.sheet == Sheet.add || View.sheet == Sheet.rename: LineEdit {
+        placeholder-text: View.sheet == Sheet.add ? View.app-example : View.t("Button name");
+        text <=> View.draft; accepted => { View.accept(); }
+        init => { self.focus(); }
+    }
+    if View.sheet == Sheet.rename: Label {
+        text: View.t("This name applies to all profiles for this mouse."); wrap: word-wrap; color: Theme.secondary;
+    }
+    if View.sheet == Sheet.delete: Label {
+        text: View.t("Buttons will keep their shortcuts without the action name."); wrap: word-wrap;
+    }
+    if View.sheet == Sheet.remove: Label { text: View.subject; wrap: char-wrap; }
+    if View.sheet == Sheet.mouse : HorizontalLayout { cross-axis-alignment: center;
+        spacing: 16px;
+        Label { text: View.t("Reverse tilt directions"); wrap: word-wrap; }
+        Toggle { label: View.t("Reverse tilt directions"); checked: View.reversed; clicked => { View.reverse-tilt(); } }
+    }
+    if View.sheet == Sheet.about : VerticalLayout {
+        spacing: 11px;
+        HorizontalLayout { cross-axis-alignment: center;
+            spacing: 12px;
+            Image { source: @image-url("../../../Resources/Mouse.svg"); width: 52px; height: 52px; }
+            Label { text: "ZBS Mouse · " + View.version; font-size: 16px; font-weight: 600; }
+        }
+        HorizontalLayout { cross-axis-alignment: center;
+            Tool { text: View.t("MIT License"); tint: Theme.link; clicked => { View.link("blob/main/LICENSE"); } }
+            Tool { text: "GitHub"; tint: Theme.link; clicked => { View.link(""); } }
+        }
+        AboutSlint { height: 120px; }
+    }
+}
+
+export component Dialogs inherits Rectangle {
+    background: #0006;
+    private property <bool> long: View.sheet == Sheet.actions;
+    private property <length> content-height: body.preferred-height + (View.mac ? 4px : 0px);
+    private property <bool> dismiss-only: long || View.sheet == Sheet.about || View.sheet == Sheet.mouse;
+    private property <bool> removing: View.sheet == Sheet.delete || View.sheet == Sheet.remove;
+    TouchArea {
+        scroll-event => { return accept; }
+        clicked => { if (root.dismiss-only) { View.cancel(); } }
+    }
+    Card {
+        width: min(456px, root.width - 28px);
+        height: min(root.height - 30px, root.long ? 490px : root.content-height + head.height + foot.height + 58px + (View.sheet-error == "" ? 0px : 48px));
+        border-radius: 16px;
+        TouchArea {}
+        VerticalLayout {
+            padding: 18px; spacing: 10px;
+            head := HorizontalLayout { cross-axis-alignment: center;
+                height: 32px;
+                Label {
+                    font-size: 16px; font-weight: 600;
+                    text: View.sheet == Sheet.add ? View.t("Add app") :
+                        View.sheet == Sheet.rename ? View.t("Rename…") :
+                        View.sheet == Sheet.remove ? View.t("Remove this profile?") :
+                        View.sheet == Sheet.actions || View.sheet == Sheet.mouse ? View.subject :
+                        View.sheet == Sheet.delete ? View.t("Delete this action?") :
+                        View.sheet == Sheet.shortcut ? (View.editing-named ? View.t("Edit action") : View.t("Custom shortcut…")) :
+                        View.sheet == Sheet.about ? View.t("About ZBS Mouse") :
+                        View.sheet == Sheet.reload ? View.t("Reload and discard changes?") : View.t("Discard unsaved changes?");
+                }
+                Tool { init => { self.focus(); } width: 32px; label: View.t("Cancel"); icon: View.icons.close; clicked => { View.cancel(); } }
+            }
+            if root.long : Choices {}
+            detail := ScrollView {
+                visible: !root.long;
+                height: root.long ? 0px : min(root.content-height, root.height - 210px);
+                body := Body { width: detail.visible-width; }
+            }
+            if View.sheet-error != "": Label {
+                text: View.sheet-error; color: Theme.danger; wrap: word-wrap;
+            }
+            foot := HorizontalLayout { cross-axis-alignment: center;
+                height: root.dismiss-only ? 0px : 34px; spacing: 10px;
+                if View.sheet == Sheet.rename: Tool {
+                    text: View.t("Reset name"); tint: Theme.link;
+                    clicked => { View.draft = ""; View.accept(); }
+                }
+                Rectangle {}
+                if !root.dismiss-only: Button { text: View.t("Cancel"); clicked => { View.cancel(); } }
+                if !root.dismiss-only: Button {
+                    text: root.removing ? View.t("Remove") :
+                        View.sheet == Sheet.discard ? View.t("Discard") :
+                        View.sheet == Sheet.reload ? View.t("Reload") : View.t("Apply");
+                    primary: true; clicked => { View.accept(); }
+                }
+            }
+        }
+    }
+}
