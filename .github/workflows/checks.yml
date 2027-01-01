@@ -9,15 +9,24 @@ permissions:
 jobs:
   macOS:
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 50
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - run: swift --version
       - name: Prepare Rust for both Mac architectures
-        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - run: Scripts/test.sh -Xswiftc -warnings-as-errors
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: Scripts/test.sh
+      - name: Exercise the editor with temporary profiles
+        run: cargo run --locked -p zbs-mouse -- --snapshots .build/ui-smoke
+      - run: cargo test --locked --workspace --no-default-features
       - name: Verify release metadata and update policy offline
         run: Tests/Scripts/ReleaseTests.sh
       - name: Build and verify macOS Universal
@@ -58,8 +67,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  desktop:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/desktop.yml
+
   release:
-    needs: macOS
+    needs: [macOS, desktop]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -68,7 +81,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
-          name: zbs-mouse-universal
+          pattern: zbs-mouse-*
+          merge-multiple: true
       - name: Verify and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,8 +94,12 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[1-9][0-9]*)?$ ]]
           sha256sum --check SHA256SUMS
           sha256sum --check zbs-mouse-universal.dmg.sha256
+          packages=(zbs-mouse-linux-{arm64,x64}.tar.gz zbs-mouse-windows-{arm64,x64}.zip)
+          for package in "${packages[@]}"; do
+            sha256sum --check "$package.sha256"
+          done
           flags=()
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" --verify-tag --title "ZBS Mouse $TAG" "${flags[@]}" \
-            --notes "Open zbs-mouse-universal.dmg and drag ZBS Mouse into Applications. New installations enable Open at login by default. Upgrades keep your existing preference. Universal macOS 14+ build for Apple silicon and Intel. Ad-hoc signed, without Apple notarization. Gatekeeper may block the download. See the [setup and permissions guide](https://github.com/$GH_REPO/blob/$TAG/docs/README.md)." \
-            zbs-mouse-universal.dmg zbs-mouse-universal.dmg.sha256 zbs-mouse-universal.zip SHA256SUMS
+            --notes "Linux and Windows previews are available for ARM64 and x64. See the [desktop guide](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-preview.md). On macOS, open zbs-mouse-universal.dmg and drag ZBS Mouse into Applications. New installations enable Open at login by default. Upgrades keep your existing preference. Universal macOS 14+ build for Apple silicon and Intel. Ad-hoc signed, without Apple notarization. Gatekeeper may block the download. See the [setup and permissions guide](https://github.com/$GH_REPO/blob/$TAG/docs/README.md)." \
+            zbs-mouse-universal.dmg zbs-mouse-universal.dmg.sha256 zbs-mouse-universal.zip SHA256SUMS "${packages[@]}" "${packages[@]/%/.sha256}"

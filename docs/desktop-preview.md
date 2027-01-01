@@ -2,7 +2,9 @@
 
 [Быстрый старт на русском](desktop-preview.ru.md) · [macOS guide](README.md)
 
-This is a development preview. Start with a disposable browser tab and keep a second way to move the pointer. Opening settings leaves the mouse alone. Only **Start** or the `run` command activates remapping. **Stop** or closing the app releases the device or hook.
+This is a development preview. Start with a disposable browser tab and keep a second way to move the pointer. Opening settings leaves the mouse alone. Click **Save and start** after editing or **Start** for saved rules. In the CLI use `run` to activate remapping. **Stop** or closing the app releases the device or hook.
+
+Download a preview archive for your CPU from a [release](https://github.com/romansalin/zbs-mouse/releases) that includes one, or [build it locally](#build-and-test). Linux uses `zbs-mouse-linux-{arm64,x64}.tar.gz`. Windows uses `zbs-mouse-windows-{arm64,x64}.zip`. Check the archive against the matching `.sha256` file before extracting it. Stop if the hashes differ.
 
 | Session | Device scope | App profiles | Held modifiers |
 | --- | --- | --- | --- |
@@ -20,27 +22,31 @@ The app has no system keyboard hook. It queries modifier state at the time of a 
 
 ## How it works
 
-[zbs-core](../crates/zbs-core/src) validates the configuration, resolves inherited shortcuts and decides which events to pass through or consume on all three platforms. [zbs-mouse](../crates/zbs-mouse/src) runs the CLI, settings window and input worker for Linux and Windows.
+[zbs-core](../crates/zbs-core/src) validates profiles, resolves inherited shortcuts and decides which events to pass through or consume. [zbs-mouse](../crates/zbs-mouse/src) contains the CLI, the shared [Slint editor](../crates/zbs-mouse/ui) and each platform’s input code.
 
-The [Slint window](../crates/zbs-mouse/ui/settings.slint) and the CLI start the same worker with a snapshot of the selected rules. The [Linux](../crates/zbs-mouse/src/linux) and [Windows](../crates/zbs-mouse/src/windows) backends deliver shortcuts and release the mouse or hook when the worker exits.
-
-The [macOS adapter](../crates/zbs-core-ffi) exposes the core to Swift through a small C interface. The core prepares the effective rules when the app or configuration changes. Each mouse has its own event stream. Swift keeps the native UI, permission checks, per-process input tap and Mac shortcuts. The [Mac build scripts](README.md#development) link Rust into the executable.
+On [Linux](../crates/zbs-mouse/src/linux) and [Windows](../crates/zbs-mouse/src/windows), **Start** runs a worker with a copy of the current rules. **Stop** releases the mouse or hook. [macOS](../crates/zbs-mouse/src/macos) saves edits immediately and applies rules to an authorized foreground process.
 
 ## Try a mapping
 
-1. Use the binary for the guest OS and CPU. For Linux, check [device access](#linux-device-access) first.
+1. Use the binary for your OS and CPU. For Linux, check [device access](#linux-device-access) first.
 2. Launch `zbs-mouse` or `zbs-mouse.exe` without arguments.
 3. Choose your mouse. On Windows, the list shows **All Windows mice**.
 4. Under **All apps**, set **Middle click** to **New tab**.
-5. Click **Save and start** and wait for **Active**.
+5. Click **Save and start** and wait for **Active · Stop to edit mappings**.
 6. Focus a browser and click the wheel. One new tab should open.
-7. Click **Stop** before editing the rules.
+7. Click **Stop** before editing the rules. To keep edits without activating them, click **Save**.
 
-For a separate app profile, type its name under **New app profile** and click **Add**. On X11 run `xprop WM_CLASS` and click the target window. Use the second quoted value. **Always use this profile** pins the selection across applications.
+To add an app profile, click **Add app**, enter its name and click **Apply**. On X11 run `xprop WM_CLASS` and click the target window. Use the second quoted value. On X11 and Windows, **Always use this profile** pins the selection across applications. Wayland always uses the profile you select.
 
 With app profiles on X11, the worker checks the active window or falls back to the X11 input focus if the window manager omits `_NET_ACTIVE_WINDOW`. If it cannot identify the application, the original mouse event passes through. A pinned profile and a setup with only **All apps** work without identifying the app.
 
-**Use default** inherits the rule from **All apps**. **Pass through** keeps the original event even when a common mapping exists. **Disable** suppresses the button. Choose **Custom shortcut…** to enter a chord such as `Ctrl+Shift+P`. A modifier layer only offers shortcuts that include the held modifier. Multiple held modifiers pass through on Windows and X11.
+**Use all apps setting** inherits the common rule. **System default** keeps the original event even if there is a common rule. **Disable button** consumes the event. For **Custom shortcut…**, select a key and modifiers. Give it a name to reuse it in the same profile. On Windows and X11, a shortcut must include the modifier you hold. Two or more held modifiers pass through.
+
+## Updates
+
+In builds made with `RELEASE_TAG`, open **Settings… → Updates** and click **Check for Updates…**. The app uses the system `curl` to fetch the [signed feed](../updates/appcast.xml) from GitHub. **Open release** opens the newer stable version’s page. Download and verify the archive, stop the app and replace the old files yourself. No installer runs in the background.
+
+Automatic checks are off by default. When enabled, the app checks at most once a day while it is open. GitHub receives the request and IP address. The app sends no profiles or input data. Language and update preferences are stored next to the config in `config.json.preferences.json` for the default filename.
 
 ## Linux device access
 
@@ -75,7 +81,7 @@ Linux uses `$XDG_CONFIG_HOME/zbs-mouse/config.json`, normally `~/.config/zbs-mou
 
 Close the app before copying or editing the config. Keep a backup and restore it with the app closed. The editor checks for external changes before replacing a file. If it reports a conflict, preserve both versions and reopen the latest file. A `.lock` file next to the config coordinates concurrent writers.
 
-The [version 1 example](config.example.json) tests compatibility with the Swift data model. App IDs and desktop shortcuts differ. A Mac bundle ID will not match a Windows executable. `option` means Alt and `command` means Win or Super. The saved key `Delete` represents the Mac Backspace position. Enter `Backspace` in the editor. Unsupported actions pass through.
+The [version 1 example](config.example.json) uses the shared profile format. A macOS bundle ID will not match a Windows executable. `option` means Alt and `command` means Win or Super. The saved key `Delete` represents the Mac Backspace position. Choose `Backspace` in the editor. Unsupported actions pass through.
 
 From the repository root after a native release build, run these commands on Linux. Substitute the path from `list`. Use a new file for `init`.
 
@@ -114,9 +120,11 @@ cargo test --locked --workspace --no-default-features
 cargo build --locked --release -p zbs-mouse
 ```
 
-The executable is in `target/release`. Add `--no-default-features` to build the CLI alone. On macOS the Rust workspace supports config checks and unit tests. Use [the Swift app](README.md#development) for live macOS input.
+The executable is in `target/release`. Add `--no-default-features` to build only the CLI. For the [macOS app](README.md#development), use `Scripts/build.sh` to package the executable with its resources, identity and updater.
 
-In VS Code, install CodeLLDB for the Rust launch configurations. **ZBS Mouse · Debug desktop (Linux / Windows)** uses `.build/desktop-debug.json`. **ZBS Mouse · Debug Rust config check** checks the shared example on any host. The Swift debug target still uses LLVM LLDB DAP.
+In VS Code, install CodeLLDB for **ZBS Mouse · Debug settings with test profiles** and **ZBS Mouse · Debug Rust config check**. They use `.build/desktop-debug.json` and `docs/config.example.json` respectively. The packaged macOS debug app uses LLVM LLDB DAP.
+
+Run `cargo run --locked -p zbs-mouse -- --snapshots .build/ui-smoke` for a headless editor check. It renders a test profile at 1× and 2×, exercises the action editor and verifies the saved shortcut in a temporary directory. It never starts an input session.
 
 ### Cross-build from a Mac
 

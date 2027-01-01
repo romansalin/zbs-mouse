@@ -2,7 +2,13 @@
 
 [English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-[config.example.json](config.example.json) · [Mapping.swift](../Sources/MouseCore/Mapping.swift)
+[config.example.json](config.example.json) · [JSON and desktop shortcuts](../crates/zbs-core/src/mapping.rs) · [macOS shortcuts](../crates/zbs-mouse/src/macos/keys.rs)
+
+The shortcuts and button range below apply to macOS. [Linux and Windows](desktop-preview.md) use the same JSON names with different device limits and shortcuts.
+
+Сочетания клавиш и диапазон кнопок в таблицах относятся к macOS. В [Linux и Windows](desktop-preview.ru.md) те же идентификаторы JSON, но другие сочетания и ограничения устройств.
+
+下面的快捷键和按键范围适用于 macOS。[Linux 和 Windows](desktop-preview.md) 使用相同的 JSON 标识符，快捷键及支持的按键范围有所不同。
 
 ## Mouse · Мышь · 鼠标
 

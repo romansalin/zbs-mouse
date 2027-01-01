@@ -1,7 +1,7 @@
-//! The existing Swift application handles macOS. Allow configuration tests on other hosts.
+//! Allow configuration checks on hosts without an input backend.
 use super::*;
 
-const MESSAGE: &str = "Live input requires Linux or Windows. On macOS use the native Swift app.";
+const MESSAGE: &str = "Live input requires macOS, Linux or Windows.";
 
 pub fn devices() -> Result<Vec<DeviceInfo>> {
     bail!(MESSAGE)

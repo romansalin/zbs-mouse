@@ -23,7 +23,7 @@ python3 -m venv "$work/tools"
 tools="$work/tools/bin"
 "$tools/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: \
     -r Scripts/dmg/requirements.txt
-swift Scripts/dmg/Background.swift
+test -s .build/dmg-background.tiff && test -s .build/dmg-background@2x.tiff
 image="$work/zbs-mouse-universal.dmg"
 "$tools/dmgbuild" -s Scripts/dmg/layout.json "ZBS Mouse" "$image"
 hdiutil verify "$image"

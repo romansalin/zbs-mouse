@@ -9,10 +9,13 @@ Identify the requested stage, version and tested commit. A local build, a GitHub
 
 ## Test the candidate
 
-Use a Mac with Swift 6, the macOS SDK and stable Rust. For universal builds, install both Rust targets with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Packaging the DMG also requires Python 3.11 or later. From the repository root, run each command after the previous one succeeds. Replace the example tag with the candidate version.
+Use a Mac with the macOS SDK and stable Rust with Cargo. For universal builds, install both Rust targets with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Packaging the DMG also requires Python 3.11 or later. From the repository root, run each command after the previous one succeeds. Replace the example tag with the candidate version.
 
 ```sh
-Scripts/test.sh -Xswiftc -warnings-as-errors
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+Scripts/test.sh
+cargo run --locked -p zbs-mouse -- --snapshots .build/ui-smoke
 Tests/Scripts/ReleaseTests.sh
 RELEASE_TAG=v1.2.3 UNIVERSAL=1 Scripts/build.sh
 Scripts/dmg.sh
@@ -34,14 +37,16 @@ Record which checks ran on hardware. Use a test account for installation and rem
 1. Verify that the chosen commit passed [CI](../../../.github/workflows/checks.yml) and matches the tested source. Check existing remote tags and [releases](https://github.com/romansalin/zbs-mouse/releases) before pushing or retrying.
 2. Use `vMAJOR.MINOR.PATCH` for a stable release. For a prerelease, append `-alpha.N`, `-beta.N` or `-rc.N` with a positive integer.
 3. When authorized to release, push only the intended tag for that commit. **A tag push triggers public distribution after CI passes.**
-4. Check the workflow for that tag and verify the four assets below. If CI fails, inspect its logs and any existing release before retrying. Never move a published tag or replace a published ZIP.
+4. Check the workflow for that tag and verify the six packages and their six checksum files below. If CI fails, inspect its logs and any existing release before retrying. Never move a published tag or replace a published ZIP.
 
 | Purpose | Asset | Checksum file |
 | --- | --- | --- |
 | Manual installation | `zbs-mouse-universal.dmg` | `zbs-mouse-universal.dmg.sha256` |
 | Sparkle and Homebrew | `zbs-mouse-universal.zip` | `SHA256SUMS` |
+| Linux preview | `zbs-mouse-linux-arm64.tar.gz`, `zbs-mouse-linux-x64.tar.gz` | Each archive name plus `.sha256` |
+| Windows preview | `zbs-mouse-windows-arm64.zip`, `zbs-mouse-windows-x64.zip` | Each archive name plus `.sha256` |
 
-Branch pushes and pull requests produce CI artifacts retained for 14 days. Only the tag workflow publishes a GitHub release.
+[CI](../../../.github/workflows/checks.yml) keeps artifacts for 14 days. Every push builds macOS. Pull requests, pushes to main and version tags also build [Linux and Windows](../../../.github/workflows/desktop.yml). Only a version tag triggers a GitHub release. Verify the four preview archives on the corresponding platforms before announcing them.
 
 **Stop here for prereleases.** To promote `v1.2.3-rc.1`, test and publish `v1.2.3` as a separate stable release. Use its ZIP for Sparkle and Homebrew. The release candidate embeds build `1.2.3fc1`, which fails the stable version check.
 
@@ -63,21 +68,23 @@ From the repository root, set the actual tag and absolute path of the verified Z
 ```sh
 TAG=v1.2.3
 ZIP="$HOME/Downloads/zbs-mouse-universal.zip"
-swift package resolve && Scripts/prepare-update.sh "$TAG" "$ZIP"
+Scripts/prepare-update.sh "$TAG" "$ZIP"
 ```
 
-[The script](../../../Scripts/prepare-update.sh) requires one Sparkle toolchain under `.build/artifacts`. It checks the published checksum, signature, architectures, versions, bundle ID, feed URL, public key and [update policy](../../../Scripts/update-checks.sh). It signs locally and prints a path under `.build/update.XXXXXXXX/`. If any check fails, leave the live feed unchanged and resolve the mismatch.
+[The script](../../../Scripts/prepare-update.sh) uses [the pinned Sparkle tools](../../../Scripts/setup-sparkle.sh) under `.build/Sparkle-2.11.2`. It checks the published checksum, signature, architectures, versions, bundle ID, feed URL, public key and [update policy](../../../Scripts/update-checks.sh). It signs locally and prints a path under `.build/update.XXXXXXXX/`. If any check fails, leave the live feed unchanged and resolve the mismatch.
 
 ## Publish and verify the feed
 
 1. Review the generated `appcast.xml`. Check the version, ZIP byte length and URL against the published asset. The URL must end in `/releases/download/$TAG/zbs-mouse-universal.zip` with the actual tag.
 2. Copy the reviewed file to `updates/appcast.xml` byte for byte. Editing or reformatting invalidates the signature.
-3. Run `Scripts/test.sh` from the repository root. The [feed test](../../../Tests/ZBSMouseTests/UpdateTests.swift) verifies the signature and bundle ID. Stop on failure.
+3. Run `Scripts/test.sh` from the repository root. The [feed test](../../../crates/zbs-mouse/src/feed.rs) verifies the signature and bundle ID. Stop on failure.
 4. Recheck the live version at `SUFeedURL`. If it changed, stop and compare versions again. When authorized, publish the verified feed to `main`.
 5. In an earlier installed release with Sparkle, check for updates. Postpone once and verify that the current app keeps running.
-6. Check again and approve installation. After relaunch, verify the version and build under **About ZBS Mouse**.
+6. Check again and approve installation. After relaunch, verify the build under **About ZBS Mouse**.
 
-For builds without Sparkle updates, use [manual installation](../../../docs/README.md#setup).
+Linux and Windows use the same signed feed for [release notifications](../../../docs/desktop-preview.md#updates). Verify that the release page offers both architectures for each system before publishing the feed.
+
+For Mac builds without Sparkle updates, use [manual installation](../../../docs/README.md#setup).
 
 ## Update Homebrew
 

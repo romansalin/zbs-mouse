@@ -2,14 +2,9 @@
 # Shared by the local publisher and the offline checks in CI.
 
 sparkle_tools() {
-    # SwiftPM derives the root package identity from the checkout directory.
-    local candidates=(.build/artifacts/*/Sparkle/bin)
-    if [[ ${#candidates[@]} != 1 || ! -x "${candidates[0]}/generate_appcast" ||
-          ! -x "${candidates[0]}/sign_update" ]]; then
-        echo "Expected one Sparkle toolchain under .build/artifacts. Check swift package resolve." >&2
-        return 1
-    fi
-    printf '%s\n' "${candidates[0]}"
+    local root
+    root=$(Scripts/setup-sparkle.sh) || return 1
+    printf '%s/bin\n' "$root"
 }
 
 require_setting() {

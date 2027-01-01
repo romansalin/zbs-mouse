@@ -9,13 +9,13 @@
 - **继续用你喜欢的鼠标。** 不限品牌，只要 macOS 能识别，就可以设置第 3 到第 32 号按键。
 - **保留原来的操作习惯。** 左右键和上下滚动照常工作。
 - **由你决定授权范围。** 在 macOS 27.3 及更高版本中，可以只允许 ZBS Mouse 控制 Safari。
-- **安装后约占 5 MB。** 用 Swift 编写的开源 Mac 原生应用。
+- **使用 Linux 或 Windows？** 可以试用 ARM64 或 x64 [预览版](docs/desktop-preview.md)。三个平台共用 Rust 核心库和配置编辑器。
 
 **[下载 macOS 版](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [安装指南](docs/README.zh-CN.md#安装) · [从源码构建](docs/README.zh-CN.md#开发)
 
-macOS 14 及以上版本 · 支持 Apple 芯片和 Intel · [MIT 许可证](LICENSE)
+macOS 14 或更高版本 · Apple 芯片和 Intel · [MIT 许可证](LICENSE)
 
-[配置示例](#两个侧键加一个滚轮能做什么) · [隐私与安全](#隐私与安全) · [设置第一个按键](#从一个按键开始)
+以下示例和权限说明适用于 macOS。[配置示例](#两个侧键加一个滚轮能做什么) · [隐私与安全](#隐私与安全) · [设置第一个按键](#从一个按键开始)
 
 ![Safari 配置示例。按下滚轮新建标签页，横向滚动切换标签页](docs/images/profile-sidebar-zh-Hans.png)
 
@@ -64,7 +64,7 @@ ZBS Mouse 就是从这个问题开始的。
 - ZBS Mouse 不监听键盘输入，也不录制屏幕。
 - [自动检查更新](docs/README.zh-CN.md#更新)默认关闭。
 
-可以直接查看源码，了解 ZBS Mouse [如何检查权限](Sources/ZBSMouse/Access.swift)以及[处理哪些输入事件](Sources/ZBSMouse/MouseEngine.swift)。
+可以直接查看源码，了解 ZBS Mouse [如何检查权限](crates/zbs-mouse/src/macos/access.rs)以及[处理哪些输入事件](crates/zbs-mouse/src/macos/engine.rs)。
 
 ## 从一个按键开始
 

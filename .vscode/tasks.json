@@ -10,10 +10,9 @@
             "problemMatcher": []
         },
         {
-            "label": "ZBS Mouse: Test macOS with Rust core",
+            "label": "ZBS Mouse: Test macOS app",
             "type": "process",
             "command": "${workspaceFolder}/Scripts/test.sh",
-            "args": ["-Xswiftc", "-warnings-as-errors"],
             "options": { "cwd": "${workspaceFolder}" },
             "group": "test",
             "problemMatcher": []

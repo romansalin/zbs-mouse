@@ -4,7 +4,7 @@ use zbs_core::*;
 const EXAMPLE: &[u8] = include_bytes!("../../../docs/config.example.json");
 
 #[test]
-fn swift_example_round_trips_without_converting_physical_modifiers() {
+fn documented_configuration_preserves_physical_modifiers() {
     let config = Configuration::parse(EXAMPLE).unwrap();
     let mouse = &config.mice["046d:b03e"];
     assert_eq!(

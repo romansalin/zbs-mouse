@@ -1,0 +1,141 @@
+export struct Symbols {
+    app: image,
+    button: image,
+    check: image,
+    close: image,
+    down: image,
+    gear: image,
+    left: image,
+    minus: image,
+    mouse: image,
+    panel: image,
+    pencil: image,
+    plus: image,
+    right: image,
+    sliders: image,
+    wheel: image,
+}
+
+export struct ProfileRow {
+    name: string,
+    icon: image,
+}
+
+export struct RuleRow {
+    label: string,
+    original: string,
+    icon: int,
+    shortcut: string,
+    action: string,
+    inherited: bool,
+    first: bool,
+    last: bool,
+    section: string,
+}
+
+export struct Choice {
+    index: int,
+    title: string,
+    group: string,
+    shortcut: string,
+    selected: bool,
+    named: bool,
+}
+
+export enum Sheet { none, mouse, add, remove, rename, actions, shortcut, delete, discard, reload, about }
+
+export global View {
+    in property <Symbols> icons;
+    in property <int> locale: 1;
+    in property <int> language;
+    in property <[string]> languages;
+    pure callback translate(string, int) -> string;
+    public pure function t(key: string) -> string { return self.translate(key, self.locale); }
+    in property <bool> mac;
+    in property <bool> linux;
+    in property <bool> disconnected;
+    in property <bool> auto-focus;
+    in property <bool> active;
+    in property <bool> paused;
+    in property <bool> blocked;
+    in property <bool> dirty;
+    in property <bool> has-tilt;
+    in property <bool> reversed;
+    in property <bool> mouse-enabled;
+    in property <bool> login;
+    in property <bool> installed;
+    in property <bool> login-approval;
+    in property <bool> menu-visible;
+    in property <bool> updates;
+    in property <bool> automatic;
+    in property <bool> checking;
+    in property <bool> update-available;
+    in property <bool> requestable;
+    in property <string> permission;
+    in property <string> update-status;
+    in property <string> version;
+    in property <string> file;
+    in property <string> status;
+    in property <bool> error;
+    in property <string> device-hint;
+    in property <string> app-example;
+    in property <string> manual-warning;
+    in property <[string]> devices;
+    in property <[ProfileRow]> profiles;
+    in property <[RuleRow]> rows;
+    in property <[string]> modifiers;
+    public pure function modifier-name(i: int) -> string {
+        if !self.mac || i == 0 { return self.modifiers[i]; }
+        return i == 1 ? self.t("Control key") : i == 2 ? self.t("Option key") :
+            i == 3 ? self.t("Shift key") : self.t("Command key");
+    }
+    in property <[string]> keys;
+    in property <[Choice]> choices;
+    in-out property <int> device-index;
+    in property <int> profile-index;
+    in property <int> layer-index;
+    in property <int> detected: -1;
+    in property <string> subject;
+    in property <bool> editing-named;
+    in-out property <bool> fixed-profile;
+    in-out property <bool> settings;
+    in-out property <bool> sidebar: true;
+    in-out property <Sheet> sheet;
+    in-out property <string> draft;
+    in-out property <string> sheet-error;
+    in-out property <int> key-index;
+    in-out property <bool> ctrl;
+    in-out property <bool> alt;
+    in-out property <bool> shift;
+    in-out property <bool> meta;
+    out property <bool> modal: self.sheet != Sheet.none;
+    out property <bool> editable: !self.blocked && !self.active && !self.modal && self.devices.length > 0;
+    callback refresh();
+    callback pick-device(int);
+    callback pick-profile(int);
+    callback pick-layer(int);
+    callback add();
+    callback open-sheet(Sheet, int);
+    callback accept();
+    callback filter(string);
+    callback choose(int, bool);
+    callback reverse-tilt();
+    callback enable-mouse();
+    callback save();
+    callback toggle();
+    callback quit();
+    callback set-language(int);
+    callback show-file();
+    callback request();
+    callback permissions();
+    callback reveal-app();
+    callback set-login();
+    callback set-menu();
+    callback check();
+    callback set-automatic();
+    callback link(string);
+    public function cancel() {
+        self.sheet-error = "";
+        self.sheet = self.sheet == Sheet.delete ? Sheet.shortcut : Sheet.none;
+    }
+}

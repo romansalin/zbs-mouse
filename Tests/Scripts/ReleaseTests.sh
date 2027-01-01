@@ -95,7 +95,7 @@ if verify_update_archive "$work/missing-framework.zip" v1.2.3 2>"$work/diagnosti
 fi
 grep -qF Sparkle.framework "$work/diagnostic"
 framework="$fixture/Contents/Frameworks/Sparkle.framework"
-ditto "${tools%/bin}/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$framework"
+ditto "${tools%/bin}/Sparkle.framework" "$framework"
 package_fixture "$work/stable.plist" "$work/stable.zip"
 verify_update_archive "$work/stable.zip" v1.2.3
 if verify_update_archive "$work/stable.zip" v1.2.4 2>"$work/diagnostic"; then

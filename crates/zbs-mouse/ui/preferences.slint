@@ -1,0 +1,137 @@
+import { Button, ComboBox, ScrollView } from "std-widgets.slint";
+import { View, Sheet } from "model.slint";
+import { Theme, Label, Tool, Toggle, Card, Separator, SectionTitle } from "controls.slint";
+
+component Setting inherits HorizontalLayout { cross-axis-alignment: center;
+    in property <string> title;
+    in property <string> detail;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback change();
+    padding: 12px; spacing: 10px;
+    VerticalLayout {
+        spacing: 3px;
+        Label { text: root.title; wrap: word-wrap; }
+        if root.detail != "": Label { text: root.detail; color: Theme.secondary; font-size: 12px; wrap: word-wrap; }
+    }
+    Toggle {
+        label: root.title; enabled: root.enabled && !View.modal; checked: root.checked;
+        clicked => { root.change(); }
+    }
+}
+
+export component Preferences inherits Rectangle {
+    VerticalLayout {
+        HorizontalLayout { cross-axis-alignment: center;
+            height: 56px; padding-left: 12px; padding-right: 14px;
+            Tool {
+                icon: View.icons.left; text: View.t("Profiles");
+                tint: Theme.link; enabled: !View.modal; horizontal-stretch: 0;
+                clicked => { View.settings = false; }
+            }
+            Label { text: View.t("Settings"); horizontal-alignment: center; font-size: 15px; font-weight: 600; }
+            Label { text: View.version; color: Theme.secondary; horizontal-stretch: 0; }
+        }
+        Separator {}
+        scroll := ScrollView {
+            VerticalLayout {
+                width: scroll.visible-width; padding: 18px; spacing: 6px; alignment: start;
+                SectionTitle { text: View.t("General"); }
+                Card {
+                    VerticalLayout {
+                        HorizontalLayout { cross-axis-alignment: center;
+                            padding: 12px; spacing: 10px;
+                            Label { text: View.t("Language"); }
+                            ComboBox {
+                                width: 185px; enabled: !View.modal;
+                                model: View.languages; current-index: View.language;
+                                selected => { View.set-language(self.current-index); }
+                            }
+                        }
+                        if View.mac: Separator {}
+                        if View.mac: Setting {
+                            title: View.t("Open at login");
+                            checked: View.login;
+                            detail: !View.installed ? View.t("Open ZBS Mouse from Applications to manage Open at login.") :
+                                View.login-approval ? View.t("Allow in Login Items…") : "";
+                            enabled: View.installed;
+                            change => { View.set-login(); }
+                        }
+                        if View.mac: Separator {}
+                        if View.mac: Setting {
+                            title: View.t("Show icon in menu bar"); checked: View.menu-visible;
+                            detail: View.menu-visible ? "" : View.t("Open ZBS Mouse from Spotlight or Applications to return to your profiles.");
+                            change => { View.set-menu(); }
+                        }
+                        if View.mac: Separator {}
+                        if View.mac: Setting {
+                            title: View.t("Pause mappings"); checked: View.paused;
+                            change => { View.toggle(); }
+                        }
+                    }
+                }
+                SectionTitle { text: View.t("Configuration"); }
+                Card {
+                    VerticalLayout {
+                        padding: 12px; spacing: 8px;
+                        Label { text: View.file; color: Theme.secondary; wrap: char-wrap; font-size: 12px; }
+                        HorizontalLayout { cross-axis-alignment: center;
+                            alignment: start; spacing: 8px;
+                            Button {
+                                text: View.t("Reload config"); enabled: !View.modal && !View.active;
+                                clicked => { View.open-sheet(Sheet.reload, -1); }
+                            }
+                            Button {
+                                text: View.mac ? View.t("Show in Finder") : View.t("Show config");
+                                enabled: !View.modal; clicked => { View.show-file(); }
+                            }
+                        }
+                    }
+                }
+                if View.mac: SectionTitle { text: View.t("Permissions"); }
+                if View.mac: Card {
+                    VerticalLayout {
+                        padding: 12px; spacing: 8px;
+                        Label { text: View.t("Common mappings work only in apps you allow. Select a profile to check its access."); wrap: word-wrap; }
+                        HorizontalLayout { cross-axis-alignment: center;
+                            alignment: start;
+                            Button { text: View.t("System Settings…"); enabled: !View.modal; clicked => { View.permissions(); } }
+                        }
+                    }
+                }
+                SectionTitle { text: View.t("Updates"); }
+                Card {
+                    VerticalLayout {
+                        if View.updates: Setting {
+                            title: View.t("Check for updates automatically"); checked: View.automatic;
+                            detail: View.mac ? View.t("Checks GitHub daily when enabled. Downloads and installs only with your approval.") :
+                                View.t("Checks GitHub daily when enabled. Install new versions from the release page.");
+                            change => { View.set-automatic(); }
+                        }
+                        HorizontalLayout { cross-axis-alignment: center;
+                            padding: 12px; spacing: 8px;
+                            Label {
+                                text: View.updates ? View.update-status : View.t("Use a tagged release build to check for updates.");
+                                wrap: word-wrap; color: Theme.secondary; font-size: 12px;
+                            }
+                            if View.updates: Button {
+                                text: View.update-available ? View.t("Open release") : View.t("Check for Updates…");
+                                enabled: !View.modal && !View.checking;
+                                clicked => { View.check(); }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout { cross-axis-alignment: center;
+                    spacing: 6px;
+                    Tool { text: View.t("About ZBS Mouse"); tint: Theme.link; enabled: !View.modal; clicked => { View.open-sheet(Sheet.about, -1); } }
+                    Tool { text: View.t("Report an issue…"); tint: Theme.link; enabled: !View.modal; clicked => { View.link("issues"); } }
+                }
+                HorizontalLayout { cross-axis-alignment: center;
+                    alignment: end;
+                    Button { text: View.t("Quit ZBS Mouse"); enabled: !View.modal; clicked => { View.quit(); } }
+                }
+            }
+        }
+    }
+}

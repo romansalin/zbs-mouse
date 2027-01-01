@@ -9,13 +9,13 @@ Set a middle click to open a new tab in Safari and split a pane in iTerm2. ZBS M
 - **Keep your favorite mouse.** Remap buttons 3 through 32 when macOS recognizes them, regardless of brand.
 - **Keep scrolling.** Left click, right click and vertical scrolling work as usual.
 - **Choose which apps to control.** On macOS 27.3 or later, you can grant access to Safari alone.
-- **About 5 MB** installed. A native, open-source Mac app written in Swift.
+- **Linux or Windows?** Try the [desktop preview](docs/desktop-preview.md) for ARM64 or x64. All three apps share a Rust core and the same profile editor.
 
 **[Download for macOS](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [Installation guide](docs/README.md#setup) · [Build from source](docs/README.md#development)
 
 macOS 14 or later · Apple silicon and Intel · [MIT license](LICENSE)
 
-[Examples](#what-can-you-do-with-two-side-buttons-and-a-wheel) · [Privacy and security](#privacy-and-security) · [Your first mapping](#start-with-one-button)
+The examples and permissions below apply to macOS. [Examples](#what-can-you-do-with-two-side-buttons-and-a-wheel) · [Privacy and security](#privacy-and-security) · [Your first mapping](#start-with-one-button)
 
 ![Safari profile with middle click set to open a new tab and horizontal scrolling set to switch tabs](docs/images/profile-sidebar-en.png)
 
@@ -64,7 +64,7 @@ On earlier versions of macOS, sending shortcuts requires system-wide Accessibili
 - ZBS Mouse doesn't monitor keystrokes or record your screen.
 - [Automatic update checks](docs/README.md#updates) are off by default.
 
-See the source for [how permissions work](Sources/ZBSMouse/Access.swift) and [which events ZBS Mouse handles](Sources/ZBSMouse/MouseEngine.swift).
+See the source for [how permissions work](crates/zbs-mouse/src/macos/access.rs) and [which events ZBS Mouse handles](crates/zbs-mouse/src/macos/engine.rs).
 
 ## Start with one button
 
