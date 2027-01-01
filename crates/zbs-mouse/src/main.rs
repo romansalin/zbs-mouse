@@ -45,6 +45,30 @@ struct Session {
     stop: Arc<AtomicBool>,
 }
 
+// Quartz and the Windows mouse hook must never wait on a terminal or pipe.
+// A full queue only drops diagnostics, never the original input event.
+#[cfg(any(target_os = "macos", windows))]
+fn probe_output<T: Send + 'static>(
+    stop: Arc<AtomicBool>,
+    capture: impl FnOnce(std::sync::mpsc::SyncSender<T>, Arc<AtomicBool>) -> Result<()>,
+    write: impl FnOnce(std::sync::mpsc::Receiver<T>) -> std::io::Result<()> + Send + 'static,
+) -> Result<()> {
+    use std::sync::mpsc;
+    let (tx, rx) = mpsc::sync_channel(256);
+    let (done, drained) = mpsc::channel();
+    let output_stop = stop.clone();
+    std::thread::spawn(move || {
+        let result = write(rx);
+        output_stop.store(true, Ordering::Relaxed);
+        let _ = done.send(result);
+    });
+    capture(tx, stop)?;
+    if let Ok(result) = drained.recv_timeout(Duration::from_millis(100)) {
+        result?;
+    }
+    Ok(())
+}
+
 const MANUAL_WARNING: &str =
     "Held keys can change a shortcut. Release Ctrl, Alt, Shift and Super before clicking.";
 

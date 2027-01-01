@@ -12,7 +12,7 @@ if [[ -z ${CARGO_HOME:-} && -d .build/cargo-home ]]; then
     export CARGO_HOME="$PWD/.build/cargo-home"
 fi
 sparkle=$(Scripts/setup-sparkle.sh)
-cargo build --locked -p zbs-mouse --no-default-features --features packaging --example macos-assets
+cargo build --locked -p zbs-mouse --no-default-features --example macos-assets
 assets="$CARGO_TARGET_DIR/debug/examples/macos-assets"
 args=(--locked -p zbs-mouse --bin zbs-mouse)
 if [[ "$configuration" == release ]]; then args+=(--release); fi

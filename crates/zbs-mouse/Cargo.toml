@@ -6,7 +6,6 @@ license.workspace = true
 
 [features]
 default = ["ui"]
-packaging = ["dep:resvg"]
 ui = ["dep:slint", "dep:slint-build", "dep:block2", "dep:objc2-service-management",
     "dep:base64", "dep:ed25519-dalek", "dep:png", "dep:objc2-uniform-type-identifiers", "dep:webbrowser",
     "dep:serde", "dep:serde_json", "dep:tempfile", "dep:lucide-static-svg"]
@@ -14,13 +13,8 @@ ui = ["dep:slint", "dep:slint-build", "dep:block2", "dep:objc2-service-managemen
 [build-dependencies]
 slint-build = { version = "1.19.1", optional = true }
 
-[[example]]
-name = "macos-assets"
-required-features = ["packaging"]
-
 [dependencies]
 zbs-core = { path = "../zbs-core" }
-resvg = { version = "0.49", default-features = false, optional = true }
 anyhow = "1"
 slint = { version = "1.19.1", optional = true, default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2"] }
 png = { version = "0.18", optional = true }
@@ -35,6 +29,8 @@ serde_json = { version = "1", optional = true }
 lucide-static-svg = { version = "=1.98.0", optional = true }
 
 [dev-dependencies]
+resvg = { version = "0.49", default-features = false }
+tempfile = "3"
 base64 = "0.23"
 ed25519-dalek = "2.2"
 

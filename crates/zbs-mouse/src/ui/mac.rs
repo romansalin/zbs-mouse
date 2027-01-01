@@ -168,6 +168,11 @@ impl Editor {
             .engine
             .refresh(&self.config, &self.runtime.hardware, None, None)
         {
+            State::Unavailable(error) => {
+                v.set_paused(true);
+                self.update_preferences(v);
+                show_error(v, anyhow::anyhow!(error));
+            }
             State::Paused => {
                 v.set_paused(true);
                 status(v, "Mappings paused");

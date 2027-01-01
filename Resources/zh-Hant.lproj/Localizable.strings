@@ -97,9 +97,7 @@
 "Use a tagged release build to check for updates." = "只有帶有版本標籤的發行版才能檢查更新。";
 "Settings" = "設定";
 "Could not change Open at login. Check Login Items in System Settings." = "無法更改登入時開啟的設定。請檢查系統設定中的登入項目。";
-"Check the JSON format and values in your configuration." = "請檢查設定檔中的 JSON 格式與數值。";
 "The configuration file is missing." = "找不到設定檔。";
-"Cannot access the configuration file. Check its location and permissions." = "無法存取設定檔。請檢查檔案位置與存取權限。";
 "Command key" = "Command 鍵";
 "Control key" = "Control 鍵";
 "Option key" = "Option 鍵";
@@ -160,3 +158,4 @@
 "Close session" = "關閉工作階段";
 "Shortcuts use US key positions. Check your keyboard layout before editing files." = "快速鍵採用美式鍵盤的鍵位。編輯檔案前請檢查鍵盤配置。";
 "Could not detect mice. Retrying…" = "無法偵測滑鼠，正在重試…";
+"ZBS Mouse is already remapping input. Stop the other instance first." = "另一個 ZBS Mouse 執行個體正在處理滑鼠輸入。請先暫停該執行個體。";

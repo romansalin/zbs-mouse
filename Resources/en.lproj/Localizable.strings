@@ -97,9 +97,7 @@
 "Use a tagged release build to check for updates." = "Use a tagged release build to check for updates.";
 "Settings" = "Settings";
 "Could not change Open at login. Check Login Items in System Settings." = "Could not change Open at login. Check Login Items in System Settings.";
-"Check the JSON format and values in your configuration." = "Check the JSON format and values in your configuration.";
 "The configuration file is missing." = "The configuration file is missing.";
-"Cannot access the configuration file. Check its location and permissions." = "Cannot access the configuration file. Check its location and permissions.";
 "Command key" = "Command key";
 "Control key" = "Control key";
 "Option key" = "Option key";
@@ -160,3 +158,4 @@
 "Close session" = "Close session";
 "Shortcuts use US key positions. Check your keyboard layout before editing files." = "Shortcuts use US key positions. Check your keyboard layout before editing files.";
 "Could not detect mice. Retrying…" = "Could not detect mice. Retrying…";
+"ZBS Mouse is already remapping input. Stop the other instance first." = "ZBS Mouse is already remapping input. Stop the other instance first.";

@@ -58,19 +58,34 @@ pub fn run(session: Session, ready: impl FnOnce()) -> Result<()> {
 }
 
 pub fn probe(device: DeviceInfo, stop: Arc<AtomicBool>) -> Result<()> {
-    drive(
-        Configuration::default(),
-        None,
-        Some(&device.id),
+    use std::io::{self, Write};
+    let id = device.id;
+    let label = id.clone();
+    probe_output(
         stop,
-        || {},
+        |events, stop| {
+            drive(
+                Configuration::default(),
+                None,
+                Some(&engine::Probe { id, events }),
+                stop,
+                || {},
+            )
+        },
+        move |rx| {
+            let mut out = io::stdout().lock();
+            for control in rx {
+                writeln!(out, "{label}  {control}")?;
+            }
+            Ok(())
+        },
     )
 }
 
 fn drive(
     config: Configuration,
     fixed: Option<&str>,
-    probe: Option<&str>,
+    probe: Option<&engine::Probe>,
     stop: Arc<AtomicBool>,
     ready: impl FnOnce(),
 ) -> Result<()> {
@@ -100,6 +115,9 @@ fn drive(
                 let state = engine.refresh(&config, &hardware, fixed, probe);
                 if state == engine::State::Paused {
                     bail!("Event tap disabled by the user.");
+                }
+                if let engine::State::Unavailable(error) = &state {
+                    bail!("{error}");
                 }
                 if matches!(state, engine::State::Running(_))
                     && let Some(started) = ready.take()

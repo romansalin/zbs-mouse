@@ -17,7 +17,10 @@ use objc2_core_graphics::{
 use std::{
     cell::RefCell,
     collections::HashMap,
-    ffi::c_void,
+    ffi::{OsStr, c_void},
+    fs::File,
+    os::unix::{ffi::OsStrExt, fs::OpenOptionsExt},
+    path::{Path, PathBuf},
     ptr::NonNull,
     rc::{Rc, Weak},
     time::Duration,
@@ -48,6 +51,7 @@ pub enum State {
     Running(String),
     Blocked(String, Issue),
     Paused,
+    Unavailable(String),
 }
 
 struct Rules {
@@ -83,13 +87,19 @@ pub fn has_rules(mouse: &Mouse, controls: &[Control], fixed: Option<&str>) -> bo
     })
 }
 
+#[derive(Clone)]
+pub struct Probe {
+    pub id: String,
+    pub events: std::sync::mpsc::SyncSender<Control>,
+}
+
 struct Stream {
     target: Target,
     route: Route,
     senders: HashMap<u64, String>,
     rules: HashMap<String, Rules>,
     routers: HashMap<u64, Router>,
-    probe: Option<String>,
+    probe: Option<Probe>,
     disabled: bool,
 }
 
@@ -98,12 +108,12 @@ impl Stream {
         let sender = input::sender(event)?;
         let id = self.senders.get(&sender)?;
         if let Some(probe) = &self.probe {
-            if id == probe
+            if id == &probe.id
                 && let Some(input) = Input::decode(event, false)
                 && matches!(input.phase, Phase::Down | Phase::Scroll)
                 && foreground().as_ref() == Some(&self.target)
             {
-                println!("{}  {}", id, input.control);
+                let _ = probe.events.try_send(input.control);
             }
             return None;
         }
@@ -253,9 +263,49 @@ impl Tap {
     }
 }
 
+// Finder and a terminal can have different TMPDIR values for the same user.
+fn lock_path() -> anyhow::Result<PathBuf> {
+    let mut buf = [0u8; libc::PATH_MAX as usize];
+    // SAFETY: confstr writes at most buf.len() bytes and counts the final NUL.
+    let len = unsafe {
+        libc::confstr(
+            libc::_CS_DARWIN_USER_TEMP_DIR,
+            buf.as_mut_ptr().cast(),
+            buf.len(),
+        )
+    };
+    anyhow::ensure!(
+        len > 1 && len <= buf.len(),
+        "Cannot find the macOS user temporary directory"
+    );
+    let dir = Path::new(OsStr::from_bytes(&buf[..len - 1]));
+    Ok(dir.join("dev.romansalin.zbs-mouse.mapping.lock"))
+}
+
+// A passthrough in one process must not become a shortcut in another.
+// Keep the file in place. Closing the descriptor releases the advisory lock,
+// including when a process exits unexpectedly.
+fn mapping_lock(path: &Path) -> anyhow::Result<File> {
+    let file = File::options()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(std::fs::TryLockError::WouldBlock) => {
+            anyhow::bail!("ZBS Mouse is already remapping input. Stop the other instance first.")
+        }
+        Err(std::fs::TryLockError::Error(error)) => Err(error.into()),
+    }
+}
+
 pub struct Engine {
     _main: MainThreadMarker,
     tap: Option<Tap>,
+    session: Option<File>,
 }
 
 impl Engine {
@@ -263,10 +313,12 @@ impl Engine {
         Self {
             _main: main,
             tap: None,
+            session: None,
         }
     }
     pub fn stop(&mut self) {
         self.tap = None;
+        self.session = None;
     }
 
     pub fn take_pause(&mut self) -> bool {
@@ -285,13 +337,31 @@ impl Engine {
         config: &Configuration,
         hardware: &Hardware,
         fixed: Option<&str>,
-        probe: Option<&str>,
+        probe: Option<&Probe>,
     ) -> State {
         if self.take_pause() {
             return State::Paused;
         }
+        if probe.is_none() {
+            if !hardware.devices.iter().any(|(id, device)| {
+                config
+                    .mice
+                    .get(id)
+                    .is_some_and(|mouse| has_rules(mouse, &device.controls, fixed))
+            }) {
+                self.stop();
+                return State::Idle;
+            }
+            if self.session.is_none() {
+                match lock_path().and_then(|path| mapping_lock(&path)) {
+                    Ok(file) => self.session = Some(file),
+                    Err(error) => return State::Unavailable(error.to_string()),
+                }
+            }
+        }
+        // Focus changes replace the tap, while the same session owns the rules.
         let Some(target) = foreground() else {
-            self.stop();
+            self.tap = None;
             return State::Idle;
         };
         let mut rules = HashMap::new();
@@ -305,13 +375,13 @@ impl Engine {
             }
         }
         if rules.is_empty() && probe.is_none() {
-            self.stop();
+            self.tap = None;
             return State::Idle;
         }
         let route = match access::route(app) {
             Ok(route) => route,
             Err(issue) => {
-                self.stop();
+                self.tap = None;
                 return State::Blocked(app.clone(), issue);
             }
         };
@@ -320,7 +390,9 @@ impl Engine {
             && CGEvent::tap_is_enabled(&tap.port)
         {
             let mut stream = tap.stream.borrow_mut();
-            if stream.target == target && stream.route == route && stream.probe.as_deref() == probe
+            if stream.target == target
+                && stream.route == route
+                && stream.probe.as_ref().map(|p| &p.id) == probe.map(|p| &p.id)
             {
                 let old = std::mem::replace(&mut stream.senders, hardware.senders.clone());
                 stream
@@ -330,14 +402,14 @@ impl Engine {
                 return State::Running(app.clone());
             }
         }
-        self.stop();
+        self.tap = None;
         self.tap = Tap::start(Stream {
             target: target.clone(),
             route,
             senders: hardware.senders.clone(),
             rules,
             routers: HashMap::new(),
-            probe: probe.map(String::from),
+            probe: probe.cloned(),
             disabled: false,
         });
         if self.tap.is_some() {
@@ -352,6 +424,17 @@ impl Engine {
 mod tests {
     use super::*;
     use zbs_core::{Action, Binding, COMMON, Modifier};
+    #[test]
+    fn a_second_mapper_must_wait_until_stop() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("session.lock");
+        let active = mapping_lock(&path).unwrap();
+        let error = mapping_lock(&path).unwrap_err();
+        assert!(error.to_string().contains("already remapping"));
+        drop(active);
+        assert!(mapping_lock(&path).is_ok());
+    }
+
     #[test]
     fn rules_include_learned_buttons_and_honor_explicit_passthrough() {
         let mut mouse = Mouse::new("Test");
@@ -373,6 +456,8 @@ mod tests {
             .or_default()
             .insert("shift+button9".into(), Binding::new(Action::Passthrough));
         assert!(Rules::for_app(&mouse, &[], "app", "app").is_none());
+        assert!(!has_rules(&mouse, &[], Some("app")));
+        assert!(has_rules(&mouse, &[], None));
         mouse.enabled = false;
         assert!(!has_rules(&mouse, &[], None));
     }

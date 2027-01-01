@@ -97,9 +97,7 @@
 "Use a tagged release build to check for updates." = "只有带版本标签的发布版才能检查更新。";
 "Settings" = "设置";
 "Could not change Open at login. Check Login Items in System Settings." = "无法更改登录时打开的设置。请检查系统设置中的登录项。";
-"Check the JSON format and values in your configuration." = "请检查配置文件中的 JSON 格式和值。";
 "The configuration file is missing." = "找不到配置文件。";
-"Cannot access the configuration file. Check its location and permissions." = "无法访问配置文件。请检查文件位置和访问权限。";
 "Command key" = "Command 键";
 "Control key" = "Control 键";
 "Option key" = "Option 键";
@@ -160,3 +158,4 @@
 "Close session" = "关闭会话";
 "Shortcuts use US key positions. Check your keyboard layout before editing files." = "快捷键使用美式键盘的键位。编辑文件前请检查键盘布局。";
 "Could not detect mice. Retrying…" = "无法检测鼠标，正在重试…";
+"ZBS Mouse is already remapping input. Stop the other instance first." = "另一个 ZBS Mouse 实例正在处理鼠标输入。请先暂停该实例。";

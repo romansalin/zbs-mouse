@@ -97,9 +97,7 @@
 "Use a tagged release build to check for updates." = "Проверка обновлений доступна в релизных сборках с тегом версии.";
 "Settings" = "Настройки";
 "Could not change Open at login. Check Login Items in System Settings." = "Не удалось изменить автозапуск. Проверьте объекты входа в системных настройках.";
-"Check the JSON format and values in your configuration." = "Проверьте формат JSON и значения в файле настроек.";
 "The configuration file is missing." = "Файл настроек не найден.";
-"Cannot access the configuration file. Check its location and permissions." = "Нет доступа к файлу настроек. Проверьте путь и права доступа.";
 "Command key" = "Клавиша Command";
 "Control key" = "Клавиша Control";
 "Option key" = "Клавиша Option";
@@ -160,3 +158,4 @@
 "Close session" = "Закрыть сеанс";
 "Shortcuts use US key positions. Check your keyboard layout before editing files." = "Сочетания используют позиции клавиш США. Перед правкой файлов проверьте раскладку.";
 "Could not detect mice. Retrying…" = "Не удалось найти мыши. Повторяем поиск…";
+"ZBS Mouse is already remapping input. Stop the other instance first." = "Другая копия ZBS Mouse уже обрабатывает мышь. Приостановите её и нажмите «Продолжить».";
