@@ -410,7 +410,16 @@ open ".build/ZBS Mouse.app"
 
 Cargo 会编译可执行文件。脚本将它与资源和 Sparkle 一起打包，验证签名并输出 `Built` 和应用路径。请打开 `.app` 包，以应用自身的身份[测试按键](#测试按键)。
 
-要构建通用版本，请先执行一次 `rustup target add aarch64-apple-darwin x86_64-apple-darwin`，然后运行 `UNIVERSAL=1 Scripts/build.sh`。
+**安装刚构建的应用。** 打开 `.build/ZBS Mouse.app` 会直接启动应用。要安装它，先退出 ZBS Mouse，运行 `open -R ".build/ZBS Mouse.app"`，然后将访达中选中的应用拖到“应用程序”文件夹。如果替换了旧版本，请从“应用程序”启动新版本并[检查权限](#权限)。
+
+**为 Apple 芯片和 Intel Mac 制作通用 DMG。** 需要 Python 3.11 或更高版本。构建前先退出从 `.build` 启动的应用。第一条命令只需执行一次。第二条命令会替换 `.build` 中的应用和磁盘映像，然后打开 DMG。
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+UNIVERSAL=1 Scripts/build.sh && Scripts/dmg.sh && open .build/zbs-mouse-universal.dmg
+```
+
+将 ZBS Mouse 拖到磁盘映像中的 Applications 替身上。推出映像，然后从“应用程序”打开已安装的应用。
 
 如需在应用内检查更新，请确保工作区没有本地更改，并且当前提交恰好对应一个符合要求的发布标签。从源码压缩包、未打标签的提交或有本地更改的仓库构建的版本需要手动更新。
 

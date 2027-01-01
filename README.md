@@ -6,7 +6,7 @@ English · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
 Click the wheel to open a tab in your browser. Use the same button to find text in your editor. ZBS Mouse also lets you assign actions to the side buttons and horizontal scrolling. Left click, right click and vertical scrolling work as usual.
 
-**[Download ZBS Mouse](https://github.com/romansalin/zbs-mouse/releases)** · [Build from source](docs/README.md#development) · [MIT license](LICENSE)
+**[Download ZBS Mouse v0.4.0](https://github.com/romansalin/zbs-mouse/releases/tag/v0.4.0)** · [Build from source](docs/README.md#development) · [MIT license](LICENSE)
 
 | Installation | Which mice share rules? | How does ZBS Mouse select a profile? |
 | --- | --- | --- |

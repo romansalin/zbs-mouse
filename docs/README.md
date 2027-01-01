@@ -412,7 +412,16 @@ open ".build/ZBS Mouse.app"
 
 Cargo builds the executable. The script packages it with app resources and Sparkle, checks the signature and prints `Built` with the path. Open the `.app` to [test a button](#test-a-button) under the correct app identity.
 
-For a universal build, run `rustup target add aarch64-apple-darwin x86_64-apple-darwin` once, then run `UNIVERSAL=1 Scripts/build.sh`.
+**Install the app you just built.** Opening `.build/ZBS Mouse.app` starts the app. To install it, quit ZBS Mouse, run `open -R ".build/ZBS Mouse.app"` and drag the selected app to Applications. If you replace an existing copy, open the new one from Applications and [check access](#permissions).
+
+**Create a DMG for Apple silicon and Intel.** You need Python 3.11 or later. Quit the copy running from `.build` before rebuilding. Install both Rust targets once. The second command replaces the app and disk image in `.build` and opens the DMG.
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+UNIVERSAL=1 Scripts/build.sh && Scripts/dmg.sh && open .build/zbs-mouse-universal.dmg
+```
+
+Drag ZBS Mouse onto the Applications shortcut in the disk image. Eject the image before launching the installed app.
 
 For in-app updates, use a clean checkout with exactly one matching release tag on the current commit. Update builds from source archives, untagged commits or modified checkouts manually.
 
