@@ -11,7 +11,8 @@ Use the clarity principles of [ASD-STE100](https://www.asd-ste100.org/) without 
 
 - In the [product README](../../../README.md), start with something the reader can do with their mouse. Keep the voice informal and localize examples naturally. Link to the relevant task for detailed steps.
 - In the [user guide](../../../docs/README.md), organize instructions by the reader's goal. Keep behavior, warnings and recovery steps consistent across English, Russian and Simplified Chinese. Update the corresponding `.ru.md` and `.zh-CN.md` files when shared behavior changes.
-- Keep action IDs and shortcuts in the [shared reference](../../../docs/actions.md). Keep the [release procedure](../macos-release/SKILL.md) in English. Link to these sources instead of maintaining copies.
+- In the [Linux and Windows guide](../../../docs/desktop-preview.md), distinguish Windows, X11 and Wayland. Keep the [Russian quick start](../../../docs/desktop-preview.ru.md) consistent with it.
+- Keep action IDs and shortcuts in the [shared reference](../../../docs/actions.md). Keep the [release procedure](../zbs-mouse-release/SKILL.md) in English. Link to these sources instead of maintaining copies.
 
 ## Make the task reproducible
 

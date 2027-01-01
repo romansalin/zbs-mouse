@@ -194,7 +194,7 @@ If reloading fails or ZBS Mouse detects a conflict while saving, mappings pause.
 | A label appears but the shortcut fails | Check **Enabled**, the selected modifier and the [app's permission](#permissions). If paused, click **Resume**. Try the displayed shortcut on the keyboard. If needed, [set your own](#custom-shortcuts). |
 | Mouse event handler unavailable | Switch to the selected app to retry. If macOS denies access, the mouse keeps its normal behavior. |
 | Horizontal scroll goes the wrong way | Click the sliders beside **Enabled** and toggle **Reverse horizontal scroll**. |
-| Tabs skip or repeat | Run only one copy of ZBS Mouse. Scroll one step sideways. If the wheel tilts, release it right away. |
+| Tabs skip or repeat | Pause other copies of ZBS Mouse. Stop any active `run` command with Ctrl+C. If the app is paused, choose **Resume**. Scroll one step sideways. If the wheel tilts, release it right away. |
 | Horizontal scrolling doesn’t switch tabs | Check the app profile for **Scroll left** and **Scroll right**. Assign **Previous tab** and **Next tab** if needed. Try one step sideways. Smooth and diagonal scrolling pass through. |
 | Two mice share settings | Matching vendor and product IDs share one set of profiles. |
 
@@ -281,4 +281,4 @@ The script uses Launch Services to check the debug app's identity without reques
 
 </details>
 
-[Release instructions for maintainers](../.agents/skills/macos-release/SKILL.md#release-zbs-mouse-for-macos) · [Sparkle license](Sparkle-LICENSE.txt)
+[Release instructions for maintainers](../.agents/skills/zbs-mouse-release/SKILL.md#release-zbs-mouse) · [Sparkle license](Sparkle-LICENSE.txt)

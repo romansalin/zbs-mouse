@@ -1,0 +1,3 @@
+interface:
+  display_name: "ZBS Mouse Release"
+  short_description: "Check and publish ZBS Mouse for macOS, Linux and Windows"

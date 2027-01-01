@@ -1,21 +1,39 @@
 ---
-name: macos-release
-description: Prepare, verify or publish a ZBS Mouse macOS release. Use for release candidates, GitHub release assets, signed Sparkle feed updates and the Homebrew cask.
+name: zbs-mouse-release
+description: Prepare, verify or publish ZBS Mouse releases for macOS, Linux and Windows. Use for release candidates, GitHub packages, the signed update feed and the Homebrew cask.
 ---
 
-# Release ZBS Mouse for macOS
+# Release ZBS Mouse
 
-Identify the requested stage, version and tested commit. A local build, a GitHub release, the Sparkle feed and the Homebrew cask are separate operations. Check the user's authorization before each publication. For a readiness check, stop after reporting the results and any untested steps.
+Identify the requested stage, version and commit. One version tag publishes packages for all three systems. The signed feed announces stable updates on all three. Only macOS uses Sparkle to install them. Homebrew uses the macOS ZIP.
 
-## Test the candidate
+For a readiness check, report the results and any untested steps. Publish a tag, feed or cask only within the user's authorization.
+
+## Check the candidate
+
+Check [CI](../../../.github/workflows/checks.yml) for the candidate commit. Every push builds macOS. Pull requests, pushes to `main` and version tags also build [Linux and Windows](../../../.github/workflows/desktop.yml) for ARM64 and x64. A branch push alone can leave four builds untested. CI keeps artifacts for 14 days.
+
+Record the OS, CPU and input device for each test. Distinguish a physical connection from a virtual mouse. A VM may omit wheel tilt and extra buttons.
+
+### Linux and Windows
+
+Use the [native builds](../../../docs/desktop-preview.md#build-and-test) or unpack the matching CI artifacts. For each archive, compare its SHA-256 with the adjacent checksum, then confirm it contains the executable, `LICENSE` and `Lucide-LICENSE.txt`. Stop on a mismatch.
+
+- Run `list` and `check --config docs/config.example.json` with each executable from the repository root. Use a disposable profile to [test a mapping](../../../docs/desktop-preview.md#try-a-mapping). Check that **Stop** restores ordinary middle click.
+- On Windows, check that two mice use the same rule. Switch between two ordinary apps and verify that the foreground executable selects the profile.
+- On Linux, [test virtual input](../../../docs/desktop-preview.md#verify-linux-input) in a disposable VM. Verify that X11 follows focus. In a Wayland session, select a profile manually and release modifiers before clicking. Unplug the selected mouse and check that remapping stops.
+- In tagged builds, check [update notifications](../../../docs/desktop-preview.md#updates). A newer stable release opens in the browser for manual installation.
+
+### macOS
 
 Use a Mac with the macOS SDK and stable Rust with Cargo. For universal builds, install both Rust targets with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Packaging the DMG also requires Python 3.11 or later. From the repository root, run each command after the previous one succeeds. Replace the example tag with the candidate version.
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 Scripts/test.sh
 cargo run --locked -p zbs-mouse -- --snapshots .build/ui-smoke
+cargo test --locked --workspace --no-default-features
 Tests/Scripts/ReleaseTests.sh
 RELEASE_TAG=v1.2.3 UNIVERSAL=1 Scripts/build.sh
 Scripts/dmg.sh
@@ -25,7 +43,7 @@ The [build script](../../../Scripts/build.sh) replaces `.build/ZBS Mouse.app`. S
 
 CI uses ad-hoc signing with Hardened Runtime and a [library validation exception](../../../Resources/AdHoc.entitlements) for Sparkle. Gatekeeper can block these downloads. For a Developer ID build, set `SIGN_IDENTITY` to the certificate name and notarize separately. Library validation stays enabled.
 
-Record which checks ran on hardware. Use a test account for installation and removal.
+Use a test account for installation and removal.
 
 - Test both scroll axes, extra buttons, modifiers, trackpad gestures, focus changes, sleep and reconnection.
 - Test pause, language selection, reopening with the menu bar icon hidden, login and uninstall.
@@ -46,18 +64,18 @@ Record which checks ran on hardware. Use a test account for installation and rem
 | Linux preview | `zbs-mouse-linux-arm64.tar.gz`, `zbs-mouse-linux-x64.tar.gz` | Each archive name plus `.sha256` |
 | Windows preview | `zbs-mouse-windows-arm64.zip`, `zbs-mouse-windows-x64.zip` | Each archive name plus `.sha256` |
 
-[CI](../../../.github/workflows/checks.yml) keeps artifacts for 14 days. Every push builds macOS. Pull requests, pushes to main and version tags also build [Linux and Windows](../../../.github/workflows/desktop.yml). Only a version tag triggers a GitHub release. Verify the four preview archives on the corresponding platforms before announcing them.
+Verify the published preview archives on the corresponding platforms before announcing them.
 
 **Stop here for prereleases.** To promote `v1.2.3-rc.1`, test and publish `v1.2.3` as a separate stable release. Use its ZIP for Sparkle and Homebrew. The release candidate embeds build `1.2.3fc1`, which fails the stable version check.
 
-## Verify the stable download
+## Verify the stable macOS download
 
 1. Download the archive and its checksum file from the same published release.
 2. In the download folder, run `shasum -a 256 -c SHA256SUMS` for the ZIP or `shasum -a 256 -c zbs-mouse-universal.dmg.sha256` for the DMG.
 3. Require `OK` for the intended filename. If verification fails, stop and check the release assets.
 4. Test the exact published ZIP before distributing it through Sparkle or Homebrew. If the app fails, fix the problem in a higher version.
 
-## Prepare the Sparkle feed
+## Prepare the signed update feed
 
 Read [the live feed on main](https://raw.githubusercontent.com/romansalin/zbs-mouse/main/updates/appcast.xml) at `SUFeedURL` from [Info.plist](../../../Resources/Info.plist). A checkout of a tag can contain an older feed. Proceed only if the stable version is newer than the live version.
 
@@ -86,7 +104,7 @@ Linux and Windows use the same signed feed for [release notifications](../../../
 
 For Mac builds without Sparkle updates, use [manual installation](../../../docs/README.md#setup).
 
-## Update Homebrew
+## Update Homebrew on macOS
 
 The tap has its own repository. When the cask update is in scope, follow [the ZBS Mouse cask instructions](https://github.com/romansalin/homebrew-tap/blob/main/docs/zbs-mouse.md#publish-a-cask-update) for the tested stable ZIP. Check the version, URL and SHA-256 before publishing. Test first launch with Gatekeeper enabled and verify the installed version.
 
