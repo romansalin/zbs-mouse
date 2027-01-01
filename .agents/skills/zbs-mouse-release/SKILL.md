@@ -66,7 +66,7 @@ Use a test account for installation and removal.
 | Linux | `zbs-mouse-linux-arm64.tar.gz`, `zbs-mouse-linux-x64.tar.gz` | Each archive name plus `.sha256` |
 | Windows | `zbs-mouse-windows-arm64.zip`, `zbs-mouse-windows-x64.zip` | Each archive name plus `.sha256` |
 
-Verify the published Windows and Linux archives on the corresponding platforms before announcing them.
+Verify the published Windows and Linux archives on the corresponding platforms before announcing them. Test both Windows ZIPs on a clean system without the Visual C++ Redistributable. Confirm the published release page shows the [official Slint badge](https://github.com/slint-ui/slint/blob/v1.19.1/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md#2-license-conditions---attribution). Keep it visible when editing release notes.
 
 **Stop here for prereleases.** To promote `v1.2.3-rc.1`, test and publish `v1.2.3` as a separate stable release. Use its ZIP for Sparkle and Homebrew. The release candidate embeds build `1.2.3fc1`, which fails the stable version check.
 

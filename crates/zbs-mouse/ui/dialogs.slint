@@ -1,4 +1,4 @@
-import { AboutSlint, Button, CheckBox, ComboBox, LineEdit, ListView, ScrollView } from "std-widgets.slint";
+import { Button, CheckBox, ComboBox, LineEdit, ListView, ScrollView } from "std-widgets.slint";
 import { View, Sheet } from "model.slint";
 import { Theme, Label, Clickable, Symbol, Tool, Toggle, Card, Separator } from "controls.slint";
 
@@ -121,7 +121,6 @@ component Body inherits VerticalLayout {
             Tool { text: View.t("MIT License"); tint: Theme.link; clicked => { View.link("blob/main/LICENSE"); } }
             Tool { text: "GitHub"; tint: Theme.link; clicked => { View.link(""); } }
         }
-        AboutSlint { height: 120px; }
     }
 }
 
