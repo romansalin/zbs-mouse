@@ -3,8 +3,9 @@ mod keys;
 use super::*;
 use std::{
     cell::RefCell,
-    io,
+    io::{self, Write},
     ptr::{null, null_mut},
+    sync::mpsc,
     time::Instant,
 };
 use windows_sys::Win32::{
@@ -198,26 +199,33 @@ fn decode(msg: u32, data: u32, reverse: bool) -> Option<(Control, Phase)> {
     ))
 }
 
+enum Mode {
+    Mapping(Box<Session>),
+    Probe(mpsc::SyncSender<(u32, u32)>),
+}
+
 struct Handler {
-    session: Option<Session>,
+    mode: Mode,
     router: Router,
     clock: Instant,
 }
 
 impl Handler {
     fn handle(&mut self, msg: u32, data: u32) -> bool {
-        if msg == WM_MOUSEWHEEL && self.session.is_none() {
-            println!("vertical {}", (data >> 16) as i16);
+        let s = match &self.mode {
+            Mode::Mapping(s) => s,
+            Mode::Probe(tx) => {
+                // A paused terminal or full pipe must never stall a global hook.
+                let _ = tx.try_send((msg, data));
+                return false;
+            }
+        };
+        let Some((control, phase)) = decode(msg, data, s.mouse.reverse_tilt) else {
+            return false;
+        };
+        if !s.device.controls.contains(&control) {
             return false;
         }
-        let reverse = self.session.as_ref().is_some_and(|s| s.mouse.reverse_tilt);
-        let Some((control, phase)) = decode(msg, data, reverse) else {
-            return false;
-        };
-        let Some(s) = self.session.as_ref() else {
-            println!("{control} {phase:?}");
-            return false;
-        };
         if phase == Phase::Up {
             return self
                 .router
@@ -304,7 +312,7 @@ impl Drop for Hook {
     }
 }
 
-fn pump(session: Option<Session>, stop: Arc<AtomicBool>, ready: impl FnOnce()) -> Result<()> {
+fn pump(mode: Mode, stop: Arc<AtomicBool>, ready: impl FnOnce()) -> Result<()> {
     // SAFETY: on_mouse lives in this executable. The message pump and
     // thread-local callback state have the same lifetime as the guard.
     let _guard = unsafe {
@@ -322,7 +330,7 @@ fn pump(session: Option<Session>, stop: Arc<AtomicBool>, ready: impl FnOnce()) -
     };
     HANDLER.with(|s| {
         s.replace(Some(Handler {
-            session,
+            mode,
             router: Router::default(),
             clock: Instant::now(),
         }))
@@ -376,17 +384,57 @@ pub fn run(session: Session, ready: impl FnOnce()) -> Result<()> {
     );
     let _instance = Instance::acquire()?;
     let stop = session.stop.clone();
-    pump(Some(session), stop, ready)
+    pump(Mode::Mapping(Box::new(session)), stop, ready)
 }
 
 pub fn probe(info: DeviceInfo, stop: Arc<AtomicBool>) -> Result<()> {
-    println!("{} (read only)", info.name);
-    pump(None, stop, || {})
+    let (tx, rx) = mpsc::sync_channel::<(u32, u32)>(256);
+    let (done, drained) = mpsc::channel();
+    let output_stop = stop.clone();
+    std::thread::spawn(move || {
+        let print_events = || -> io::Result<()> {
+            let mut out = io::stdout().lock();
+            writeln!(out, "{} (read only)", info.name)?;
+            for (msg, data) in rx {
+                if msg == WM_MOUSEWHEEL {
+                    writeln!(out, "vertical {}", (data >> 16) as i16)?;
+                } else if let Some((control, phase)) = decode(msg, data, false) {
+                    writeln!(out, "{control} {phase:?}")?;
+                }
+            }
+            Ok(())
+        };
+        let result = print_events();
+        output_stop.store(true, Ordering::Relaxed);
+        let _ = done.send(result);
+    });
+    pump(Mode::Probe(tx), stop, || {})?;
+    // After unhooking, allow a normal diagnostic stream to drain. A blocked
+    // reader cannot keep the process running past its requested time limit.
+    if let Ok(result) = drained.recv_timeout(Duration::from_millis(100)) {
+        result?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn probe_passes_input_even_if_the_reader_stops() {
+        let (tx, rx) = mpsc::sync_channel(1);
+        let mut handler = Handler {
+            mode: Mode::Probe(tx),
+            router: Router::default(),
+            clock: Instant::now(),
+        };
+        assert!(!handler.handle(WM_MBUTTONDOWN, 0));
+        assert!(!handler.handle(WM_MOUSEWHEEL, 120 << 16));
+        assert_eq!(rx.try_recv().unwrap(), (WM_MBUTTONDOWN, 0));
+        drop(rx);
+        assert!(!handler.handle(WM_MBUTTONUP, 0));
+    }
+
     #[test]
     fn respect_reported_button_counts_and_the_hook_limit() {
         assert!(controls(2, false).is_empty());

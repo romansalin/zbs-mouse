@@ -2,7 +2,7 @@ use anyhow::{Context, Result, bail};
 use std::{sync::mpsc, time::Duration};
 use x11rb::{
     connection::Connection,
-    protocol::xproto::{Atom, AtomEnum, ConnectionExt, KeyButMask, Window},
+    protocol::xproto::{Atom, AtomEnum, ConnectionExt, InputFocus, KeyButMask, Window},
 };
 use zbs_core::{COMMON, Modifier};
 
@@ -92,6 +92,47 @@ fn serve(
     Ok(())
 }
 
+fn focused_window(conn: &impl Connection, root: Window, active: Atom) -> Result<Option<Window>> {
+    let active = conn
+        .get_property(false, root, active, AtomEnum::WINDOW, 0, 1)?
+        .reply()?;
+    if let Some(id) = active.value32().and_then(|mut ids| ids.next()) {
+        return Ok((id != 0 && id != root).then_some(id));
+    }
+    // A non-EWMH window manager may focus an application's child window.
+    let id = conn.get_input_focus()?.reply()?.focus;
+    Ok((id > u32::from(InputFocus::POINTER_ROOT) && id != root).then_some(id))
+}
+
+fn window_class(conn: &impl Connection, root: Window, mut id: Window) -> Result<Option<String>> {
+    // The focused window may vanish mid-query. Never substitute the common
+    // profile for an unknown application that might have an exception.
+    for _ in 0..16 {
+        let property =
+            conn.get_property(false, id, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 256)?;
+        let Ok(value) = property.reply() else {
+            return Ok(None);
+        };
+        if !value.value.is_empty() {
+            return Ok(value
+                .value
+                .split(|&b| b == 0)
+                .nth(1)
+                .filter(|s| !s.is_empty() && value.bytes_after == 0)
+                .and_then(|s| std::str::from_utf8(s).ok())
+                .map(str::to_owned));
+        }
+        let Ok(tree) = conn.query_tree(id)?.reply() else {
+            return Ok(None);
+        };
+        if tree.parent == root || tree.parent == 0 {
+            break;
+        }
+        id = tree.parent;
+    }
+    Ok(None)
+}
+
 fn snapshot(
     conn: &impl Connection,
     root: Window,
@@ -110,36 +151,20 @@ fn snapshot(
     if mods.next().is_some() {
         return Ok(None);
     }
-    let mut app = COMMON.to_owned();
-    if let Some(active) = active {
-        let window = || -> Result<Option<Window>> {
-            Ok(conn
-                .get_property(false, root, active, AtomEnum::WINDOW, 0, 1)?
-                .reply()?
-                .value32()
-                .and_then(|mut ids| ids.next())
-                .filter(|&id| id != 0))
+    let app = if let Some(active) = active {
+        let Some(id) = focused_window(conn, root, active)? else {
+            return Ok(None);
         };
-        let before = window()?;
-        if let Some(id) = before {
-            let property =
-                conn.get_property(false, id, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 256)?;
-            let Ok(value) = property.reply() else {
-                return Ok(None);
-            };
-            if let Some(class) = value
-                .value
-                .split(|&b| b == 0)
-                .nth(1)
-                .filter(|s| !s.is_empty())
-            {
-                app = String::from_utf8_lossy(class).into_owned();
-            }
-        }
+        let Some(class) = window_class(conn, root, id)? else {
+            return Ok(None);
+        };
         // A new window must never inherit a shortcut looked up for the old one.
-        if before != window()? {
+        if focused_window(conn, root, active)? != Some(id) {
             return Ok(None);
         }
-    }
+        class
+    } else {
+        COMMON.to_owned()
+    };
     Ok(Some(Snapshot { app, layer }))
 }

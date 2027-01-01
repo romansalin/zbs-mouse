@@ -13,6 +13,21 @@ component Caption inherits Text {
     vertical-alignment: center;
 }
 
+export component LoadError inherits Window {
+    title: "ZBS Mouse";
+    icon: @image-url("../../../Resources/Mouse.svg");
+    preferred-width: 500px;
+    preferred-height: 240px;
+    in property <string> message;
+    VerticalLayout {
+        padding: 22px; spacing: 14px;
+        Text { text: "Cannot open settings"; font-weight: 600; font-size: 18px; }
+        Text { text: root.message; wrap: word-wrap; overflow: elide; }
+        Text { text: "Check the file and reopen ZBS Mouse. No changes were saved."; wrap: word-wrap; }
+        Button { text: "Close"; primary: true; clicked => { root.hide(); } }
+    }
+}
+
 export component Settings inherits Window {
     title: "ZBS Mouse";
     icon: @image-url("../../../Resources/Mouse.svg");
@@ -36,6 +51,7 @@ export component Settings inherits Window {
     in property <bool> has-tilt;
     in property <bool> auto-focus;
     in property <bool> has-modifiers;
+    in property <bool> physical-keys;
     in-out property <int> device-index: 0;
     in-out property <int> layer-index: 0;
     in-out property <bool> reversed;
@@ -45,7 +61,7 @@ export component Settings inherits Window {
     in-out property <bool> fixed-profile;
     private property <bool> about;
     private property <int> custom-index: -1;
-    private property <bool> editable: !root.active && !root.confirm-close && root.devices.length > 0;
+    private property <bool> editable: !root.active && !root.confirm-close && !root.editing-shortcut && root.devices.length > 0;
     callback refresh();
     callback pick-device(int);
     callback pick-profile(int);
@@ -116,7 +132,11 @@ export component Settings inherits Window {
                     }
                 }
                 Rectangle { height: 1px; background: Palette.foreground.transparentize(88%); }
-                Button { text: root.about ? "Back to profiles" : "About ZBS Mouse"; clicked => { root.about = !root.about; } }
+                Button {
+                    text: root.about ? "Back to profiles" : "About ZBS Mouse";
+                    enabled: !root.editing-shortcut && !root.confirm-close;
+                    clicked => { root.about = !root.about; }
+                }
             }
         }
         if root.about: VerticalLayout {
@@ -136,7 +156,7 @@ export component Settings inherits Window {
                     selected(value) => { root.custom-index = -1; root.pick-device(self.current-index); }
                 }
                 Button {
-                    text: "Refresh"; enabled: !root.active;
+                    text: "Refresh"; enabled: !root.active && !root.confirm-close && !root.editing-shortcut;
                     clicked => { root.refresh(); root.custom-index = -1; }
                 }
                 if root.devices.length > 0: CheckBox {
@@ -146,6 +166,10 @@ export component Settings inherits Window {
                 }
             }
             Caption { text: root.device-id; height: 16px; overflow: elide; }
+            if root.physical-keys && root.devices.length > 0: Caption {
+                text: "Shortcuts use US key positions. Other layouts may trigger different commands.";
+                wrap: word-wrap;
+            }
             if root.devices.length == 0: VerticalLayout {
                 alignment: center; spacing: 10px;
                 Text { text: "No accessible mouse"; font-size: 22px; font-weight: 600; horizontal-alignment: center; }
@@ -217,16 +241,17 @@ export component Settings inherits Window {
                 if root.custom-index >= 0: HorizontalLayout {
                     height: 36px; spacing: 8px;
                     key := LineEdit {
+                        enabled: !root.confirm-close;
                         placeholder-text: "Ctrl+Shift+P";
                         accepted(value) => {
                             if root.custom-shortcut(root.custom-index, value) { root.custom-index = -1; }
                         }
                     }
                     Button {
-                        text: "Set shortcut";
+                        text: "Set shortcut"; enabled: !root.confirm-close;
                         clicked => { if root.custom-shortcut(root.custom-index, key.text) { root.custom-index = -1; } }
                     }
-                    Button { text: "Cancel"; clicked => { root.custom-index = -1; root.pick-profile(root.profile-index); } }
+                    Button { text: "Cancel"; enabled: !root.confirm-close; clicked => { root.custom-index = -1; root.pick-profile(root.profile-index); } }
                 }
             }
             Rectangle { height: 1px; background: Palette.foreground.transparentize(88%); }

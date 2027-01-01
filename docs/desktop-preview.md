@@ -14,13 +14,17 @@ Windows uses [the low-level mouse hook](https://learn.microsoft.com/en-us/window
 
 Linux reads a mouse event node and forwards ordinary input through [uinput](https://docs.kernel.org/input/uinput.html). It recognizes middle click, side buttons 4–8 and horizontal scrolling when reported. Composite keyboards, touchpads and physical tablets are excluded. Devices with the same vendor and product ID share rules. Unplugging the selected device ends the session. Reconnect it, click **Refresh** and choose it again.
 
+Linux sends shortcuts by physical US key position. On a German QWERTZ layout, for example, **Undo** can produce Ctrl+Y. Test your layout in a disposable document before assigning commands that edit or close files.
+
 The app has no system keyboard hook. It queries modifier state at the time of a mouse action on Windows and X11. On Wayland, **release all modifiers before clicking**. For example, holding Shift can change Ctrl+W into Ctrl+Shift+W. This preview cannot tell which Wayland app is active. A manual rule applies to any foreground window, including settings.
 
 ## How it works
 
-The Rust workspace has two packages. [zbs-core](../crates/zbs-core/src) reads the configuration, resolves inherited shortcuts and decides which events to pass through or consume. [zbs-mouse](../crates/zbs-mouse/src) runs the CLI, settings window and the input worker for the current OS.
+[zbs-core](../crates/zbs-core/src) validates the configuration, resolves inherited shortcuts and decides which events to pass through or consume on all three platforms. [zbs-mouse](../crates/zbs-mouse/src) runs the CLI, settings window and input worker for Linux and Windows.
 
-The [Slint window](../crates/zbs-mouse/ui/settings.slint) and the CLI start the same worker with a snapshot of the selected rules. The [Linux](../crates/zbs-mouse/src/linux) and [Windows](../crates/zbs-mouse/src/windows) backends deliver shortcuts and release the mouse or hook when the worker exits. The macOS app keeps its Swift implementation.
+The [Slint window](../crates/zbs-mouse/ui/settings.slint) and the CLI start the same worker with a snapshot of the selected rules. The [Linux](../crates/zbs-mouse/src/linux) and [Windows](../crates/zbs-mouse/src/windows) backends deliver shortcuts and release the mouse or hook when the worker exits.
+
+The [macOS adapter](../crates/zbs-core-ffi) exposes the core to Swift through a small C interface. The core prepares the effective rules when the app or configuration changes. Each mouse has its own event stream. Swift keeps the native UI, permission checks, per-process input tap and Mac shortcuts. The [Mac build scripts](README.md#development) link Rust into the executable.
 
 ## Try a mapping
 
@@ -33,6 +37,8 @@ The [Slint window](../crates/zbs-mouse/ui/settings.slint) and the CLI start the 
 7. Click **Stop** before editing the rules.
 
 For a separate app profile, type its name under **New app profile** and click **Add**. On X11 run `xprop WM_CLASS` and click the target window. Use the second quoted value. **Always use this profile** pins the selection across applications.
+
+With app profiles on X11, the worker checks the active window or falls back to the X11 input focus if the window manager omits `_NET_ACTIVE_WINDOW`. If it cannot identify the application, the original mouse event passes through. A pinned profile and a setup with only **All apps** work without identifying the app.
 
 **Use default** inherits the rule from **All apps**. **Pass through** keeps the original event even when a common mapping exists. **Disable** suppresses the button. Choose **Custom shortcut…** to enter a chord such as `Ctrl+Shift+P`. A modifier layer only offers shortcuts that include the held modifier. Multiple held modifiers pass through on Windows and X11.
 
@@ -94,7 +100,7 @@ $app = ".\target\release\zbs-mouse.exe"
 & $app run --config .build\preview-test.json --seconds 15
 ```
 
-`probe` reports button and wheel events without suppressing them. `init` adds a middle-click rule and refuses to replace an existing profile. Add `--profile NAME` to `run` to pin an existing profile. Without a time limit, use Ctrl+C to stop.
+`probe` reports button and wheel events without suppressing them. On Windows it can skip output if the terminal cannot keep up. `init` adds a middle-click rule and refuses to replace an existing profile. Keep the same device and config options when switching to `run`. Add `--profile NAME` to pin an existing profile. Without a time limit, use Ctrl+C to stop.
 
 ## Build and test
 
@@ -104,6 +110,7 @@ Run commands from the repository root. Use current stable Rust with Cargo, rustf
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+cargo test --locked --workspace --no-default-features
 cargo build --locked --release -p zbs-mouse
 ```
 

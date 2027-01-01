@@ -86,22 +86,27 @@ fn validate_platform(config: &Configuration) -> Result<()> {
 impl Session {
     fn new(
         device: DeviceInfo,
-        mouse: Mouse,
+        config: &Configuration,
         profile: Option<String>,
         stop: Arc<AtomicBool>,
     ) -> Result<Self> {
+        let mouse = config
+            .mice
+            .get(&device.id)
+            .context("Choose a mapping in settings or use init first.")?;
         ensure!(mouse.enabled, "This mouse is disabled in settings.");
         if cfg!(windows) {
-            validate_windows_profiles(&mouse)?;
+            validate_windows_profiles(mouse)?;
         }
         let auto = automatic_focus();
         let profile = match profile {
             Some(name) => Some(
-                profile_name(&mouse, &name, cfg!(windows))
+                profile_name(mouse, &name, cfg!(windows))
                     .with_context(|| format!("Unknown profile {name}"))?
                     .to_owned(),
             ),
-            None if !auto => Some(COMMON.into()),
+            // No app lookup is necessary when only the common profile exists.
+            None if !auto || mouse.profiles.len() == 1 => Some(COMMON.into()),
             None => None,
         };
         ensure!(
@@ -110,16 +115,22 @@ impl Session {
         );
         Ok(Self {
             device,
-            mouse,
+            mouse: mouse.clone(),
             profile,
             stop,
         })
     }
 }
 
-const HELP: &str = r#"ZBS Mouse
-    zbs-mouse                              Open settings
-    zbs-mouse list                         List eligible input devices
+fn help() -> String {
+    let settings = if cfg!(feature = "ui") {
+        "    zbs-mouse [ui] [--config PATH]        Open settings\n"
+    } else {
+        ""
+    };
+    format!(
+        r#"ZBS Mouse
+{settings}    zbs-mouse list                         List eligible input devices
     zbs-mouse probe [--device PATH]        Print extra buttons without changing input
     zbs-mouse init [--device PATH]         Add a new profile with Middle → New tab
     zbs-mouse check                        Validate the configuration
@@ -130,7 +141,9 @@ Options:
     --profile APP     Use a fixed app profile instead of detecting focus
     --seconds N       Stop a run or probe after N seconds
     --device PATH     Select the path from list (required for multiple mice)
-"#;
+"#
+    )
+}
 
 fn default_config() -> Result<PathBuf> {
     #[cfg(windows)]
@@ -161,8 +174,16 @@ fn select_device(path: Option<&str>) -> Result<DeviceInfo> {
 }
 
 fn main() -> Result<()> {
-    let mut args = env::args().skip(1);
-    let command = args.next().unwrap_or_else(|| "ui".into());
+    let mut args = env::args().skip(1).peekable();
+    let command = match args.peek().map(String::as_str) {
+        None if !cfg!(feature = "ui") => "help".to_owned(),
+        None | Some("--config") => "ui".to_owned(),
+        _ => args.next().unwrap(),
+    };
+    ensure!(
+        cfg!(feature = "ui") || command != "ui",
+        "Settings are unavailable in the command-line build. Use --help to list commands."
+    );
     let mut path = None;
     let mut device = None;
     let mut profile = None;
@@ -176,7 +197,9 @@ fn main() -> Result<()> {
             "Missing value for {flag}"
         );
         match flag.as_str() {
-            "--config" => path = Some(PathBuf::from(value)),
+            "--config" if matches!(&*command, "ui" | "init" | "check" | "run") => {
+                path = Some(PathBuf::from(value));
+            }
             "--device" if matches!(&*command, "init" | "probe" | "run") => device = Some(value),
             "--profile" if command == "run" => profile = Some(value),
             "--seconds" if matches!(&*command, "probe" | "run") => {
@@ -189,7 +212,7 @@ fn main() -> Result<()> {
     }
     match command.as_str() {
         "--help" | "-h" | "help" => {
-            print!("{HELP}");
+            print!("{}", help());
             return Ok(());
         }
         "list" => {
@@ -214,7 +237,7 @@ fn main() -> Result<()> {
             return Ok(());
         }
         "ui" | "run" | "probe" | "init" | "check" => {}
-        _ => bail!("Unknown command {command}\n{HELP}"),
+        _ => bail!("Unknown command {command}\n{}", help()),
     }
     let stop = Arc::new(AtomicBool::new(false));
     #[cfg(target_os = "linux")]
@@ -268,21 +291,20 @@ fn main() -> Result<()> {
                 .insert("middle".into(), Binding::new(Action::NewTab));
             config.mice.insert(device.id, mouse);
             file.save(&config)?;
-            println!("Saved {}. Run zbs-mouse run to activate.", path.display());
+            println!(
+                "Saved {}. To activate, replace init with run and keep the same options.",
+                path.display()
+            );
         }
         "run" => {
             let device = select_device(device.as_deref())?;
-            let mut config = Configuration::parse(
+            let config = Configuration::parse(
                 &fs::read(&path).with_context(|| path.display().to_string())?,
             )?;
-            let mouse = config
-                .mice
-                .remove(&device.id)
-                .context("Missing profile. Use init or settings first.")?;
             if !automatic_focus() {
                 eprintln!("Manual profile only. {MANUAL_WARNING}");
             }
-            platform::run(Session::new(device, mouse, profile, stop)?, || {
+            platform::run(Session::new(device, &config, profile, stop)?, || {
                 eprintln!("ZBS Mouse active")
             })?;
         }
@@ -290,8 +312,6 @@ fn main() -> Result<()> {
         "ui" => platform::open_settings(path)?,
         #[cfg(all(feature = "ui", not(windows)))]
         "ui" => ui::open(path)?,
-        #[cfg(not(feature = "ui"))]
-        "ui" => print!("{HELP}"),
         _ => unreachable!(),
     }
     Ok(())
@@ -300,6 +320,30 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn starting_never_creates_a_profile_and_uses_only_the_selected_device() {
+        let device = DeviceInfo {
+            name: "Test".into(),
+            id: "abcd:1234".into(),
+            path: "fixture".into(),
+            controls: vec![Control::Middle],
+        };
+        let start = |cfg: &Configuration| {
+            Session::new(device.clone(), cfg, None, Arc::new(AtomicBool::new(false)))
+        };
+        let mut cfg = Configuration::default();
+        let mut mouse = Mouse::new("Test");
+        mouse
+            .profiles
+            .get_mut(COMMON)
+            .unwrap()
+            .insert("middle".into(), Binding::new(Action::Copy));
+        cfg.mice.insert("abcd:5678".into(), mouse.clone());
+        assert!(start(&cfg).is_err());
+        cfg.mice.insert(device.id.clone(), mouse);
+        assert_eq!(start(&cfg).unwrap().profile.as_deref(), Some(COMMON));
+    }
 
     #[test]
     fn windows_profile_lookup_reuses_the_original_spelling() {

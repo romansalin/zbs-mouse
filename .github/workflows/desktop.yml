@@ -56,7 +56,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev shellcheck
-          shellcheck Scripts/build-desktop.sh Scripts/setup-desktop-cross.sh
+          shellcheck Scripts/build-desktop.sh Scripts/setup-desktop-cross.sh Scripts/build-core.sh Scripts/test.sh
           python3 -m py_compile Tests/Scripts/linux-input.py
       - name: Formatting
         run: cargo +stable-${{ matrix.target }} fmt --all -- --check
@@ -64,8 +64,8 @@ jobs:
         run: cargo +stable-${{ matrix.target }} clippy --locked --workspace --all-targets -- -D warnings
       - name: Unit and configuration tests
         run: cargo +stable-${{ matrix.target }} test --locked --workspace
-      - name: Check command-line build
-        run: cargo +stable-${{ matrix.target }} check --locked --workspace --no-default-features
+      - name: Test command-line build
+        run: cargo +stable-${{ matrix.target }} test --locked --workspace --no-default-features
       - name: Build preview
         run: cargo +stable-${{ matrix.target }} build --locked --release -p zbs-mouse
       - name: Check the shared example

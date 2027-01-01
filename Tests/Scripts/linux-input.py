@@ -99,7 +99,7 @@ def test_startup(binary, opts, mouse):
     print("PASS a button held at startup prevents exclusive access")
 
 
-def test_x11_disconnect(binary, opts, mouse):
+def test_x11_without_manager(binary, opts, mouse):
     # Use a separate display so the existing desktop remains running.
     with contextlib.ExitStack() as stack:
         reader, writer = os.pipe()
@@ -115,9 +115,34 @@ def test_x11_disconnect(binary, opts, mouse):
         process = stack.enter_context(subprocess.Popen(
             [binary, "run", *opts, "--seconds", "8"], stderr=subprocess.PIPE, text=True, env=env))
         stack.callback(process.terminate)
-        stack.enter_context(contextlib.closing(wait_output("ZBS Mouse shortcuts")))
-        stack.enter_context(contextlib.closing(wait_output("ZBS Mouse pointer")))
+        keys = stack.enter_context(contextlib.closing(wait_output("ZBS Mouse shortcuts")))
+        pointer = stack.enter_context(contextlib.closing(wait_output("ZBS Mouse pointer")))
         time.sleep(0.45)
+
+        def middle():
+            for value in [1, 0]:
+                mouse.write(c.EV_KEY, c.BTN_MIDDLE, value)
+                mouse.syn()
+
+        middle()
+        expect(keys, [])
+        expect(pointer, shortcut(c.BTN_MIDDLE))
+        print("PASS no identifiable X11 app preserves the original click")
+
+        with subprocess.Popen(["xterm", "-class", "ZbsTestEditor"], env=env) as terminal:
+            try:
+                window = subprocess.check_output(
+                    ["xdotool", "search", "--sync", "--onlyvisible", "--class", "^ZbsTestEditor$"],
+                    text=True, env=env, timeout=4).splitlines()[-1]
+                subprocess.run(["xdotool", "windowfocus", "--sync", window],
+                               env=env, check=True, timeout=3)
+                middle()
+                expect(keys, shortcut(c.KEY_LEFTCTRL, c.KEY_C))
+                expect(pointer, [])
+            finally:
+                terminal.terminate()
+        print("PASS X11 app profile works without _NET_ACTIVE_WINDOW")
+
         display.terminate()
         display.wait(timeout=3)
         mouse.write(c.EV_KEY, c.BTN_MIDDLE, 1)
@@ -219,6 +244,10 @@ def test_profiles(binary, opts, mouse):
 
 
 def main(binary, directory, x11):
+    if x11:
+        # The caller may have launched the private X display from Wayland.
+        os.environ["XDG_SESSION_TYPE"] = "x11"
+        os.environ.pop("WAYLAND_DISPLAY", None)
     test_absolute_pointer(binary, directory)
     caps = {
         c.EV_KEY: [c.BTN_LEFT, c.BTN_RIGHT, c.BTN_MIDDLE, c.BTN_SIDE, c.BTN_EXTRA],
@@ -303,7 +332,7 @@ def main(binary, directory, x11):
         print("PASS diagonal wheel unchanged and device released on shutdown")
         if x11:
             test_profiles(binary, opts, mouse)
-            test_x11_disconnect(binary, opts, mouse)
+            test_x11_without_manager(binary, opts, mouse)
 
 
 if __name__ == "__main__":

@@ -81,10 +81,10 @@ fn shortcut_text(binding: Option<Binding>) -> String {
         return String::new();
     };
     let Some(s) = b.resolved() else {
-        return if b.action == Action::Disabled {
-            "Disabled".into()
-        } else {
-            String::new()
+        return match b.action {
+            Action::Disabled => "Disabled".into(),
+            Action::Passthrough => String::new(),
+            _ => "Unavailable".into(),
         };
     };
     let mut parts: Vec<_> = s
@@ -302,11 +302,10 @@ impl Editor {
             .get(self.selected)
             .context("Choose a mouse")?
             .clone();
-        let mouse = self.mouse().clone();
         let profile =
             (ui.get_fixed_profile() || !ui.get_auto_focus()).then(|| self.profile.clone());
         let stop = Arc::new(AtomicBool::new(false));
-        let session = Session::new(device, mouse, profile, stop.clone())?;
+        let session = Session::new(device, &self.config, profile, stop.clone())?;
         if ui.get_dirty() {
             self.save(ui)?;
         }
@@ -354,7 +353,17 @@ impl Editor {
 }
 
 pub fn open(path: PathBuf) -> Result<()> {
-    let (file, config) = ConfigFile::open(path)?;
+    let loaded = ConfigFile::open(&path).with_context(|| format!("Cannot load {}", path.display()));
+    // Linux desktop launchers may hide stderr. Never replace an unreadable
+    // configuration with an editable empty one.
+    #[cfg(target_os = "linux")]
+    if let Err(error) = &loaded
+        && let Ok(dialog) = LoadError::new()
+    {
+        dialog.set_message(format!("{error:#}").into());
+        let _ = dialog.run();
+    }
+    let (file, config) = loaded?;
     validate_platform(&config)?;
     let state = Rc::new(RefCell::new(Editor {
         config,
@@ -370,6 +379,7 @@ pub fn open(path: PathBuf) -> Result<()> {
     ui.set_auto_focus(focus);
     ui.set_has_modifiers(focus);
     ui.set_manual_warning(MANUAL_WARNING.into());
+    ui.set_physical_keys(cfg!(target_os = "linux"));
     ui.set_app_example(
         if cfg!(windows) {
             "firefox.exe"
@@ -437,7 +447,7 @@ pub fn open(path: PathBuf) -> Result<()> {
             return;
         }
         let name = name.trim();
-        if name.is_empty() || name == COMMON || name.chars().any(char::is_control) {
+        if !zbs_core::valid_name(name) || name == COMMON {
             w.set_status("Enter an application name".into());
             return;
         }
