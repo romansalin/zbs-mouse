@@ -158,4 +158,4 @@
 "Close session" = "關閉工作階段";
 "Shortcuts use US key positions. Check your keyboard layout before editing files." = "快速鍵採用美式鍵盤的鍵位。編輯檔案前請檢查鍵盤配置。";
 "Could not detect mice. Retrying…" = "無法偵測滑鼠，正在重試…";
-"ZBS Mouse is already remapping input. Stop the other instance first." = "另一個 ZBS Mouse 執行個體正在處理滑鼠輸入。請先暫停該執行個體。";
+"ZBS Mouse is already remapping input. Stop the other instance first." = "另一個 ZBS Mouse 執行個體正在處理滑鼠輸入。請先停止該執行個體。";

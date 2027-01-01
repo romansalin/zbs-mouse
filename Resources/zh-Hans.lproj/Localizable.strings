@@ -158,4 +158,4 @@
 "Close session" = "关闭会话";
 "Shortcuts use US key positions. Check your keyboard layout before editing files." = "快捷键使用美式键盘的键位。编辑文件前请检查键盘布局。";
 "Could not detect mice. Retrying…" = "无法检测鼠标，正在重试…";
-"ZBS Mouse is already remapping input. Stop the other instance first." = "另一个 ZBS Mouse 实例正在处理鼠标输入。请先暂停该实例。";
+"ZBS Mouse is already remapping input. Stop the other instance first." = "另一个 ZBS Mouse 实例正在处理鼠标输入。请先停止该实例。";

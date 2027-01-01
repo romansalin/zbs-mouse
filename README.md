@@ -4,79 +4,51 @@ English · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
 **One mouse. Different rules for every app.**
 
-Set a middle click to open a new tab in Safari and split a pane in iTerm2. ZBS Mouse switches profiles as you switch apps.
+Click the wheel to open a tab in your browser. Use the same button to find text in your editor. ZBS Mouse also lets you assign actions to the side buttons and horizontal scrolling. Left click, right click and vertical scrolling work as usual.
 
-- **Keep your favorite mouse.** Remap buttons 3 through 32 when macOS recognizes them, regardless of brand.
-- **Keep scrolling.** Left click, right click and vertical scrolling work as usual.
-- **Choose which apps to control.** On macOS 27.3 or later, you can grant access to Safari alone.
-- **Linux or Windows?** Try the [desktop preview](docs/desktop-preview.md) for ARM64 or x64. All three apps share a Rust core and the same profile editor.
+**[Download ZBS Mouse](https://github.com/romansalin/zbs-mouse/releases)** · [Build from source](docs/README.md#development) · [MIT license](LICENSE)
 
-**[Download for macOS](https://github.com/romansalin/zbs-mouse/releases/latest/download/zbs-mouse-universal.dmg)** · [Installation guide](docs/README.md#setup) · [Build from source](docs/README.md#development)
+| Installation | Which mice share rules? | How does ZBS Mouse select a profile? |
+| --- | --- | --- |
+| [macOS 14 or later](docs/README.md#macos) · Apple silicon and Intel | Each model has its own rules | Follows the active app if you allow access |
+| [Windows](docs/README.md#windows) · ARM64 and x64 | All mice share rules | Follows the active app or uses the profile you choose |
+| [Linux](docs/README.md#linux) · ARM64 and x64 | One device at a time | Automatic or manual on X11, manual on Wayland |
 
-macOS 14 or later · Apple silicon and Intel · [MIT license](LICENSE)
-
-The examples and permissions below apply to macOS. [Examples](#what-can-you-do-with-two-side-buttons-and-a-wheel) · [Privacy and security](#privacy-and-security) · [Your first mapping](#start-with-one-button)
-
-![Safari profile with middle click set to open a new tab and horizontal scrolling set to switch tabs](docs/images/profile-sidebar-en.png)
-
-## What can you do with two side buttons and a wheel?
-
-Here's one way to set them up.
-
-| Button | Safari | iTerm2 | VS Code |
-| --- | --- | --- | --- |
-| Button 4 | Go back | Previous pane | Go back in code |
-| Button 5 | Go forward | Next pane | Go forward in code |
-| Middle click | Open a tab | Split a pane | Show the terminal |
-| ⌥ + middle click | Reopen a closed tab | Start a session in a new tab | Show the Command Palette |
-
-For VS Code, add a profile and [save your own shortcuts](docs/README.md#custom-shortcuts). For example, name [⇧⌘P](https://code.visualstudio.com/shortcuts/keyboard-shortcuts-macos.pdf) “Command Palette” so you can pick it by name next time.
-
-You can also set a rule once and [make exceptions](docs/README.md#rules). Try mapping Option + middle click to Copy in every allowed app except iTerm2.
-
-If ZBS Mouse detects **horizontal scrolling** during setup, it maps left and right scrolling to tab switching in Safari, Chrome and iTerm2. You only get profiles for the apps you have installed. You choose the rest of the mappings.
-
-## Which one is button 5?
-
-We couldn't tell you either. Mouse makers rarely label them. 🙂
-
-Open **Mouse profiles…**, move the pointer over the window and press an extra button. Its row lights up. Click the pencil to give it a name like “Under my thumb”. That name carries over to every profile for this mouse model.
-
-**You can test the buttons before granting any permissions.**
-
-## Privacy and security
-
-**I just wanted a Back button. Why does my mouse need access to my entire Mac?**
-
-That's the question that started ZBS Mouse.
-
-On macOS 27.3 and later, [Logitech recommends](https://support.logi.com/hc/en-001/articles/1500005514962-Logi-Options-permissions-on-macOS) letting Logi Options+ bypass system protections even for scrolling and the Back button. [Apple explains](https://support.apple.com/en-us/149699) that this permission lets an app see every window and capture every keystroke.
-
-**With ZBS Mouse on those same versions of macOS, you choose which apps it can control.** Only need your extra buttons in Safari? [Give it access to Safari alone](docs/README.md#permissions).
-
-On earlier versions of macOS, sending shortcuts requires system-wide Accessibility access.
-
-## What happens to your data?
-
-[Your profiles stay on your Mac](docs/README.md#privacy). ZBS Mouse checks which app is active and sends it the shortcut you chose. Map a button to Copy, for example, and the app gets ⌘C. ZBS Mouse never reads your clipboard.
-
-- ZBS Mouse works without an account, cloud sync or analytics.
-- ZBS Mouse doesn't monitor keystrokes or record your screen.
-- [Automatic update checks](docs/README.md#updates) are off by default.
-
-See the source for [how permissions work](crates/zbs-mouse/src/macos/access.rs) and [which events ZBS Mouse handles](crates/zbs-mouse/src/macos/engine.rs).
+![Safari profile on macOS with middle click set to open a tab and horizontal scrolling set to switch tabs](docs/images/profile-sidebar-en.png)
 
 ## Start with one button
 
-1. [Install ZBS Mouse](docs/README.md#setup) and open it.
-2. Choose **Mouse profiles…** from the menu bar.
-3. [Select Safari](docs/README.md#open-a-tab-in-safari) in the sidebar. Move the pointer over the profiles window and click the wheel.
-4. In the highlighted row, choose **Tabs → New tab**.
-5. [Allow ZBS Mouse to control Safari](docs/README.md#permissions).
+1. Open ZBS Mouse and choose your mouse. On Windows, you'll see **All Windows mice**.
+2. Under **All apps**, set **Middle click** to **New tab**.
+3. On Windows and Linux, click **Save and start**. On macOS, select your browser profile and [check access](docs/README.md#permissions). macOS saves changes immediately.
+4. In your browser, click the wheel over a blank part of the page. One tab should open.
 
-Switch to Safari and click the wheel. A new tab should open.
+On Windows and Linux, click **Stop** before editing or renaming a button.
 
-Now, what will you do with the other buttons?
+**Only in your browser?** On macOS, Windows and X11, [add the browser profile](docs/README.md#add-or-remove-a-profile) and assign **New tab** there. In **All apps**, reset middle click to **System default**. On Windows and X11, leave **Always use this profile** off and click **Save and start**.
+
+On Wayland, stop remapping, choose the profile and start again. It applies to every foreground window until you stop or switch profiles.
+
+## What else can you do?
+
+| Button | Browser | Code editor |
+| --- | --- | --- |
+| Button 4 | Go back | Undo |
+| Button 5 | Go forward | Redo |
+| Middle click | Open a tab | Find |
+| Scroll left and right | Switch tabs | Switch files with your own shortcuts |
+
+Choose from the [action list](docs/actions.md) or [save a custom shortcut](docs/README.md#custom-shortcuts). For example, the VS Code Command Palette uses ⇧⌘P on macOS and Ctrl+Shift+P on Windows and Linux.
+
+**Which one is button 5?** On macOS, press it over the profiles window to highlight the row. On Windows and Linux, use [`probe`](docs/development.md#configuration-and-cli) to identify it. Click the pencil to [name the button](docs/README.md#rename-a-button) “Under my thumb”. The name carries over to every profile for that mouse.
+
+## What happens to your data?
+
+Profiles stay on your computer. ZBS Mouse works without an account, cloud sync or analytics. The Copy action sends ⌘C or Ctrl+C. ZBS Mouse never reads your clipboard.
+
+The app doesn't record your screen or monitor what you type. On macOS 27.3 or later you can grant access to specific apps. Windows uses one mouse hook for all mice. On Linux you choose a device. [See how input works on each system](docs/README.md#privacy).
+
+[Automatic update checks](docs/README.md#updates) are off by default.
 
 ---
 

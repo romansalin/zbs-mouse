@@ -11,18 +11,20 @@ For a readiness check, report the results and any untested steps. Publish a tag,
 
 ## Check the candidate
 
+Match the workspace version in [Cargo.toml](../../../Cargo.toml) and both workspace entries in [Cargo.lock](../../../Cargo.lock) to the candidate version without the leading `v`. Check the package versions with `cargo metadata --locked --no-deps --format-version 1`. The tag supplies the version displayed in distributed builds.
+
 Check [CI](../../../.github/workflows/checks.yml) for the candidate commit. Every push builds macOS. Pull requests, pushes to `main` and version tags also build [Linux and Windows](../../../.github/workflows/desktop.yml) for ARM64 and x64. A branch push alone can leave four builds untested. CI keeps artifacts for 14 days.
 
 Record the OS, CPU and input device for each test. Distinguish a physical connection from a virtual mouse. A VM may omit wheel tilt and extra buttons.
 
 ### Linux and Windows
 
-Use the [native builds](../../../docs/desktop-preview.md#build-and-test) or unpack the matching CI artifacts. For each archive, compare its SHA-256 with the adjacent checksum, then confirm it contains the executable, `LICENSE` and `Lucide-LICENSE.txt`. Stop on a mismatch.
+Use the [native builds](../../../docs/development.md#build-and-test) or unpack the matching CI artifacts. For each archive, compare its SHA-256 with the adjacent checksum, then confirm it contains the executable, `LICENSE` and `Lucide-LICENSE.txt`. Stop on a mismatch.
 
-- Run `list` and `check --config docs/config.example.json` with each executable from the repository root. Use a disposable profile to [test a mapping](../../../docs/desktop-preview.md#try-a-mapping). Check that **Stop** restores ordinary middle click.
+- Run `list` and `check --config docs/config.example.json` with each executable from the repository root. Use a disposable profile to [test a mapping](../../../docs/README.md#try-a-mapping). Check that **Stop** restores ordinary middle click.
 - On Windows, check that two mice use the same rule. Switch between two ordinary apps and verify that the foreground executable selects the profile.
-- On Linux, [test virtual input](../../../docs/desktop-preview.md#verify-linux-input) in a disposable VM. Verify that X11 follows focus. In a Wayland session, select a profile manually and release modifiers before clicking. Unplug the selected mouse and check that remapping stops.
-- In tagged builds, check [update notifications](../../../docs/desktop-preview.md#updates). A newer stable release opens in the browser for manual installation.
+- On Linux, [test virtual input](../../../docs/development.md#verify-linux-input) in a disposable VM. Verify that X11 follows focus. In a Wayland session, select a profile manually and release modifiers before clicking. Unplug the selected mouse and check that remapping stops.
+- In tagged builds, check [update notifications](../../../docs/README.md#updates). A newer stable release opens in the browser for manual installation.
 
 ### macOS
 
@@ -61,10 +63,10 @@ Use a test account for installation and removal.
 | --- | --- | --- |
 | Manual installation | `zbs-mouse-universal.dmg` | `zbs-mouse-universal.dmg.sha256` |
 | Sparkle and Homebrew | `zbs-mouse-universal.zip` | `SHA256SUMS` |
-| Linux preview | `zbs-mouse-linux-arm64.tar.gz`, `zbs-mouse-linux-x64.tar.gz` | Each archive name plus `.sha256` |
-| Windows preview | `zbs-mouse-windows-arm64.zip`, `zbs-mouse-windows-x64.zip` | Each archive name plus `.sha256` |
+| Linux | `zbs-mouse-linux-arm64.tar.gz`, `zbs-mouse-linux-x64.tar.gz` | Each archive name plus `.sha256` |
+| Windows | `zbs-mouse-windows-arm64.zip`, `zbs-mouse-windows-x64.zip` | Each archive name plus `.sha256` |
 
-Verify the published preview archives on the corresponding platforms before announcing them.
+Verify the published Windows and Linux archives on the corresponding platforms before announcing them.
 
 **Stop here for prereleases.** To promote `v1.2.3-rc.1`, test and publish `v1.2.3` as a separate stable release. Use its ZIP for Sparkle and Homebrew. The release candidate embeds build `1.2.3fc1`, which fails the stable version check.
 
@@ -100,7 +102,7 @@ Scripts/prepare-update.sh "$TAG" "$ZIP"
 5. In an earlier installed release with Sparkle, check for updates. Postpone once and verify that the current app keeps running.
 6. Check again and approve installation. After relaunch, verify the build under **About ZBS Mouse**.
 
-Linux and Windows use the same signed feed for [release notifications](../../../docs/desktop-preview.md#updates). Verify that the release page offers both architectures for each system before publishing the feed.
+Linux and Windows use the same signed feed for [release notifications](../../../docs/README.md#updates). Verify that the release page offers both architectures for each system before publishing the feed.
 
 For Mac builds without Sparkle updates, use [manual installation](../../../docs/README.md#setup).
 

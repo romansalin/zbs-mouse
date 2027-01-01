@@ -101,5 +101,5 @@ jobs:
           flags=()
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" --verify-tag --title "ZBS Mouse $TAG" "${flags[@]}" \
-            --notes "Linux and Windows previews are available for ARM64 and x64. See the [desktop guide](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-preview.md). On macOS, open zbs-mouse-universal.dmg and drag ZBS Mouse into Applications. New installations enable Open at login by default. Upgrades keep your existing preference. Universal macOS 14+ build for Apple silicon and Intel. Ad-hoc signed, without Apple notarization. Gatekeeper may block the download. See the [setup and permissions guide](https://github.com/$GH_REPO/blob/$TAG/docs/README.md)." \
+            --notes "Choose the universal DMG for macOS 14 or later, the Windows ZIP or the Linux tar.gz archive. Windows and Linux packages are available for ARM64 and x64. Verify the checksum before installation. The macOS app uses an ad-hoc signature without Apple notarization. Gatekeeper may block the download. See the [installation and permissions guide](https://github.com/$GH_REPO/blob/$TAG/docs/README.md#setup)." \
             zbs-mouse-universal.dmg zbs-mouse-universal.dmg.sha256 zbs-mouse-universal.zip SHA256SUMS "${packages[@]}" "${packages[@]/%/.sha256}"

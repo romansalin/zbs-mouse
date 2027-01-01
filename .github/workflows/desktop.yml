@@ -1,4 +1,4 @@
-name: Linux and Windows preview
+name: Linux and Windows
 
 on:
   workflow_call:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  preview:
+  build:
     strategy:
       fail-fast: false
       matrix:
