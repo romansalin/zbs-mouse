@@ -58,6 +58,9 @@ pub fn resolve(rule: &Binding, app: &str) -> Decision {
         Forward | NextPane => ("]", &[Cmd]),
         Reload => ("R", &[Cmd]),
         Address => ("L", &[Cmd]),
+        ZoomIn => ("=", &[Cmd]),
+        ZoomOut => ("-", &[Cmd]),
+        ResetZoom => ("0", &[Cmd]),
         SplitVertical => ("D", &[Cmd]),
         SplitHorizontal => ("D", &[Cmd, Shift]),
         Copy => ("C", &[Cmd]),
@@ -184,6 +187,21 @@ mod tests {
             Shortcut::new("Tab", &[Modifier::Control]),
         ] {
             assert!(!switches_spaces(&other));
+        }
+    }
+
+    #[test]
+    fn browser_zoom_uses_command_and_the_number_row() {
+        for (action, key, keycode) in [
+            (Action::ZoomIn, "=", 24),
+            (Action::ZoomOut, "-", 27),
+            (Action::ResetZoom, "0", 29),
+        ] {
+            assert_eq!(
+                resolve(&Binding::new(action), "com.apple.Safari"),
+                Decision::Send(Shortcut::new(key, &[Modifier::Command]))
+            );
+            assert_eq!(code(key), Some(keycode));
         }
     }
 

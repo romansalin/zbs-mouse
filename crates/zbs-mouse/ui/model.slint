@@ -21,7 +21,16 @@ export struct ProfileRow {
     icon: image,
 }
 
+export struct HeldRule {
+    key: int,
+    input: string,
+    action: string,
+    shortcut: string,
+    inherited: bool,
+}
+
 export struct RuleRow {
+    extra: [HeldRule],
     label: string,
     original: string,
     icon: int,
@@ -38,11 +47,12 @@ export struct Choice {
     title: string,
     group: string,
     shortcut: string,
+    reason: string,
     selected: bool,
     named: bool,
 }
 
-export enum Sheet { none, mouse, add, remove, rename, actions, shortcut, delete, discard, reload, about }
+export enum Sheet { none, mouse, add, remove, rename, actions, held-key, shortcut, delete, discard, reload, about }
 
 export global View {
     in property <Symbols> icons;
@@ -85,17 +95,20 @@ export global View {
     in property <[RuleRow]> rows;
     in property <[string]> modifiers;
     public pure function modifier-name(i: int) -> string {
-        if !self.mac || i == 0 { return self.modifiers[i]; }
-        return i == 1 ? self.t("Control key") : i == 2 ? self.t("Option key") :
-            i == 3 ? self.t("Shift key") : self.t("Command key");
+        if !self.mac { return self.modifiers[i]; }
+        return i == 0 ? self.t("Control key") : i == 1 ? self.t("Option key") :
+            i == 2 ? self.t("Shift key") : self.t("Command key");
     }
     in property <[string]> keys;
     in property <[Choice]> choices;
     in-out property <int> device-index;
     in property <int> profile-index;
-    in property <int> layer-index;
+    in property <int> edit-control;
+    in property <int> held-index: -1;
+    in property <[int]> free-keys;
     in property <int> detected: -1;
     in property <string> subject;
+    in-out property <string> action-search;
     in property <bool> editing-named;
     in-out property <bool> fixed-profile;
     in-out property <bool> settings;
@@ -113,12 +126,13 @@ export global View {
     callback refresh();
     callback pick-device(int);
     callback pick-profile(int);
-    callback pick-layer(int);
+    callback open-held(int, int);
     callback add();
     callback open-sheet(Sheet, int);
     callback accept();
     callback filter(string);
     callback choose(int, bool);
+    callback create-shortcut(string);
     callback reverse-tilt();
     callback enable-mouse();
     callback save();

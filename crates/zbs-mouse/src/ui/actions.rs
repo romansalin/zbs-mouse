@@ -14,6 +14,9 @@ const ACTIONS: &[(Action, &str, &str)] = &[
     (Action::Forward, "Go forward", "Navigation"),
     (Action::Reload, "Reload page", "Navigation"),
     (Action::Address, "Focus address bar", "Navigation"),
+    (Action::ZoomIn, "Zoom in", "Zoom"),
+    (Action::ZoomOut, "Zoom out", "Zoom"),
+    (Action::ResetZoom, "Reset zoom", "Zoom"),
     (Action::PreviousPane, "Previous pane", "iTerm2"),
     (Action::NextPane, "Next pane", "iTerm2"),
     (Action::SplitVertical, "Split vertically", "iTerm2"),
@@ -62,11 +65,38 @@ fn preview(rule: Option<&Binding>, profile: &str, layer: Option<Modifier>, local
 }
 
 fn action_title<'a>(action: Action, key: &'a str, app: &str) -> &'a str {
-    if action == Action::CloseTab && terminal(app) {
-        "Close session"
-    } else {
-        key
+    if !terminal(app) {
+        return key;
     }
+    match action {
+        Action::CloseTab => "Close session",
+        Action::Back => "Previous pane",
+        Action::Forward => "Next pane",
+        _ => key,
+    }
+}
+
+fn visible(action: Action, app: &str) -> bool {
+    use Action::*;
+    match action {
+        PreviousPane | NextPane | SplitVertical | SplitHorizontal => terminal(app),
+        Back | Forward | Reload | Address | ZoomIn | ZoomOut | ResetZoom => !terminal(app),
+        _ => true,
+    }
+}
+
+fn conflict(shortcut: &Shortcut, layer: Option<Modifier>, locale: i32) -> String {
+    let Some(held) = layer else {
+        return String::new();
+    };
+    if cfg!(target_os = "macos") || shortcut.modifiers.contains(&held) {
+        return String::new();
+    }
+    let mut combined = shortcut.clone();
+    combined.modifiers.push(held);
+    labels::text(locale, "Holding %@ would send %@.")
+        .replacen("%@", labels::symbol(held), 1)
+        .replacen("%@", &labels::shortcut(&combined), 1)
 }
 
 fn terminal(app: &str) -> bool {
@@ -97,27 +127,68 @@ fn is_wheel(control: Control) -> bool {
     )
 }
 
+fn input_label(held: Modifier, button: &str) -> String {
+    let key = if cfg!(target_os = "macos") {
+        match held {
+            Modifier::Control => "Control",
+            Modifier::Option => "Option",
+            Modifier::Shift => "Shift",
+            Modifier::Command => "Command",
+        }
+    } else {
+        labels::symbol(held)
+    };
+    format!("{key} + {button}")
+}
+
 pub(super) fn rows(
     mouse: &Mouse,
     controls: &[Control],
     app: &str,
-    layer: Option<Modifier>,
     locale: i32,
 ) -> ModelRc<RuleRow> {
     let rules = mouse.profiles.get(app);
     let resolved = mouse.resolved_profile(app);
+    let common = &mouse.profiles[COMMON];
     model(controls.iter().enumerate().map(|(index, &control)| {
-        let slot = control.slot(layer);
-        let own = rules.and_then(|p| p.get(&slot));
-        let default = mouse.profiles[COMMON].get(&slot);
-        let inherited = own.is_none() && default.is_some() && app != COMMON;
-        let mut action = title(locale, own.or(default), app);
-        if inherited {
-            action.insert_str(0, labels::text(locale, "Inherit · "));
-        }
+        let label = control_title(mouse, control, locale);
+        let assignment = |layer| {
+            let slot = control.slot(layer);
+            let own = rules.and_then(|p| p.get(&slot));
+            let default = common.get(&slot);
+            let inherited = own.is_none() && default.is_some() && app != COMMON;
+            let mut action = title(locale, own.or(default), app);
+            if inherited {
+                action.insert_str(0, labels::text(locale, "Inherit · "));
+            }
+            let shortcut = preview(resolved.get(&slot), app, layer, locale);
+            (action, shortcut, inherited)
+        };
+        let (action, shortcut, inherited) = assignment(None);
+        // Explicit pass-through cancels inheritance and must stay visible.
+        let extra = model(
+            labels::MODS
+                .into_iter()
+                .enumerate()
+                .filter_map(|(index, held)| {
+                    let slot = control.slot(Some(held));
+                    if !common.contains_key(&slot) && rules.is_none_or(|p| !p.contains_key(&slot)) {
+                        return None;
+                    }
+                    let (action, shortcut, inherited) = assignment(Some(held));
+                    Some(HeldRule {
+                        key: index as i32,
+                        input: input_label(held, &label).into(),
+                        action: action.into(),
+                        shortcut: shortcut.into(),
+                        inherited,
+                    })
+                }),
+        );
         let wheel = is_wheel(control);
         RuleRow {
-            label: control_title(mouse, control, locale).into(),
+            extra,
+            label: label.into(),
             original: if mouse.control_names.contains_key(&control.to_string()) {
                 labels::control(locale, control).into()
             } else {
@@ -132,7 +203,7 @@ pub(super) fn rows(
             first: index == 0 || is_wheel(controls[index - 1]) != wheel,
             last: index + 1 == controls.len() || is_wheel(controls[index + 1]) != wheel,
             section: labels::text(locale, if wheel { "Wheel" } else { "Side buttons" }).into(),
-            shortcut: preview(resolved.get(&slot), app, layer, locale).into(),
+            shortcut: shortcut.into(),
             action: action.into(),
             inherited,
         }
@@ -163,13 +234,18 @@ impl Editor {
             .filter(|target| {
                 self.device().is_some_and(|d| target.device == d.path)
                     && target.app == self.profile
-                    && target.layer == self.layer
                     && target.control.is_none_or(|c| self.controls.contains(&c))
             })
             .context("The selection changed. Reopen the editor.")
     }
 
-    pub(super) fn open_sheet(&mut self, v: &View, kind: Sheet, index: i32) -> Result<()> {
+    pub(super) fn open_sheet(
+        &mut self,
+        v: &View,
+        kind: Sheet,
+        index: i32,
+        layer: Option<Modifier>,
+    ) -> Result<()> {
         if kind == Sheet::Reload && !v.get_dirty() {
             return self.reload(v);
         }
@@ -192,21 +268,45 @@ impl Editor {
                     if let Some(name) = mouse.control_names.get(&c.to_string()) {
                         v.set_draft(name.into());
                     }
-                    control_title(&mouse, c, locale)
+                    let label = control_title(&mouse, c, locale);
+                    if let Some(held) = layer {
+                        input_label(held, &label)
+                    } else {
+                        label
+                    }
                 }
                 _ => String::new(),
             }
             .into(),
         );
         let choices = if kind == Sheet::Actions {
-            self.choices(&mouse, control.unwrap(), locale)
+            let control = control.context("Choose a control")?;
+            v.set_edit_control(index);
+            v.set_held_index(
+                labels::MODS
+                    .iter()
+                    .position(|&m| Some(m) == layer)
+                    .map_or(-1, |i| i as i32),
+            );
+            let own = mouse.profiles.get(&self.profile);
+            let free = labels::MODS
+                .into_iter()
+                .enumerate()
+                .filter_map(|(i, held)| {
+                    let slot = control.slot(Some(held));
+                    (!mouse.profiles[COMMON].contains_key(&slot)
+                        && !own.is_some_and(|p| p.contains_key(&slot)))
+                    .then_some(i as i32)
+                });
+            v.set_free_keys(model(free));
+            self.choices(&mouse, control, layer, locale)
         } else {
             Vec::new()
         };
         self.edit = Some(Edit {
             device: device.path.clone(),
             app: self.profile.clone(),
-            layer: self.layer,
+            layer,
             control,
             original: None,
             choices,
@@ -218,85 +318,91 @@ impl Editor {
         Ok(())
     }
 
-    fn choices(&self, mouse: &Mouse, control: Control, locale: i32) -> Vec<(Choice, String)> {
-        let slot = control.slot(self.layer);
+    fn choices(
+        &self,
+        mouse: &Mouse,
+        control: Control,
+        layer: Option<Modifier>,
+        locale: i32,
+    ) -> Vec<(Choice, String)> {
+        let slot = control.slot(layer);
         let own = mouse.profiles.get(&self.profile).and_then(|p| p.get(&slot));
         let mut out = vec![];
-        let mut add = |title: String,
-                       group: &str,
-                       preview: String,
-                       selected: bool,
-                       named: bool,
-                       index: usize| {
-            let search = format!("{title} {group} {preview}").to_lowercase();
-            out.push((
-                Choice {
-                    index: index as i32,
-                    title: title.into(),
-                    group: group.into(),
-                    shortcut: preview.into(),
-                    selected,
-                    named,
-                },
-                search,
-            ));
+        let mut add = |entry: Choice, aliases: &str| {
+            let search = format!(
+                "{} {} {} {}",
+                entry.title, entry.group, entry.shortcut, aliases
+            )
+            .to_lowercase();
+            out.push((entry, search));
         };
-        if self.profile != COMMON {
+        let inherits = self.profile != COMMON && mouse.profiles[COMMON].contains_key(&slot);
+        if layer.is_some() && !inherits && own.is_some() {
+            add(
+                Choice {
+                    title: labels::text(locale, "Remove extra action").into(),
+                    ..Default::default()
+                },
+                "Remove extra action",
+            );
+        } else if self.profile != COMMON && (layer.is_none() || inherits) {
             let common = mouse.resolved_profile(COMMON);
             add(
-                labels::text(locale, "Use all apps setting").into(),
-                "",
-                preview(common.get(&slot), &self.profile, self.layer, locale),
-                own.is_none(),
-                false,
-                0,
+                Choice {
+                    title: labels::text(locale, "Use all apps setting").into(),
+                    shortcut: preview(common.get(&slot), &self.profile, layer, locale).into(),
+                    selected: own.is_none(),
+                    ..Default::default()
+                },
+                "Use all apps setting",
             );
         }
         for (i, &(action, label, group)) in ACTIONS.iter().enumerate() {
-            if (group == "iTerm2" && !terminal(&self.profile))
-                || (group == "Navigation" && terminal(&self.profile))
+            if !visible(action, &self.profile)
+                || (layer.is_some() && !inherits && action == Action::Passthrough)
             {
                 continue;
             }
             let rule = Binding::new(action);
-            if !cfg!(target_os = "macos")
-                && !matches!(
-                    action,
-                    Action::Disabled | Action::Passthrough | Action::Custom
-                )
-                && (action.shortcut().is_none() || !supported(&rule, self.layer))
-            {
-                continue;
-            }
-            let key = if action == Action::Custom {
-                String::new()
-            } else {
-                preview(Some(&rule), &self.profile, self.layer, locale)
+            let (key, reason) = match resolve(&rule, &self.profile) {
+                Decision::Send(s) => (labels::shortcut(&s), conflict(&s, layer, locale)),
+                Decision::Pass if !matches!(action, Action::Passthrough | Action::Custom) => {
+                    continue;
+                }
+                _ => (String::new(), String::new()),
             };
             let selected = own.map_or(
                 self.profile == COMMON && action == Action::Passthrough,
                 |b| b.action == action && b.shortcut_name.is_none(),
             );
+            let title = action_title(action, label, &self.profile);
             add(
-                labels::text(locale, action_title(action, label, &self.profile)).into(),
-                labels::text(locale, group),
-                key,
-                selected,
-                false,
-                i + 1,
+                Choice {
+                    index: (i + 1) as i32,
+                    title: labels::text(locale, title).into(),
+                    group: labels::text(locale, group).into(),
+                    shortcut: key.into(),
+                    reason: reason.into(),
+                    selected,
+                    ..Default::default()
+                },
+                &search::terms(action, title, group, locale),
             );
             if action == Action::Custom
                 && let Some(named) = mouse.shortcuts(&self.profile)
             {
                 for (n, (name, shortcut)) in named.iter().enumerate() {
-                    let selected = own.and_then(|b| b.shortcut_name.as_ref()) == Some(name);
                     add(
-                        name.clone(),
-                        labels::text(locale, "My actions"),
-                        labels::shortcut(shortcut),
-                        selected,
-                        true,
-                        ACTIONS.len() + 1 + n,
+                        Choice {
+                            index: (ACTIONS.len() + 1 + n) as i32,
+                            title: name.as_str().into(),
+                            group: labels::text(locale, "My actions").into(),
+                            shortcut: labels::shortcut(shortcut).into(),
+                            reason: conflict(shortcut, layer, locale).into(),
+                            selected: own.and_then(|b| b.shortcut_name.as_ref()) == Some(name),
+                            named: true,
+                        },
+                        "My actions",
                     );
                 }
             }
@@ -305,12 +411,25 @@ impl Editor {
     }
 
     pub(super) fn filter(&self, v: &View, query: &str) {
+        v.set_action_search(query.into());
         let query = query.trim().to_lowercase();
+        let chord = search::chord(&query);
         let mut group = SharedString::new();
         let Some(target) = &self.edit else { return };
         v.set_choices(model(target.choices.iter().filter_map(
             |(entry, search)| {
-                if !search.contains(&query) {
+                // Hide incompatible presets until the user explicitly looks for one.
+                if query.is_empty() && !entry.named && !entry.reason.is_empty() {
+                    return None;
+                }
+                let found = match &chord {
+                    Some(key) => {
+                        search::chord(&entry.shortcut).as_ref() == Some(key)
+                            || entry.title.to_lowercase() == query
+                    }
+                    None => search.contains(&query),
+                };
+                if !found {
                     return None;
                 }
                 let mut item = entry.clone();
@@ -324,13 +443,25 @@ impl Editor {
         )));
     }
 
+    pub(super) fn create_shortcut(&mut self, v: &View, name: &str) -> Result<()> {
+        self.edit_target()?.control.context("Choose a control")?;
+        self.open_shortcut(v, None, None);
+        if zbs_core::valid_name(name.trim()) {
+            v.set_draft(name.trim().into());
+        }
+        Ok(())
+    }
+
     fn open_shortcut(&mut self, v: &View, original: Option<String>, shortcut: Option<Shortcut>) {
         let shortcut = shortcut.unwrap_or_else(|| Shortcut {
             key: "T".into(),
             modifiers: vec![if cfg!(target_os = "macos") {
                 Modifier::Command
             } else {
-                self.layer.unwrap_or(Modifier::Control)
+                self.edit
+                    .as_ref()
+                    .and_then(|e| e.layer)
+                    .unwrap_or(Modifier::Control)
             }],
         });
         v.set_editing_named(original.is_some());
@@ -350,8 +481,10 @@ impl Editor {
     }
 
     pub(super) fn choose(&mut self, v: &View, index: i32, edit: bool) -> Result<()> {
-        let control = self.edit_target()?.control.context("Choose a control")?;
-        let slot = control.slot(self.layer);
+        let target = self.edit_target()?;
+        let control = target.control.context("Choose a control")?;
+        let layer = target.layer;
+        let slot = control.slot(layer);
         let mut mouse = self.mouse();
         let value = if index == 0 || (index == 1 && self.profile == COMMON) {
             None
@@ -361,7 +494,7 @@ impl Editor {
                     .resolved_profile(&self.profile)
                     .get(&slot)
                     .and_then(|b| match resolve(b, &self.profile) {
-                        Decision::Send(s) if supported(b, self.layer) => Some(s),
+                        Decision::Send(s) if supported(b, layer) => Some(s),
                         _ => None,
                     });
                 self.open_shortcut(v, None, existing);
@@ -369,7 +502,7 @@ impl Editor {
             }
             let rule = Binding::new(action);
             ensure!(
-                supported(&rule, self.layer),
+                supported(&rule, layer),
                 "Choose a shortcut that includes the held modifier."
             );
             Some(rule)
@@ -386,7 +519,7 @@ impl Editor {
                 return Ok(());
             }
             ensure!(
-                supported(&Binding::custom(shortcut.clone()), self.layer),
+                supported(&Binding::custom(shortcut.clone()), layer),
                 "Choose a shortcut that includes the held modifier."
             );
             Some(Binding::named(name))
@@ -410,6 +543,7 @@ impl Editor {
             self.reload(v)?;
         } else {
             let target = self.edit_target()?;
+            let layer = target.layer;
             let name = v.get_draft();
             let name = name.trim();
             let mut mouse = self.mouse();
@@ -453,10 +587,10 @@ impl Editor {
                     if original.is_none() {
                         let value = Binding::custom(shortcut);
                         ensure!(
-                            supported(&value, self.layer),
+                            supported(&value, layer),
                             "Choose a shortcut that includes the held modifier."
                         );
-                        let slot = target.control.context("Choose a control")?.slot(self.layer);
+                        let slot = target.control.context("Choose a control")?.slot(layer);
                         let rule = if name.is_empty() {
                             value
                         } else {

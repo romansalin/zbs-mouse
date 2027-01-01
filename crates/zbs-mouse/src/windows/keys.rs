@@ -150,6 +150,26 @@ mod tests {
     }
 
     #[test]
+    fn zoom_presets_use_the_number_row_with_control() {
+        use zbs_core::Action;
+        for (action, key) in [
+            (Action::ZoomIn, VK_OEM_PLUS),
+            (Action::ZoomOut, VK_OEM_MINUS),
+            (Action::ResetZoom, VK_0),
+        ] {
+            assert_eq!(
+                events(action.shortcut().unwrap(), None),
+                [
+                    (VK_LCONTROL, 0),
+                    (key, 0),
+                    (key, KEYEVENTF_KEYUP),
+                    (VK_LCONTROL, KEYEVENTF_KEYUP),
+                ]
+            );
+        }
+    }
+
+    #[test]
     fn desktop_switches_use_extended_arrows_and_release_both_modifiers() {
         let extended = KEYEVENTF_EXTENDEDKEY;
         let up = KEYEVENTF_KEYUP;

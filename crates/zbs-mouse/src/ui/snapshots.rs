@@ -138,6 +138,32 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     connect(ui, &state);
     v.invoke_open_sheet(Sheet::Actions, middle as i32);
     save(ui, &dir.join("actions.png"))?;
+    v.invoke_filter("восстановить вкладку".into());
+    ensure!(
+        v.get_choices().row_count() == 1,
+        "Could not find the translated alias"
+    );
+    let reopen = v.get_choices().row_data(0).unwrap().index;
+    let chord = if cfg!(target_os = "macos") {
+        "cmd+t"
+    } else {
+        "ctrl+t"
+    };
+    v.invoke_filter(chord.into());
+    ensure!(
+        v.get_choices().row_count() == 1 && v.get_choices().row_data(0).unwrap().selected,
+        "The shortcut must match New tab only"
+    );
+    v.invoke_filter("zoom".into());
+    ensure!(v.get_choices().row_count() == 3, "Missing zoom actions");
+    save(ui, &dir.join("zoom.png"))?;
+    v.invoke_filter("Палитра команд".into());
+    ensure!(v.get_choices().row_count() == 0);
+    save(ui, &dir.join("empty-search.png"))?;
+    v.invoke_create_shortcut(v.get_action_search());
+    ensure!(v.get_sheet() == Sheet::Shortcut && v.get_draft() == "Палитра команд");
+    v.invoke_cancel();
+    v.invoke_open_sheet(Sheet::Actions, middle as i32);
     v.invoke_filter(labels::text(2, "Custom shortcut…").into());
     let custom = v
         .get_choices()
@@ -150,6 +176,45 @@ pub fn capture(dir: PathBuf) -> Result<()> {
     );
     save(ui, &dir.join("shortcut.png"))?;
     v.invoke_cancel();
+    // Exercise the optional second action independently of the host display server.
+    let auto = v.get_auto_focus();
+    v.set_auto_focus(true);
+    v.invoke_open_sheet(Sheet::Actions, middle as i32);
+    ensure!(v.get_free_keys().row_count() == 4);
+    v.set_sheet(Sheet::HeldKey);
+    save(ui, &dir.join("held-key.png"))?;
+    v.invoke_open_held(middle as i32, 2);
+    ensure!(v.get_held_index() == 2);
+    v.invoke_choose(reopen, false);
+    ensure!(v.get_sheet() == Sheet::None, "{}", v.get_sheet_error());
+    let row = v.get_rows().row_data(middle).unwrap();
+    ensure!(row.extra.row_count() == 1 && row.action == labels::text(2, "New tab"));
+    ensure!(row.extra.row_data(0).unwrap().key == 2);
+    if cfg!(target_os = "macos") {
+        v.set_device_hint(labels::text(2, "Try a button here").into());
+    }
+    save(ui, &dir.join("extra-action.png"))?;
+    resize(ui, 640., 420., 1.);
+    save(ui, &dir.join("extra-compact.png"))?;
+    v.invoke_open_sheet(Sheet::Actions, middle as i32);
+    ensure!(v.get_free_keys().row_count() == 3);
+    v.invoke_cancel();
+    v.invoke_open_held(middle as i32, 2);
+    v.invoke_filter("New tab".into());
+    let found = v.get_choices().row_data(0).context("Missing New tab")?;
+    ensure!(found.reason.is_empty() == cfg!(target_os = "macos"));
+    save(ui, &dir.join("held-search.png"))?;
+    if !cfg!(target_os = "macos") {
+        v.invoke_choose(found.index, false);
+        ensure!(v.get_sheet() == Sheet::Actions && !v.get_sheet_error().is_empty());
+        ensure!(v.get_rows().row_data(middle).unwrap().extra.row_count() == 1);
+    }
+    v.invoke_filter("".into());
+    v.invoke_choose(0, false);
+    ensure!(v.get_rows().row_data(middle).unwrap().extra.row_count() == 0);
+    check_extra_actions(&v, middle, reopen)?;
+    v.set_auto_focus(auto);
+    resize(ui, 860., height, 2.);
     v.set_settings(true);
     save(ui, &dir.join("settings.png"))?;
     v.set_settings(false);
@@ -178,6 +243,16 @@ pub fn capture(dir: PathBuf) -> Result<()> {
         rule.shortcut_name.as_deref() == Some("Test action"),
         "Shortcut did not persist"
     );
+    v.invoke_open_sheet(Sheet::Actions, middle as i32);
+    v.invoke_filter("Test action".into());
+    let named = v
+        .get_choices()
+        .row_data(0)
+        .context("Missing named action")?;
+    ensure!(named.named && named.selected);
+    v.invoke_choose(named.index, true);
+    ensure!(v.get_editing_named() && v.get_draft() == "Test action");
+    v.invoke_cancel();
     v.invoke_open_sheet(Sheet::Rename, middle as i32);
     state.borrow_mut().set_devices(&v, vec![]);
     ensure!(
@@ -193,5 +268,49 @@ pub fn capture(dir: PathBuf) -> Result<()> {
             "An invalid reload did not stop mappings"
         );
     }
+    Ok(())
+}
+
+fn check_extra_actions(v: &View, middle: usize, reopen: i32) -> Result<()> {
+    let app = v.get_profile_index();
+    let row = || v.get_rows().row_data(middle).unwrap();
+    let extra = || row().extra.row_data(0).unwrap();
+    let button = middle as i32;
+    v.invoke_pick_profile(0);
+    v.invoke_open_held(button, 2);
+    v.invoke_choose(reopen, false);
+    ensure!(!extra().inherited);
+    v.invoke_pick_profile(app);
+    ensure!(extra().inherited && !extra().shortcut.is_empty());
+    v.invoke_open_held(button, 2);
+    v.invoke_filter("System default".into());
+    let pass = v
+        .get_choices()
+        .row_data(0)
+        .context("Missing pass-through")?;
+    v.invoke_choose(pass.index, false);
+    ensure!(!extra().inherited && extra().shortcut.is_empty());
+    v.invoke_open_held(button, 2);
+    v.invoke_choose(0, false);
+    ensure!(extra().inherited);
+
+    v.invoke_open_held(button, 0);
+    v.invoke_filter("Reset zoom".into());
+    let reset = v.get_choices().row_data(0).context("Missing Reset zoom")?;
+    v.invoke_choose(reset.index, false);
+    ensure!(row().extra.row_count() == 2 && extra().key == 0);
+    ensure!(extra().shortcut.ends_with('0'));
+    v.set_auto_focus(false);
+    v.invoke_open_held(button, 0);
+    ensure!(v.get_sheet() == Sheet::None && row().extra.row_count() == 2);
+    v.set_auto_focus(true);
+    v.invoke_open_held(button, 0);
+    v.invoke_choose(0, false);
+    ensure!(row().extra.row_count() == 1 && extra().inherited);
+    v.invoke_pick_profile(0);
+    v.invoke_open_held(button, 2);
+    v.invoke_choose(0, false);
+    v.invoke_pick_profile(app);
+    ensure!(row().extra.row_count() == 0 && row().action == labels::text(2, "New tab"));
     Ok(())
 }

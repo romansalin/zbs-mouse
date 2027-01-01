@@ -40,13 +40,15 @@ On Wayland, stop remapping, choose the profile and start again. It applies to ev
 
 Choose from the [action list](docs/actions.md) or [save a custom shortcut](docs/README.md#custom-shortcuts). For example, the VS Code Command Palette uses ⇧⌘P on macOS and Ctrl+Shift+P on Windows and Linux.
 
+Want a second action on the same button? On macOS, Windows or X11, [add an action while holding a key](docs/README.md#give-one-button-a-second-action).
+
 **Which one is button 5?** On macOS, press it over the profiles window to highlight the row. On Windows and Linux, use [`probe`](docs/development.md#configuration-and-cli) to identify it. Click the pencil to [name the button](docs/README.md#rename-a-button) “Under my thumb”. The name carries over to every profile for that mouse.
 
 ## What happens to your data?
 
 Profiles stay on your computer. ZBS Mouse works without an account, cloud sync or analytics. The Copy action sends ⌘C or Ctrl+C. ZBS Mouse never reads your clipboard.
 
-**On macOS 27.3 or later, you can limit access to selected apps.** To open tabs in Safari, allow Safari alone. Switching desktops with ⌃← or ⌃→ is optional and [requires control of the whole Mac](docs/README.md#switch-desktops-on-macos).
+**On macOS 27.3 or later, you can choose which apps ZBS Mouse controls.** Some system actions require [permission to control the whole Mac](docs/README.md#access-on-macos).
 
 ZBS Mouse doesn't record your screen or monitor what you type. Windows uses one mouse hook for all mice. On Linux you choose a device. [See how input works on each system](docs/README.md#privacy).
 

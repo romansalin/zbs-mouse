@@ -127,10 +127,9 @@ To restore the original name, click the pencil and choose **Reset name**. The ma
 ## Open a tab in Safari
 
 1. Select **Safari** in the sidebar. If it's missing, click **Add app** and select Safari.
-2. Set **While holding** to **None**.
-3. In the **Middle click** row, choose **Tabs → New tab**. You can use another detected button instead.
-4. If the profile asks for permission, [allow access to Safari](#permissions).
-5. Switch to Safari and press the button once over an empty part of a page.
+2. In the **Middle click** row, choose **Tabs → New tab**. You can use another detected button instead.
+3. If the profile asks for permission, [allow access to Safari](#permissions).
+4. Switch to Safari and press the button once over an empty part of a page.
 
 One new tab should open. To [follow the common rule](#rules) again, select **Use all apps setting**. To keep the original click even if a common rule exists, select **System default**.
 
@@ -176,7 +175,7 @@ macOS handles ⌃← and ⌃→ through Mission Control. ZBS Mouse needs permiss
 
 1. With two or more [desktops](https://support.apple.com/guide/mac-help/work-in-multiple-spaces-mh14112/mac), check that Control + Left Arrow and Control + Right Arrow work on your keyboard.
 2. If you want to grant this broader permission on macOS 27.3 or later, open **System Settings → Privacy & Security → System & App Protection Override**. Add the running copy of ZBS Mouse with **+** and choose **Bypass System Protections**. If it already has a limited entry, remove that entry with **−** before adding it again. You can [switch back to selected apps](#macos-273-or-later) at any time.
-3. In **All apps**, set **While holding** to **None**.
+3. Select **All apps**. Use the main row of each side button to switch desktops with a click alone.
 4. Choose [**Custom shortcut…**](#custom-shortcuts) for each side button. Set one to ⌃← and the other to ⌃→.
 5. Click the desktop and try both buttons. Each press should move one desktop in the selected direction when one is available.
 
@@ -192,10 +191,30 @@ Switch to the target app and try the button. If you granted access only to Safar
 
 A label like **Inherit · Copy** means the action comes from **All apps**. If the row shows **System default**, open the menu. The checkmark shows whether the button follows the common rule or always keeps its original behavior.
 
+### Find an action
+
+Search by name, group or keyboard shortcut. You can also use English names in any interface language. For example, **Restore tab** finds **Reopen closed tab**. Type `cmd+t` on macOS or `ctrl+t` on Windows and Linux to find **New tab**. If nothing matches, click **Create custom shortcut…**. The search text becomes an editable name.
+
+For a browser, try **Zoom in**, **Zoom out** and **Reset zoom**. The keyboard layout and the active app determine how the shortcut works. If a shortcut has a different effect, [set your own](#custom-shortcuts).
+
+### Give one button a second action
+
+The main row runs when you press the mouse button by itself. ZBS Mouse sends the entire shortcut shown beside the action. You don't have to hold any of its keys.
+
+1. Assign **New tab** to **Middle click** in a browser profile.
+2. Open the same menu and click **Add action while holding a key…**.
+3. Select **Shift** and choose **Reopen closed tab**. On Windows and Linux, click **Save and start**.
+
+Middle click opens a new tab. Hold Shift and click the wheel to reopen a closed tab. To change the second action, click its row under **Middle click**. The **Mouse input** and **Sends** fields in the shortcut editor show what you press and what ZBS Mouse sends.
+
+Each button can have one extra action per key. The menu offers only unused keys. With two or more keys held, the click passes through. On Windows and X11, the held key stays down. For example, holding Shift while sending Ctrl+T would produce Ctrl+Shift+T. ZBS Mouse shows compatible presets and explains conflicts in search results. On Wayland, saved combinations stay visible but inactive.
+
+Choose **Remove extra action** to delete a combination with no common rule. In an app profile, **Use all apps setting** restores the common rule for that combination. **System default** overrides it with the original click. The main row stays unchanged.
+
 ### Copy with Option + middle click except in iTerm2
 
-1. Under **All apps**, set **While holding** to **⌥** (Option).
-2. For **Middle click**, choose **Edit → Copy**.
+1. On macOS, open the **Middle click** menu in **All apps** and choose **Add action while holding a key…**.
+2. Choose **Option**, then **Edit → Copy**.
 3. Select **iTerm2** in the sidebar. Its name may appear as **iTerm**.
 4. For the same combination, choose **System default**.
 
@@ -209,13 +228,11 @@ Select text in an allowed app and try Option + middle click. Paste to check the 
 
 ### Custom shortcuts
 
-1. Select your mouse and profile. If **While holding** is visible, choose **None** or one modifier.
+1. Select your mouse and profile. Choose the main row to run the action with the mouse alone.
 2. Open the button menu and choose **Custom shortcut…**.
 3. Select a key and modifiers. To open the VS Code Command Palette, choose ⇧⌘P on macOS or Ctrl+Shift+P on Windows and Linux.
 4. To reuse it, enter an **Action name (optional)**.
 5. Click **Apply**. On Windows and Linux, click **Save and start**. Test the button in the target app.
-
-On macOS, Windows and X11, each button has a default rule and one rule per modifier. With two or more modifiers held, the click passes through. Windows and X11 require the outgoing shortcut to include the modifier you hold. Wayland uses only the default rule.
 
 To reuse a shortcut, open another button’s action list and choose it under **My actions**. Use the pencil beside its name to update every assignment in that profile. Deleting the name keeps the shortcuts on the buttons. Removing the profile deletes its saved actions and mappings.
 
@@ -276,7 +293,7 @@ Open **Settings… → Configuration** to see the exact path. On macOS, changes 
 
 Copy `config.json` to a backup folder. To restore your profiles, quit ZBS Mouse, replace the file with the backup and reopen the app. Windows and Linux store language and update preferences separately in `config.json.preferences.json`.
 
-Before opening an older version, restore a compatible backup. Version 0.2.1 cannot read saved extra buttons or custom button names. Version 0.1.0 cannot read named actions.
+Before opening an older version, restore a compatible backup. Version 0.3.0 cannot read profiles that use the zoom presets. Version 0.2.1 cannot read saved extra buttons or custom button names. Version 0.1.0 cannot read named actions.
 
 ### Edit JSON manually
 

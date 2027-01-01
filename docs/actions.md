@@ -63,6 +63,9 @@ The horizontal axis may be a separate wheel. Button positions vary. On macOS, th
 | `forward` | Go forward | Вперёд | 前进 | ⌘] | Alt+→ |
 | `reload` | Reload page | Обновить страницу | 重新载入页面 | ⌘R | Ctrl+R |
 | `address` | Focus address bar | Адресная строка | 聚焦地址栏 | ⌘L | Ctrl+L |
+| `zoomIn` | Zoom in | Увеличить масштаб | 放大 | ⌘= | Ctrl+= |
+| `zoomOut` | Zoom out | Уменьшить масштаб | 缩小 | ⌘- | Ctrl+- |
+| `resetZoom` | Reset zoom | Сбросить масштаб | 重置缩放 | ⌘0 | Ctrl+0 |
 | `previousPane` | Previous pane | Предыдущая панель | 上一个窗格 | ⌘[ | — |
 | `nextPane` | Next pane | Следующая панель | 下一个窗格 | ⌘] | — |
 | `splitVertical` | Split vertically | Разделить вертикально | 垂直分割 | ⌘D | — |

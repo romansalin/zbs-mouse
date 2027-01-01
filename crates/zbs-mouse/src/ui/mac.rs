@@ -337,7 +337,7 @@ impl Editor {
                     if !v.get_modal() {
                         v.set_settings(command == Command::Settings);
                         if command == Command::About {
-                            self.open_sheet(v, Sheet::About, -1)?;
+                            self.open_sheet(v, Sheet::About, -1, None)?;
                         }
                     }
                     window.window().set_minimized(false);

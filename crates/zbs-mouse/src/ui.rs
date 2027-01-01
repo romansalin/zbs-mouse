@@ -9,6 +9,7 @@ mod actions;
 mod labels;
 #[cfg(target_os = "macos")]
 mod mac;
+mod search;
 #[cfg(target_os = "macos")]
 use mac::Runtime;
 #[cfg(not(target_os = "macos"))]
@@ -31,7 +32,6 @@ struct Editor {
     devices: Vec<DeviceInfo>,
     selected: usize,
     profile: String,
-    layer: Option<Modifier>,
     controls: Vec<Control>,
     edit: Option<actions::Edit>,
     #[cfg(target_os = "macos")]
@@ -52,7 +52,6 @@ impl Editor {
             devices: vec![],
             selected: 0,
             profile: COMMON.into(),
-            layer: None,
             controls: vec![],
             edit: None,
             #[cfg(target_os = "macos")]
@@ -93,7 +92,6 @@ impl Editor {
 
     fn select_device(&mut self, index: usize) {
         self.selected = index;
-        self.layer = None;
         self.profile = COMMON.into();
         #[cfg(target_os = "macos")]
         if self.profiles().iter().any(|p| p == "com.apple.Safari") {
@@ -119,6 +117,7 @@ impl Editor {
                     | Sheet::Add
                     | Sheet::Rename
                     | Sheet::Mouse
+                    | Sheet::HeldKey
                     | Sheet::Actions
                     | Sheet::Shortcut
                     | Sheet::Delete
@@ -202,11 +201,6 @@ impl Editor {
                 .position(|id| id == &self.profile)
                 .unwrap_or_default() as i32,
         );
-        v.set_layer_index(
-            self.layer
-                .and_then(|layer| labels::MODS.iter().position(|&m| m == layer))
-                .map_or(0, |i| i as i32 + 1),
-        );
         let mouse = self.mouse();
         self.controls = Control::all()
             .filter(|c| device.controls.contains(c))
@@ -222,13 +216,7 @@ impl Editor {
                 .any(|c| matches!(c, Control::TiltLeft | Control::TiltRight)),
         );
         v.set_reversed(mouse.reverse_tilt);
-        v.set_rows(actions::rows(
-            &mouse,
-            &self.controls,
-            &self.profile,
-            self.layer,
-            locale,
-        ));
+        v.set_rows(actions::rows(&mouse, &self.controls, &self.profile, locale));
         self.platform_details(v, &device, &mouse);
     }
 
@@ -249,8 +237,9 @@ impl Editor {
             .map(SharedString::from),
         ));
         v.set_modifiers(model(
-            std::iter::once(labels::text(locale, "None"))
-                .chain(labels::MODS.into_iter().map(labels::symbol))
+            labels::MODS
+                .into_iter()
+                .map(labels::symbol)
                 .map(SharedString::from),
         ));
         v.set_manual_warning(labels::text(locale, MANUAL_WARNING).into());
@@ -307,7 +296,6 @@ impl Editor {
             self.change(v, mouse)?;
             self.profile = id;
         }
-        self.layer = None;
         v.set_settings(false);
         self.render(v);
         Ok(())
@@ -477,13 +465,16 @@ fn connect(ui: &Settings, state: &Rc<RefCell<Editor>>) {
         }
         Ok(())
     });
-    callback!(on_pick_layer, |e, v, i| {
-        e.layer = labels::MODS.get((i - 1) as usize).copied();
-        e.render(&v);
-        Ok(())
-    });
     callback!(on_open_sheet, |e, v, sheet, i| {
-        e.open_sheet(&v, sheet, i)
+        e.open_sheet(&v, sheet, i, None)
+    });
+    callback!(on_open_held, |e, v, i, key| {
+        ensure!(v.get_auto_focus(), "Held keys are unavailable on Wayland.");
+        let held = labels::MODS
+            .get(key as usize)
+            .copied()
+            .context("Choose a key")?;
+        e.open_sheet(&v, Sheet::Actions, i, Some(held))
     });
     callback!(on_accept, |e, v| { e.accept(&v) });
     callback!(on_filter, |e, v, text| {
@@ -491,13 +482,16 @@ fn connect(ui: &Settings, state: &Rc<RefCell<Editor>>) {
         Ok(())
     });
     callback!(on_choose, |e, v, i, edit| { e.choose(&v, i, edit) });
+    callback!(on_create_shortcut, |e, v, name| {
+        e.create_shortcut(&v, &name)
+    });
     callback!(on_add, |e, v| {
         #[cfg(target_os = "macos")]
         if let Some(id) = platform::applications::choose(e.runtime.main)? {
             e.add_profile(&v, &id)?;
         }
         #[cfg(not(target_os = "macos"))]
-        e.open_sheet(&v, Sheet::Add, -1)?;
+        e.open_sheet(&v, Sheet::Add, -1, None)?;
         Ok(())
     });
     callback!(on_enable_mouse, |e, v| {

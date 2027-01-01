@@ -6,32 +6,48 @@ component Choices inherits VerticalLayout {
     spacing: 8px;
     LineEdit {
         placeholder-text: View.t("Search actions");
+        text <=> View.action-search;
         init => { self.focus(); }
         edited(text) => { list.content-y = 0px; View.filter(text); }
         accepted(text) => {
-            if (text != "" && View.choices.length == 1) { View.choose(View.choices[0].index, false); }
+            if (text != "" && View.choices.length == 1 && View.choices[0].reason == "") {
+                View.choose(View.choices[0].index, false);
+            }
         }
     }
-    if View.choices.length == 0: Label {
-        text: View.t("No actions found"); horizontal-alignment: center; color: Theme.secondary;
+    if View.choices.length == 0: VerticalLayout {
+        padding-top: 24px; spacing: 6px;
+        Label { text: View.t("No actions found"); horizontal-alignment: center; color: Theme.secondary; }
+        HorizontalLayout { alignment: center;
+            Tool {
+                icon: View.icons.plus; text: View.t("Create custom shortcut…"); tint: Theme.link;
+                clicked => { View.create-shortcut(View.action-search); }
+            }
+        }
+    }
+    if !View.mac && View.held-index >= 0 : Label {
+        text: View.t("The shortcut must include the key you hold."); font-size: 12px;
+        wrap: word-wrap; color: Theme.secondary;
     }
     list := ListView {
         for choice[i] in View.choices: Rectangle {
-            height: choice.group == "" ? 36px : 64px;
+            private property <length> header: choice.group == "" ? 0px : 28px;
+            height: self.header + 36px + (choice.reason == "" ? 0px : 22px);
             if choice.group != "": Label {
                 y: 3px; x: 7px; height: 22px; text: choice.group;
                 color: Theme.secondary; font-size: 12px; font-weight: 600;
             }
             HorizontalLayout { cross-axis-alignment: center;
-                height: 34px; y: parent.height - 35px;
+                height: 34px; y: parent.header + 1px;
                 Clickable {
-                    height: 34px; label: choice.title; selected: choice.selected;
+                    height: 34px; label: choice.title + " " + choice.shortcut + " " + choice.reason;
+                    enabled: choice.reason == ""; selected: choice.selected;
                     accessible-role: list-item;
                     accessible-item-selectable: true;
                     accessible-item-selected: self.selected;
                     clicked => { View.choose(choice.index, false); }
                     HorizontalLayout { cross-axis-alignment: center;
-                        padding-left: 8px; padding-right: 11px; spacing: 8px;
+                        padding-left: 8px; padding-right: 15px; spacing: 8px;
                         Symbol {
                             source: View.icons.check; tint: #fff; visible: choice.selected;
                         }
@@ -45,18 +61,40 @@ component Choices inherits VerticalLayout {
                     clicked => { View.choose(choice.index, true); }
                 }
             }
+            if choice.reason != "": Label {
+                x: 32px; width: parent.width - 48px; y: parent.header + 33px; height: 19px;
+                text: choice.reason; font-size: 12px; color: Theme.secondary;
+            }
+        }
+    }
+    if View.auto-focus && View.held-index < 0 && View.free-keys.length > 0 && View.action-search == "" : VerticalLayout {
+        spacing: 6px;
+        Separator {}
+        Tool {
+            icon: View.icons.plus; tint: Theme.link;
+            text: View.t("Add action while holding a key…");
+            clicked => { View.sheet = Sheet.held-key; }
         }
     }
 }
 
 component ShortcutEditor inherits VerticalLayout {
     spacing: 11px;
-    Label {
-        text: View.subject + "   ·   " + (View.ctrl ? View.modifiers[1] + (View.mac ? "" : "+") : "")
-            + (View.alt ? View.modifiers[2] + (View.mac ? "" : "+") : "")
-            + (View.shift ? View.modifiers[3] + (View.mac ? "" : "+") : "")
-            + (View.meta ? View.modifiers[4] + (View.mac ? "" : "+") : "") + View.keys[View.key-index];
-        horizontal-alignment: center; font-size: 18px; font-weight: 600;
+    if !View.editing-named: HorizontalLayout { cross-axis-alignment: center;
+        spacing: 12px;
+        Label { text: View.t("Mouse input"); color: Theme.secondary; horizontal-stretch: 0; }
+        Label { text: View.subject; horizontal-alignment: right; font-weight: 600; }
+    }
+    HorizontalLayout { cross-axis-alignment: center;
+      spacing: 12px;
+      Label { text: View.t("Sends"); color: Theme.secondary; horizontal-stretch: 0; }
+      Label {
+        text: (View.ctrl ? View.modifiers[0] + (View.mac ? "" : "+") : "")
+            + (View.alt ? View.modifiers[1] + (View.mac ? "" : "+") : "")
+            + (View.shift ? View.modifiers[2] + (View.mac ? "" : "+") : "")
+            + (View.meta ? View.modifiers[3] + (View.mac ? "" : "+") : "") + View.keys[View.key-index];
+        horizontal-alignment: right; font-size: 18px; font-weight: 600;
+      }
     }
     LineEdit {
         init => { self.focus(); }
@@ -70,10 +108,10 @@ component ShortcutEditor inherits VerticalLayout {
     }
     HorizontalLayout { cross-axis-alignment: center;
         spacing: 10px;
-        CheckBox { text: View.modifiers[1]; accessible-label: View.modifier-name(1); checked <=> View.ctrl; }
-        CheckBox { text: View.modifiers[2]; accessible-label: View.modifier-name(2); checked <=> View.alt; }
-        CheckBox { text: View.modifiers[3]; accessible-label: View.modifier-name(3); checked <=> View.shift; }
-        CheckBox { text: View.modifiers[4]; accessible-label: View.modifier-name(4); checked <=> View.meta; }
+        CheckBox { enabled: View.mac || View.editing-named || View.held-index != 0; text: View.modifiers[0]; accessible-label: View.modifier-name(0); checked <=> View.ctrl; }
+        CheckBox { enabled: View.mac || View.editing-named || View.held-index != 1; text: View.modifiers[1]; accessible-label: View.modifier-name(1); checked <=> View.alt; }
+        CheckBox { enabled: View.mac || View.editing-named || View.held-index != 2; text: View.modifiers[2]; accessible-label: View.modifier-name(2); checked <=> View.shift; }
+        CheckBox { enabled: View.mac || View.editing-named || View.held-index != 3; text: View.modifiers[3]; accessible-label: View.modifier-name(3); checked <=> View.meta; }
     }
     HorizontalLayout { cross-axis-alignment: center;
         Label { text: View.t("Key"); }
@@ -92,6 +130,20 @@ component ShortcutEditor inherits VerticalLayout {
 component Body inherits VerticalLayout {
     spacing: 12px;
     padding: 3px;
+    if View.sheet == Sheet.held-key: VerticalLayout {
+        spacing: 7px;
+        Label { text: View.t("Which key will you hold while clicking?"); wrap: word-wrap; }
+        Label {
+            text: View.t("The regular click keeps its action.");
+            wrap: word-wrap; color: Theme.secondary; font-size: 12px;
+        }
+        for key in View.free-keys: Tool {
+            text: View.mac ? View.modifiers[key] + "   " +
+                (key == 0 ? "Control" : key == 1 ? "Option" : key == 2 ? "Shift" : "Command") : View.modifiers[key];
+            tint: Theme.link;
+            clicked => { View.open-held(View.edit-control, key); }
+        }
+    }
     if View.sheet == Sheet.shortcut : ShortcutEditor {}
     if View.sheet == Sheet.add || View.sheet == Sheet.rename: LineEdit {
         placeholder-text: View.sheet == Sheet.add ? View.app-example : View.t("Button name");
@@ -128,7 +180,7 @@ export component Dialogs inherits Rectangle {
     background: #0006;
     private property <bool> long: View.sheet == Sheet.actions;
     private property <length> content-height: body.preferred-height + (View.mac ? 4px : 0px);
-    private property <bool> dismiss-only: long || View.sheet == Sheet.about || View.sheet == Sheet.mouse;
+    private property <bool> dismiss-only: long || View.sheet == Sheet.held-key || View.sheet == Sheet.about || View.sheet == Sheet.mouse;
     private property <bool> removing: View.sheet == Sheet.delete || View.sheet == Sheet.remove;
     TouchArea {
         scroll-event => { return accept; }
@@ -148,7 +200,7 @@ export component Dialogs inherits Rectangle {
                     text: View.sheet == Sheet.add ? View.t("Add app") :
                         View.sheet == Sheet.rename ? View.t("Rename…") :
                         View.sheet == Sheet.remove ? View.t("Remove this profile?") :
-                        View.sheet == Sheet.actions || View.sheet == Sheet.mouse ? View.subject :
+                        View.sheet == Sheet.actions || View.sheet == Sheet.held-key || View.sheet == Sheet.mouse ? View.subject :
                         View.sheet == Sheet.delete ? View.t("Delete this action?") :
                         View.sheet == Sheet.shortcut ? (View.editing-named ? View.t("Edit action") : View.t("Custom shortcut…")) :
                         View.sheet == Sheet.about ? View.t("About ZBS Mouse") :
