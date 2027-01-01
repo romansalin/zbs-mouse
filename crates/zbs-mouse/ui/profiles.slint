@@ -219,7 +219,7 @@ export component Profiles inherits Rectangle {
             VerticalLayout {
                 padding-top: 10px; padding-bottom: 6px; padding-left: 18px; padding-right: 18px; spacing: 4px;
                 Label { text: View.permission; wrap: word-wrap; font-size: 12px; }
-                if View.profile-index > 0 : HorizontalLayout {
+                HorizontalLayout {
                     alignment: start;
                     if View.requestable : Tool {
                         text: View.t("Request access"); tint: Theme.link;

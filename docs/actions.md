@@ -104,6 +104,20 @@ On Wayland, modifiers work in outgoing shortcuts only. In saved shortcuts, `Dele
 
 `-` `=` `[` `]` `;` `'` `,` `.` `/` `\` `` ` ``
 
+### Switch desktops · Переключение рабочих столов · 切换桌面
+
+| System · Система · 系统 | Left · Влево · 左 | Right · Вправо · 右 |
+| --- | --- | --- |
+| macOS | ⌃← | ⌃→ |
+| [Windows](https://support.microsoft.com/en-us/windows/experience/how-to-multitask-in-windows) | Win+Ctrl+← | Win+Ctrl+→ |
+| [Linux · GNOME](https://help.gnome.org/gnome-help/shell-workspaces-switch.html) | Ctrl+Alt+← | Ctrl+Alt+→ |
+
+Use **Custom shortcut…**. On macOS, [switching desktops](README.md#switch-desktops-on-macos) requires permission to control the whole Mac. On Linux, check the shortcut in your desktop settings.
+
+Выбери **Сочетание клавиш…**. В macOS для [переключения рабочих столов](README.ru.md#переключение-рабочих-столов-в-macos) требуется разрешение на управление всем Mac. В Linux проверь сочетания в настройках рабочего окружения.
+
+选择**自定义快捷键…**。在 macOS 中，[切换桌面](README.zh-CN.md#在-macos-中切换桌面)需要控制整台 Mac 的权限。在 Linux 中，请查看桌面环境的快捷键设置。
+
 ## JSON
 
 Keep the `*` profile for common rules. macOS and Linux store settings by vendor and product ID, for example `046d:b03e`. Windows uses `0000:0000` for all mice. Use an app bundle ID on macOS, an executable name on Windows or the second string from `xprop WM_CLASS` on X11. On Wayland, choose a profile by name.

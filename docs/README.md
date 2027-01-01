@@ -152,10 +152,12 @@ In **Mouse profiles…**, select the app and assign an action. The **All apps** 
 
 #### macOS 27.3 or later
 
+For actions inside apps, grant access only to the apps you use. If you set **New tab** in **All apps** and allow only Safari, the button opens a tab only in Safari. The profile name does not grant permissions.
+
 1. If you see **Request access**, click it.
 2. In the macOS dialog, click **Choose Apps**. Select only the apps you want ZBS Mouse to control.
 
-**If no dialog appears**, check access manually. Choosing **Override System Protections** gives the app control of the entire Mac. To limit access, use **Choose Apps**.
+**If no dialog appears**, check access manually. Choosing **Bypass System Protections** gives the app control of the entire Mac. To limit access, use **Choose Apps**.
 
 1. In the profile’s permissions notice, click **Show in Finder** to locate the running copy of ZBS Mouse.
 2. Open **System Settings… → Privacy & Security → System & App Protection Override**.
@@ -167,6 +169,18 @@ If you previously granted control of the entire Mac, remove the entry with **−
 #### Earlier versions of macOS
 
 Open **System Settings → Privacy & Security → Accessibility**. Only enable ZBS Mouse if you accept system-wide access.
+
+#### Switch desktops on macOS
+
+macOS handles ⌃← and ⌃→ through Mission Control. ZBS Mouse needs permission to control the whole Mac to send these two shortcuts, even from an app profile. Allowing Finder alone is insufficient. With access limited to selected apps, buttons assigned these shortcuts keep their original behavior. Other mappings in those apps still work.
+
+1. With two or more [desktops](https://support.apple.com/guide/mac-help/work-in-multiple-spaces-mh14112/mac), check that Control + Left Arrow and Control + Right Arrow work on your keyboard.
+2. If you want to grant this broader permission on macOS 27.3 or later, open **System Settings → Privacy & Security → System & App Protection Override**. Add the running copy of ZBS Mouse with **+** and choose **Bypass System Protections**. If it already has a limited entry, remove that entry with **−** before adding it again. You can [switch back to selected apps](#macos-273-or-later) at any time.
+3. In **All apps**, set **While holding** to **None**.
+4. Choose [**Custom shortcut…**](#custom-shortcuts) for each side button. Set one to ⌃← and the other to ⌃→.
+5. Click the desktop and try both buttons. Each press should move one desktop in the selected direction when one is available.
+
+App rules still take priority. If the Safari profile assigns **Go back** and **Go forward** to those buttons, they navigate pages in Safari. Choose **Use all apps setting** for each button to switch desktops there too.
 
 #### Check the result
 
@@ -304,7 +318,7 @@ To stop all mappings temporarily, choose **Pause mappings** in the menu bar or i
 
 **macOS**
 
-ZBS Mouse reads device IDs and identifies the foreground app. It handles scroll and auxiliary button events for that process, including the modifier flags on those events. It sends the shortcut to the same process.
+ZBS Mouse reads device IDs and identifies the foreground app. It handles scroll and auxiliary button events for that process, including the modifier flags on those events. It sends app shortcuts to that process. Only [⌃← and ⌃→](#switch-desktops-on-macos) go to macOS itself, and only with permission to send system events.
 
 **Windows**
 

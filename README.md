@@ -46,7 +46,9 @@ Choose from the [action list](docs/actions.md) or [save a custom shortcut](docs/
 
 Profiles stay on your computer. ZBS Mouse works without an account, cloud sync or analytics. The Copy action sends ⌘C or Ctrl+C. ZBS Mouse never reads your clipboard.
 
-The app doesn't record your screen or monitor what you type. On macOS 27.3 or later you can grant access to specific apps. Windows uses one mouse hook for all mice. On Linux you choose a device. [See how input works on each system](docs/README.md#privacy).
+**On macOS 27.3 or later, you can limit access to selected apps.** To open tabs in Safari, allow Safari alone. Switching desktops with ⌃← or ⌃→ is optional and [requires control of the whole Mac](docs/README.md#switch-desktops-on-macos).
+
+ZBS Mouse doesn't record your screen or monitor what you type. Windows uses one mouse hook for all mice. On Linux you choose a device. [See how input works on each system](docs/README.md#privacy).
 
 [Automatic update checks](docs/README.md#updates) are off by default.
 

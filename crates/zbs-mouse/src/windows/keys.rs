@@ -136,11 +136,9 @@ pub fn send(shortcut: &Shortcut, held: Option<Modifier>) -> bool {
 mod tests {
     use super::*;
 
-    #[test]
-    fn physical_shift_is_never_released_by_the_synthetic_batch() {
-        let shortcut = Shortcut::new("T", &[Modifier::Control, Modifier::Shift]);
-        let inputs = batch(&shortcut, Some(Modifier::Shift)).unwrap();
-        let actual = inputs
+    fn events(shortcut: Shortcut, held: Option<Modifier>) -> Vec<(VIRTUAL_KEY, u32)> {
+        batch(&shortcut, held)
+            .unwrap()
             .iter()
             .map(|input| {
                 assert_eq!(input.r#type, INPUT_KEYBOARD);
@@ -148,9 +146,34 @@ mod tests {
                 let key = unsafe { input.Anonymous.ki };
                 (key.wVk, key.dwFlags)
             })
-            .collect::<Vec<_>>();
+            .collect()
+    }
+
+    #[test]
+    fn desktop_switches_use_extended_arrows_and_release_both_modifiers() {
+        let extended = KEYEVENTF_EXTENDEDKEY;
+        let up = KEYEVENTF_KEYUP;
+        for (name, key) in [("←", VK_LEFT), ("→", VK_RIGHT)] {
+            let shortcut = Shortcut::new(name, &[Modifier::Command, Modifier::Control]);
+            assert_eq!(
+                events(shortcut, None),
+                [
+                    (VK_LCONTROL, 0),
+                    (VK_LWIN, extended),
+                    (key, extended),
+                    (key, extended | up),
+                    (VK_LWIN, extended | up),
+                    (VK_LCONTROL, up),
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn physical_shift_is_never_released_by_the_synthetic_batch() {
+        let shortcut = Shortcut::new("T", &[Modifier::Control, Modifier::Shift]);
         assert_eq!(
-            actual,
+            events(shortcut, Some(Modifier::Shift)),
             vec![
                 (VK_LCONTROL, 0),
                 (VK_T, 0),

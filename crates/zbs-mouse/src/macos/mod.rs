@@ -141,7 +141,7 @@ fn drive(
 
 pub fn check_access(bundle: &str) {
     use objc2_app_kit::NSRunningApplication;
-    use objc2_core_graphics::{CGEvent, CGPreflightPostEventAccess};
+    use objc2_core_graphics::CGEvent;
     use objc2_foundation::NSString;
     let allowed = access::allowed(bundle, false);
     println!(
@@ -151,7 +151,7 @@ pub fn check_access(bundle: &str) {
             .map_or_else(|| "unbundled".into(), |s| s.to_string())
     );
     println!("Target access: {allowed}");
-    println!("Event posting: {}", CGPreflightPostEventAccess());
+    println!("Event posting: {}", access::can_post());
     let result = if !allowed {
         "not authorized"
     } else if let Some(app) =

@@ -57,15 +57,19 @@ pub enum Issue {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route {
     ProcessTap,
-    PostToPid,
+    PostEvents,
+}
+
+pub fn can_post() -> bool {
+    CGPreflightPostEventAccess()
 }
 
 pub fn route(bundle: &str) -> Result<Route, Issue> {
     if !allowed(bundle, false) {
         return Err(Issue::Target);
     }
-    if CGPreflightPostEventAccess() {
-        return Ok(Route::PostToPid);
+    if can_post() {
+        return Ok(Route::PostEvents);
     }
     if scoped() {
         Ok(Route::ProcessTap)

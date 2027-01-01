@@ -1,5 +1,5 @@
-//! Only one application is ever targeted. Core Foundation calls the tap on
-//! the main run loop, shared with AppKit (GUI) or pumped by the CLI.
+//! Observe auxiliary clicks and scrolling only in the foreground process.
+//! The tap runs on the main run loop, shared with AppKit (GUI) or pumped by the CLI.
 use super::{
     access::{self, Issue, Route},
     hardware::Hardware,
@@ -12,7 +12,8 @@ use objc2_core_foundation::{
     CFMachPort, CFRetained, CFRunLoop, CFRunLoopSource, kCFRunLoopCommonModes,
 };
 use objc2_core_graphics::{
-    CGEvent, CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy, CGEventType,
+    CGEvent, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy,
+    CGEventType,
 };
 use std::{
     cell::RefCell,
@@ -25,7 +26,7 @@ use std::{
     rc::{Rc, Weak},
     time::Duration,
 };
-use zbs_core::{Configuration, Control, Decision, Mouse, Phase, Router, Shortcut};
+use zbs_core::{Configuration, Control, Decision, Modifier, Mouse, Phase, Router, Shortcut};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Target {
@@ -54,13 +55,22 @@ pub enum State {
     Unavailable(String),
 }
 
-struct Rules {
+fn needs_system_post(decision: &Decision) -> bool {
+    matches!(decision, Decision::Send(shortcut) if keys::switches_spaces(shortcut))
+}
+
+pub(crate) struct Rules {
     reverse: bool,
     slots: HashMap<String, Decision>,
 }
 
 impl Rules {
-    fn for_app(mouse: &Mouse, reported: &[Control], profile: &str, bundle: &str) -> Option<Self> {
+    pub(crate) fn for_app(
+        mouse: &Mouse,
+        reported: &[Control],
+        profile: &str,
+        bundle: &str,
+    ) -> Option<Self> {
         if !mouse.enabled {
             return None;
         }
@@ -78,6 +88,17 @@ impl Rules {
             reverse: mouse.reverse_tilt,
             slots,
         })
+    }
+
+    #[cfg(any(feature = "ui", test))]
+    pub(crate) fn switches_spaces(&self) -> bool {
+        self.slots.values().any(needs_system_post)
+    }
+
+    fn retain_app_actions(&mut self) -> bool {
+        self.slots
+            .retain(|_, decision| !needs_system_post(decision));
+        !self.slots.is_empty()
     }
 }
 
@@ -120,9 +141,16 @@ impl Stream {
         let rules = self.rules.get(id)?;
         let input = Input::decode(event, rules.reverse)?;
         let slot = input.control.slot(input.layer);
-        let decision = rules.slots.get(&slot).cloned().unwrap_or(Decision::Pass);
+        let mut decision = rules.slots.get(&slot).cloned().unwrap_or(Decision::Pass);
         if foreground().as_ref() != Some(&self.target) {
             return None;
+        }
+        // Permission can be revoked between focus changes, even mid-scroll.
+        if matches!(input.phase, Phase::Down | Phase::Scroll)
+            && needs_system_post(&decision)
+            && !access::can_post()
+        {
+            decision = Decision::Pass;
         }
         let result = self.routers.entry(sender).or_default().route_resolved(
             input.control,
@@ -130,16 +158,36 @@ impl Stream {
             input.layer,
             decision,
             Duration::from_nanos(CGEvent::timestamp(Some(event))),
-            |shortcut| deliver(self.route, self.target.pid, proxy, shortcut),
+            |shortcut| deliver(self.route, self.target.pid, proxy, shortcut, input.layer),
         );
         Some(result != Decision::Pass)
     }
 }
 
-fn deliver(route: Route, pid: i32, proxy: CGEventTapProxy, shortcut: &Shortcut) -> bool {
+fn deliver(
+    route: Route,
+    pid: i32,
+    proxy: CGEventTapProxy,
+    shortcut: &Shortcut,
+    held: Option<Modifier>,
+) -> bool {
     let Some(code) = keys::code(&shortcut.key) else {
         return false;
     };
+    // Mission Control handles these before events reach the focused application.
+    // A per-app grant never authorizes posting to the system event stream.
+    if keys::switches_spaces(shortcut) {
+        if route != Route::PostEvents {
+            return false;
+        }
+        let Some(events) = keys::space_events(code, held) else {
+            return false;
+        };
+        for event in events {
+            CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&event));
+        }
+        return true;
+    }
     let (Some(down), Some(up)) = (
         CGEvent::new_keyboard_event(None, code, true),
         CGEvent::new_keyboard_event(None, code, false),
@@ -155,7 +203,7 @@ fn deliver(route: Route, pid: i32, proxy: CGEventTapProxy, shortcut: &Shortcut) 
     for key in [&down, &up] {
         CGEvent::set_flags(Some(key), flags);
         match route {
-            Route::PostToPid => CGEvent::post_to_pid(pid, Some(key)),
+            Route::PostEvents => CGEvent::post_to_pid(pid, Some(key)),
             Route::ProcessTap if proxy.is_null() => return false,
             // SAFETY: called synchronously with the active PID tap's proxy.
             Route::ProcessTap => unsafe { CGEvent::tap_post_event(proxy, Some(key)) },
@@ -385,6 +433,13 @@ impl Engine {
                 return State::Blocked(app.clone(), issue);
             }
         };
+        if route == Route::ProcessTap && probe.is_none() {
+            rules.retain(|_, rules| rules.retain_app_actions());
+            if rules.is_empty() {
+                self.tap = None;
+                return State::Blocked(app.clone(), Issue::Shortcuts);
+            }
+        }
         if let Some(tap) = &self.tap
             && tap.port.is_valid()
             && CGEvent::tap_is_enabled(&tap.port)
@@ -424,6 +479,49 @@ impl Engine {
 mod tests {
     use super::*;
     use zbs_core::{Action, Binding, COMMON, Modifier};
+
+    #[test]
+    fn app_overrides_win_before_selecting_the_system_shortcut_route() {
+        let mut mouse = Mouse::new("Test");
+        let controls = [Control::Back, Control::Forward];
+        for (slot, key) in [("back", "←"), ("forward", "→")] {
+            let shortcut = Shortcut::new(key, &[Modifier::Control]);
+            mouse
+                .profiles
+                .get_mut(COMMON)
+                .unwrap()
+                .insert(slot.into(), Binding::custom(shortcut));
+        }
+        for (app, back, forward) in [
+            ("com.apple.Safari", Action::Back, Action::Forward),
+            (keys::CHROME, Action::Back, Action::Forward),
+            (keys::ITERM, Action::SplitVertical, Action::SplitHorizontal),
+        ] {
+            let profile = mouse.profiles.entry(app.into()).or_default();
+            profile.insert("back".into(), Binding::new(back));
+            profile.insert("forward".into(), Binding::new(forward));
+            let mut rules = Rules::for_app(&mouse, &controls, app, app).unwrap();
+            assert!(!rules.switches_spaces());
+            assert!(rules.retain_app_actions());
+            assert_eq!(rules.slots["back"], keys::resolve(&Binding::new(back), app));
+            assert_eq!(
+                rules.slots["forward"],
+                keys::resolve(&Binding::new(forward), app)
+            );
+        }
+        for app in [COMMON, "com.apple.finder"] {
+            let mut rules = Rules::for_app(&mouse, &controls, app, app).unwrap();
+            assert!(rules.switches_spaces());
+            assert!(!rules.retain_app_actions());
+        }
+        mouse.profiles.get_mut(keys::CHROME).unwrap().remove("back");
+        let mut mixed = Rules::for_app(&mouse, &controls, keys::CHROME, keys::CHROME).unwrap();
+        assert!(mixed.switches_spaces());
+        assert!(mixed.retain_app_actions());
+        assert!(!mixed.slots.contains_key("back"));
+        assert!(mixed.slots.contains_key("forward"));
+    }
+
     #[test]
     fn a_second_mapper_must_wait_until_stop() {
         let dir = tempfile::tempdir().unwrap();
